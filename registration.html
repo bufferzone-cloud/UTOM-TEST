@@ -201,7 +201,7 @@ html,body{height:100%;background:var(--bg);color:var(--text);font-size:15px;line
    The original visual language and existing component classes remain.
    ================================================================ */
 .tab-panel{min-width:0;width:100%}
-#tab-pupil,#tab-teacher,#tab-collegeReg,#tab-basicSchools,#tab-secondarySchools{max-width:1500px;margin:0 auto}
+#tab-pupil,#tab-teacher,#tab-basicSchools,#tab-secondarySchools{max-width:1500px;margin:0 auto}
 .school-card{background:#fff;border:1px solid rgba(0,0,0,.06);border-radius:18px;margin:0 0 14px;overflow:hidden;box-shadow:var(--shadow-sm)}
 .school-card-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px;flex-wrap:wrap}
 .school-card-title{display:flex;gap:12px;align-items:center;min-width:0;flex:1}
@@ -248,7 +248,6 @@ html,body{height:100%;background:var(--bg);color:var(--text);font-size:15px;line
     <button class="tab" data-tab="structure">🏛️ Colleges &amp; Structure</button>
     <button class="tab" data-tab="pupil">🧒 Pupil Registration</button>
     <button class="tab" data-tab="teacher">🧑‍🏫 Teacher Registration</button>
-    <button class="tab" data-tab="collegeReg">🏢 College Registration</button>
     <button class="tab" data-tab="basicSchools">🏫 Basic Schools</button>
     <button class="tab" data-tab="secondarySchools">🎓 Secondary Schools</button>
   </nav>
@@ -319,10 +318,6 @@ html,body{height:100%;background:var(--bg);color:var(--text);font-size:15px;line
       <div class="info-banner"><i class="fas fa-info-circle"></i><div>Configure teacher application fields independently, using the same field editor as Lecturer Registration. School selection can be optional. Add phone, NRC, profile photo, NRC images and teaching licence certificate as needed.</div></div>
       <div id="teacherFieldsList"></div><button class="add-btn" onclick="openFieldModal('teacher')"><i class="fas fa-plus"></i> Add Teacher Field</button>
     </section>
-    <section id="tab-collegeReg" class="tab-panel">
-      <div class="info-banner"><i class="fas fa-info-circle"></i><div>Configure the separate college registration form. This does not replace or modify the existing Colleges &amp; Programs structure.</div></div>
-      <div id="collegeFieldsList"></div><button class="add-btn" onclick="openFieldModal('college')"><i class="fas fa-plus"></i> Add College Registration Field</button>
-    </section>
     <section id="tab-basicSchools" class="tab-panel">
       <div class="info-banner"><i class="fas fa-info-circle"></i><div>Create basic schools, set each school's center number, then configure grades, custom class names and subjects within each class.</div></div>
       <div id="basicSchoolsList"></div><button class="add-btn" onclick="openSchoolEditor('basic')"><i class="fas fa-plus"></i> Add Basic School</button>
@@ -352,11 +347,7 @@ html,body{height:100%;background:var(--bg);color:var(--text);font-size:15px;line
         <label>Label (what users see)</label>
         <input type="text" id="fieldLabel" required placeholder="e.g. Student ID No.">
       </div>
-      <div class="form-row">
-        <label>Storage Key</label>
-        <input type="text" id="fieldKey" placeholder="e.g. studentId" pattern="[a-zA-Z][a-zA-Z0-9_]*">
-        <small>Auto-generated from label if left blank. Cannot change for existing fields.</small>
-      </div>
+      <input type="hidden" id="fieldKey" value="">
       <div class="form-row">
         <label>Type</label>
         <select id="fieldType" onchange="updateFieldOptionsVisibility()">
@@ -681,7 +672,6 @@ let STATE = {
   colleges:{},
   pupil:{fields:{}},
   teacher:{fields:{}},
-  college:{fields:{}},
   schools:{basic:{},secondary:{}},
   programmeTermCohorts:{}
 };
@@ -854,13 +844,21 @@ async function loadSetup(){
   // New registration streams are independent additions; old student/lecturer data is untouched.
   STATE.pupil = data.pupil || {fields:{}};
   STATE.teacher = data.teacher || {fields:{}};
-  STATE.college = data.college || {fields:{}};
   STATE.pupil.fields = STATE.pupil.fields || {};
   STATE.teacher.fields = STATE.teacher.fields || {};
-  STATE.college.fields = STATE.college.fields || {};
-  STATE.schools = data.schools || {basic:{},secondary:{}};
-  STATE.schools.basic = STATE.schools.basic || {};
-  STATE.schools.secondary = STATE.schools.secondary || {};
+  STATE.schools = (data.schools && typeof data.schools === 'object') ? data.schools : {basic:{},secondary:{}};
+  STATE.schools.basic = (STATE.schools.basic && typeof STATE.schools.basic === 'object') ? STATE.schools.basic : {};
+  STATE.schools.secondary = (STATE.schools.secondary && typeof STATE.schools.secondary === 'object') ? STATE.schools.secondary : {};
+  // Normalize legacy school records whose Firebase key exists but whose record id is missing.
+  for (const type of ['basic','secondary']) {
+    Object.entries(STATE.schools[type]).forEach(([key, school]) => {
+      if (!school || typeof school !== 'object') { delete STATE.schools[type][key]; return; }
+      school.id = school.id || key; school.grades = school.grades || {};
+      Object.entries(school.grades).forEach(([gkey, grade]) => { if (!grade || typeof grade !== 'object') { delete school.grades[gkey]; return; } grade.id = grade.id || gkey; grade.classes = grade.classes || {};
+        Object.entries(grade.classes).forEach(([ckey, cls]) => { if (!cls || typeof cls !== 'object') { delete grade.classes[ckey]; return; } cls.id = cls.id || ckey; cls.subjects = cls.subjects || {}; Object.entries(cls.subjects).forEach(([skey, sub]) => { if (sub && typeof sub === 'object') sub.id = sub.id || skey; }); });
+      });
+    });
+  }
   STATE.programmeTermCohorts = data.programmeTermCohorts || {};
   renderNewFieldLists();
   renderSchoolLists();
@@ -982,7 +980,6 @@ async function saveAllToFirebase(){
       // New namespaces are additive. Existing keys and structures above remain unchanged.
       pupil: STATE.pupil,
       teacher: STATE.teacher,
-      college: STATE.college,
       schools: STATE.schools,
       programmeTermCohorts: STATE.programmeTermCohorts
     });
@@ -1160,10 +1157,14 @@ window.updateFieldOptionsVisibility = updateFieldOptionsVisibility;
 document.getElementById('fieldForm').addEventListener('submit',(e)=>{
   e.preventDefault();
   const role = document.getElementById('fieldRole').value;
+  if(!STATE[role] || !STATE[role].fields){showToast('This registration section is unavailable.','error');return;}
   const editId = document.getElementById('fieldEditId').value;
   const label = document.getElementById('fieldLabel').value.trim();
-  let key = document.getElementById('fieldKey').value.trim();
-  if(!key) key = slugKey(label);
+  let key = editId || slugKey(label);
+  if(!editId){
+    const base = key; let suffix = 2;
+    while(STATE[role]?.fields?.[key]) key = base + '_' + suffix++;
+  }
   const type = document.getElementById('fieldType').value;
   const required = document.getElementById('fieldRequired').checked;
   const enabled  = document.getElementById('fieldEnabled').checked;
@@ -2037,13 +2038,12 @@ window.deleteIntake = (cid,iid)=>{
 /* =====================================================================
    SEVEN INDEPENDENT REGISTRATION CONFIGURATIONS
    1. Pupil, 2. Student (original), 3. Teacher, 4. Lecturer (original),
-   5. College, 6. Basic School, 7. Secondary School.
+   5. Basic School, 6. Secondary School.
    New records live beside the original schema under system/registrationSetup.
    ===================================================================== */
 const NEW_FIELD_ROLES = {
   pupil:{title:'Pupil',list:'pupilFieldsList'},
-  teacher:{title:'Teacher',list:'teacherFieldsList'},
-  college:{title:'College',list:'collegeFieldsList'}
+  teacher:{title:'Teacher',list:'teacherFieldsList'}
 };
 function ensureNewRole(role){
   if(!STATE[role]) STATE[role]={fields:{}};
@@ -2057,7 +2057,7 @@ function renderNewFieldList(role){
   const ordered=Object.values(fields).filter(Boolean).sort((a,b)=>(a.order||0)-(b.order||0));
   if(!ordered.length){target.innerHTML='<div class="empty-state"><i class="fas fa-list-check"></i>No fields configured yet. Add the fields that administrators want on this registration form.</div>';return;}
   target.innerHTML=ordered.map((f,i)=>`<div class="field-row ${f.enabled===false?'disabled':''}">
-    <div class="field-order">${i+1}</div><div class="field-info"><div class="field-label">${escapeHtml(f.label||f.id)} ${f.required?'<span class="badge required">Required</span>':''}</div><div class="field-meta">${escapeHtml(f.id)} · ${escapeHtml(f.type||'text')} ${f.options?.length?'· '+escapeHtml(f.options.join(', ')):''}</div></div>
+    <div class="field-order">${i+1}</div><div class="field-info"><div class="field-label">${escapeHtml(f.label||f.id)} ${f.required?'<span class="badge required">Required</span>':''}</div><div class="field-meta">${escapeHtml(f.type||'text')} ${f.options?.length?'· '+escapeHtml(f.options.join(', ')):''}</div></div>
     <div class="field-actions"><button class="icon-btn order-btn" title="Move up" onclick="moveNewField('${role}','${f.id}',-1)"><i class="fas fa-arrow-up"></i></button><button class="icon-btn order-btn" title="Move down" onclick="moveNewField('${role}','${f.id}',1)"><i class="fas fa-arrow-down"></i></button><div class="toggle ${f.enabled===false?'':'active'}" role="button" aria-label="Toggle field" onclick="toggleNewField('${role}','${f.id}')"></div><button class="icon-btn" title="Edit" onclick="editNewField('${role}','${f.id}')"><i class="fas fa-pen"></i></button><button class="icon-btn danger" title="Delete" onclick="deleteNewField('${role}','${f.id}')"><i class="fas fa-trash"></i></button></div></div>`).join('');
 }
 // The existing field modal and its handlers are reused, but the new role data is kept separate.
@@ -2093,19 +2093,19 @@ document.getElementById('fieldForm').addEventListener('submit',function(e){
 },true);
 
 /* ---------------------- SCHOOL HIERARCHY ---------------------- */
-function schoolBucket(type){return STATE.schools[type]||(STATE.schools[type]={});}
-function openSchoolEditor(type,id=''){
+function schoolBucket(type){if(!STATE.schools||typeof STATE.schools!=='object')STATE.schools={basic:{},secondary:{}};if(!['basic','secondary'].includes(type))throw new Error('Invalid school type');return STATE.schools[type]||(STATE.schools[type]={});}
+window.openSchoolEditor=function(type,id=''){ 
   const s=id?schoolBucket(type)[id]:null;document.getElementById('schoolType').value=type;document.getElementById('schoolId').value=id;
   document.getElementById('schoolName').value=s?.name||'';document.getElementById('schoolCenter').value=s?.centerNumber||'';
   document.getElementById('schoolModalTitle').textContent=(id?'Edit ':'Add ')+(type==='basic'?'Basic':'Secondary')+' School';openModal('schoolModal');
 }
-function openGradeEditor(type,sid,gid=''){
+window.openGradeEditor=function(type,sid,gid=''){ 
   const g=gid?schoolBucket(type)[sid]?.grades?.[gid]:null;document.getElementById('gradeSchoolType').value=type;document.getElementById('gradeSchoolId').value=sid;document.getElementById('gradeId').value=gid;document.getElementById('gradeName').value=g?.name||'';openModal('gradeModal');
 }
-function openClassEditor(type,sid,gid,cid=''){
+window.openClassEditor=function(type,sid,gid,cid=''){ 
   const c=cid?schoolBucket(type)[sid]?.grades?.[gid]?.classes?.[cid]:null;document.getElementById('classSchoolType').value=type;document.getElementById('classSchoolId').value=sid;document.getElementById('classGradeId').value=gid;document.getElementById('classId').value=cid;document.getElementById('className').value=c?.name||'';openModal('classModal');
 }
-function openSubjectEditor(type,sid,gid,cid,subid=''){
+window.openSubjectEditor=function(type,sid,gid,cid,subid=''){ 
   const sub=subid?schoolBucket(type)[sid]?.grades?.[gid]?.classes?.[cid]?.subjects?.[subid]:null;document.getElementById('subjectSchoolType').value=type;document.getElementById('subjectSchoolId').value=sid;document.getElementById('subjectGradeId').value=gid;document.getElementById('subjectClassId').value=cid;document.getElementById('subjectId').value=subid;document.getElementById('subjectName').value=sub?.name||'';openModal('subjectModal');
 }
 function renderSchoolLists(){renderSchoolList('basic');renderSchoolList('secondary');}
@@ -2118,7 +2118,7 @@ function deleteSchool(t,sid){if(confirm('Delete this school and its grades, clas
 function deleteGrade(t,sid,gid){if(confirm('Delete this grade and its classes?')){delete schoolBucket(t)[sid].grades[gid];renderSchoolList(t);}}
 function deleteClass(t,sid,gid,cid){if(confirm('Delete this class and its subjects?')){delete schoolBucket(t)[sid].grades[gid].classes[cid];renderSchoolList(t);}}
 function deleteSubject(t,sid,gid,cid,subid){if(confirm('Delete this subject?')){delete schoolBucket(t)[sid].grades[gid].classes[cid].subjects[subid];renderSchoolList(t);}}
-document.getElementById('schoolForm').addEventListener('submit',e=>{e.preventDefault();const t=document.getElementById('schoolType').value,id=document.getElementById('schoolId').value||uid(),bucket=schoolBucket(t),old=bucket[id]||{id,grades:{}};old.id=id;old.name=document.getElementById('schoolName').value.trim();old.centerNumber=document.getElementById('schoolCenter').value.trim();old.grades=old.grades||{};bucket[id]=old;closeModal('schoolModal');renderSchoolList(t);showToast('School saved. Remember to Save setup.','success');});
+document.getElementById('schoolForm').addEventListener('submit',e=>{e.preventDefault();const t=document.getElementById('schoolType').value,id=document.getElementById('schoolId').value||uid(),bucket=schoolBucket(t),old=bucket[id]||{id,grades:{}};if(!['basic','secondary'].includes(t)){showToast('Choose Basic or Secondary School.','error');return;}const name=document.getElementById('schoolName').value.trim(),center=document.getElementById('schoolCenter').value.trim();if(!name||!center){showToast('Enter the school name and center number.','error');return;}old.id=id;old.name=name;old.centerNumber=center;old.grades=old.grades||{};bucket[id]=old;closeModal('schoolModal');renderSchoolList(t);showToast('School saved. Remember to Save setup.','success');});
 document.getElementById('gradeForm').addEventListener('submit',e=>{e.preventDefault();const t=document.getElementById('gradeSchoolType').value,sid=document.getElementById('gradeSchoolId').value,id=document.getElementById('gradeId').value||uid(),s=schoolBucket(t)[sid];s.grades=s.grades||{};const old=s.grades[id]||{id,classes:{}};old.id=id;old.name=document.getElementById('gradeName').value.trim();old.classes=old.classes||{};s.grades[id]=old;closeModal('gradeModal');renderSchoolList(t);showToast('Grade saved.','success');});
 document.getElementById('classForm').addEventListener('submit',e=>{e.preventDefault();const t=document.getElementById('classSchoolType').value,sid=document.getElementById('classSchoolId').value,gid=document.getElementById('classGradeId').value,id=document.getElementById('classId').value||uid(),g=schoolBucket(t)[sid].grades[gid];g.classes=g.classes||{};const old=g.classes[id]||{id,subjects:{}};old.id=id;old.name=document.getElementById('className').value.trim();old.subjects=old.subjects||{};g.classes[id]=old;closeModal('classModal');renderSchoolList(t);showToast('Class saved.','success');});
 document.getElementById('subjectForm').addEventListener('submit',e=>{e.preventDefault();const t=document.getElementById('subjectSchoolType').value,sid=document.getElementById('subjectSchoolId').value,gid=document.getElementById('subjectGradeId').value,cid=document.getElementById('subjectClassId').value,id=document.getElementById('subjectId').value||uid(),c=schoolBucket(t)[sid].grades[gid].classes[cid];c.subjects=c.subjects||{};c.subjects[id]={id,name:document.getElementById('subjectName').value.trim()};closeModal('subjectModal');renderSchoolList(t);showToast('Subject saved.','success');});
@@ -2146,7 +2146,6 @@ function getRegistrationTypeSummary(){return [
  {id:'student',label:'Student Registration',fields:Object.keys(STATE.student?.fields||{}).length},
  {id:'teacher',label:'Teacher Registration',fields:Object.keys(STATE.teacher?.fields||{}).length},
  {id:'lecturer',label:'Lecturer Registration',fields:Object.keys(STATE.lecturer?.fields||{}).length},
- {id:'college',label:'College Registration',fields:Object.keys(STATE.college?.fields||{}).length},
  {id:'basic',label:'Basic Schools',fields:Object.keys(STATE.schools?.basic||{}).length},
  {id:'secondary',label:'Secondary Schools',fields:Object.keys(STATE.schools?.secondary||{}).length}
  ];}
