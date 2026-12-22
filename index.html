@@ -1875,6 +1875,14 @@
             .panel-logo-strip .panel-logo-img { width:68px !important; height:68px !important; }
         }
 </style>
+
+<style id="utom-hidden-screen-fix">
+/* Hidden navigation pages must stay hidden despite later layout declarations. */
+.utom-welcome[hidden],
+.access-screen[hidden] {
+  display: none !important;
+}
+</style>
 </head>
 <body>
 
