@@ -1882,6 +1882,78 @@
 .access-screen[hidden] {
   display: none !important;
 }
+
+
+        /* FINAL RESPONSIVE SCROLL FIX — keep every full-page auth screen scrollable */
+        html {
+            height: auto !important;
+            min-height: 100% !important;
+            overflow-x: hidden !important;
+            overflow-y: auto !important;
+            scroll-behavior: auto !important;
+            -webkit-overflow-scrolling: touch;
+        }
+        body {
+            height: auto !important;
+            min-height: 100vh !important;
+            min-height: 100dvh !important;
+            max-height: none !important;
+            overflow-x: hidden !important;
+            overflow-y: auto !important;
+            position: relative !important;
+            overscroll-behavior-y: auto !important;
+            touch-action: pan-y !important;
+        }
+        body.panel-open {
+            height: auto !important;
+            min-height: 100vh !important;
+            overflow-x: hidden !important;
+            overflow-y: auto !important;
+        }
+        #utomWelcome, #accessScreen, #managementChoices, #roleNoticeScreen,
+        .utom-welcome, .access-screen, .slide-panel, .slide-panel.active,
+        #studentPanel, #lecturerPanel {
+            height: auto !important;
+            max-height: none !important;
+            min-height: 100vh !important;
+            min-height: 100dvh !important;
+            overflow: visible !important;
+            overscroll-behavior: auto !important;
+        }
+        .slide-panel.active {
+            display: block !important;
+            position: relative !important;
+            inset: auto !important;
+        }
+        .slide-panel-inner {
+            height: auto !important;
+            max-height: none !important;
+            min-height: calc(100vh - 24px) !important;
+            min-height: calc(100dvh - 24px) !important;
+            overflow: visible !important;
+            padding-bottom: max(32px, env(safe-area-inset-bottom)) !important;
+        }
+        .form-area, .form-panel, .access-shell, .welcome-card {
+            height: auto !important;
+            max-height: none !important;
+            overflow: visible !important;
+        }
+        [hidden] { display: none !important; }
+        @media (max-width: 768px) {
+            html, body { overflow-y: auto !important; }
+            .utom-welcome, .access-screen, .slide-panel.active,
+            #studentPanel, #lecturerPanel {
+                min-height: 100dvh !important;
+                padding-bottom: calc(28px + env(safe-area-inset-bottom)) !important;
+            }
+            .slide-panel-inner {
+                width: 100% !important;
+                min-height: 100dvh !important;
+                padding: 16px 14px calc(34px + env(safe-area-inset-bottom)) !important;
+            }
+            .form-area { margin-bottom: 20px !important; }
+        }
+
 </style>
 </head>
 <body>
@@ -4758,7 +4830,7 @@
         studentPanel.classList.add('active');
         lecturerPanel.classList.remove('active');
         document.body.classList.add('panel-open');
-        document.body.style.overflow = 'hidden';
+        document.body.style.overflow = 'auto';
         prefillEmailFromSession();
     }
 
@@ -4766,7 +4838,7 @@
         lecturerPanel.classList.add('active');
         studentPanel.classList.remove('active');
         document.body.classList.add('panel-open');
-        document.body.style.overflow = 'hidden';
+        document.body.style.overflow = 'auto';
         prefillEmailFromSession();
     }
 
@@ -4775,7 +4847,7 @@
         studentPanel.classList.remove('active');
         lecturerPanel.classList.remove('active');
         document.body.classList.remove('panel-open');
-        document.body.style.overflow = '';
+        document.body.style.overflow = 'auto';
     }
 
     document.getElementById('backFromStudent').addEventListener('click', function() { showAccessScreen(accessScreen); });
