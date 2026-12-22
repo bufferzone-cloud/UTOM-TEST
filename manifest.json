@@ -1,6 +1,6 @@
 {
   "name": "UTOM - Learn & Grow",
-  "short_name": "UTOM",
+  "short_name": "UTOM TEST",
   "description": "Secure access to UTOM learning platform",
   "start_url": "https://bufferzone-cloud.github.io/UTOM-TEST/index.html",
   "display": "standalone",
