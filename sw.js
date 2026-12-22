@@ -1,4 +1,4 @@
-const CACHE_NAME = 'utom-v1';
+const CACHE_NAME = 'utom-test-v1';
 const urlsToCache = [
   '/utom/index.html',
   '/utom/manifest.json',
