@@ -1801,6 +1801,79 @@
         @media(prefers-reduced-motion:reduce) {
             .access-choice,.management-choice,.welcome-primary { transition:none !important; }
         }
+
+        /* ==========================================================
+           FULL-PAGE AUTHENTICATION EXPERIENCE
+           Navigation is page-to-page: no floating login/register cards,
+           no slide panels, and no modal-style account forms.
+           ========================================================== */
+        .utom-welcome,.access-screen {
+            position:relative !important; inset:auto !important; z-index:30 !important;
+            min-height:100svh !important; width:100% !important; overflow:visible !important;
+            padding:clamp(20px,5vw,64px) !important; align-items:stretch !important;
+            justify-content:flex-start !important;
+        }
+        .welcome-card {
+            width:min(100%,980px) !important; min-height:calc(100svh - 2 * clamp(20px,5vw,64px));
+            margin:auto !important; display:flex; flex-direction:column; justify-content:center;
+            border:0 !important; border-radius:0 !important; box-shadow:none !important;
+            background:transparent !important;
+        }
+        .welcome-primary { max-width:440px; margin-left:auto; margin-right:auto; }
+        .access-shell {
+            width:min(100%,1080px) !important; min-height:calc(100svh - 2 * clamp(20px,5vw,64px));
+            margin:0 auto !important; padding:clamp(22px,5vw,58px) !important;
+            border:0 !important; border-radius:0 !important; box-shadow:none !important;
+            background:transparent !important; display:flex; flex-direction:column;
+        }
+        .access-heading { padding:clamp(24px,6vh,70px) 0 34px !important; }
+        .access-grid { width:min(100%,850px); margin:0 auto; grid-template-columns:repeat(2,minmax(0,1fr)); gap:18px; }
+        .access-choice,.management-choice { min-height:104px; padding:22px !important; border-radius:18px !important; }
+        .management-entry { width:min(100%,850px); margin:22px auto 0 !important; min-height:88px; padding:22px !important; }
+        .management-list { width:min(100%,850px); margin:0 auto; gap:18px; }
+        .access-note { margin-top:auto !important; padding-top:30px; }
+        .role-notice-card { width:min(100%,760px); margin:0 auto; border-radius:0 !important; background:transparent !important; border:0 !important; }
+
+        .slide-panel {
+            position:relative !important; inset:auto !important; z-index:30 !important;
+            width:100% !important; min-height:100svh !important; height:auto !important;
+            overflow:visible !important; opacity:1 !important; visibility:hidden !important;
+            pointer-events:none !important; transform:none !important; transition:none !important;
+            display:none !important; box-shadow:none !important;
+        }
+        .slide-panel.active {
+            display:block !important; visibility:visible !important; opacity:1 !important;
+            pointer-events:auto !important; transform:none !important;
+        }
+        #studentPanel,#lecturerPanel,#studentPanel.active,#lecturerPanel.active {
+            transform:none !important; background:linear-gradient(145deg,#fff 0%,#fffdf8 55%,#fff3dc 100%) !important;
+        }
+        .slide-panel-inner {
+            width:min(100%,1040px) !important; max-width:1040px !important;
+            min-height:calc(100svh - 54px) !important; margin:0 auto !important;
+            padding:clamp(18px,4vw,46px) !important;
+        }
+        .panel-topbar { position:relative !important; background:#fff !important; }
+        .panel-logo-strip { padding:clamp(18px,4vh,42px) 16px 14px !important; }
+        .panel-logo-strip .panel-logo-img { width:86px !important; height:86px !important; animation:none !important; }
+        .form-area { width:min(100%,760px); margin:0 auto; padding:clamp(20px,4vw,42px) !important;
+            border:1px solid #f0dfc2; border-radius:22px; background:#fff;
+            box-shadow:0 12px 36px rgba(107,73,17,.07); }
+        .form-panel { width:100%; }
+        .slide-panel.active .form-area,.slide-panel.active .segmented-control { animation:none !important; }
+        .segmented-control { width:min(100%,760px); margin:0 auto 18px !important; }
+        .install-banner { width:min(100%,760px); margin:18px auto 0; }
+        @media(max-width:600px) {
+            .utom-welcome,.access-screen { padding:16px !important; }
+            .welcome-card { min-height:calc(100svh - 32px); padding:24px 8px !important; }
+            .access-shell { min-height:calc(100svh - 32px); padding:14px 4px !important; }
+            .access-grid { grid-template-columns:1fr !important; gap:11px !important; }
+            .access-choice,.management-choice { min-height:82px; padding:15px !important; }
+            .access-heading { padding:28px 0 24px !important; }
+            .slide-panel-inner { padding:14px 12px 30px !important; }
+            .form-area { padding:18px 14px !important; border-radius:16px; }
+            .panel-logo-strip .panel-logo-img { width:68px !important; height:68px !important; }
+        }
 </style>
 </head>
 <body>
