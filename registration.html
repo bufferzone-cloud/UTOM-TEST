@@ -195,6 +195,52 @@ html,body{height:100%;background:var(--bg);color:var(--text);font-size:15px;line
   .modal-box.wide{max-width:100%}
   .td-term-row{grid-template-columns:1fr}
 }
+
+/* Responsive registration setup refinement */
+*,*::before,*:after{min-width:0}
+button,input,select,textarea{max-width:100%}
+.modal-box{max-height:min(90dvh,850px);overflow:auto}
+.form-row input,.form-row select,.form-row textarea{width:100%;min-width:0}
+.school-structure{background:#fbfcff;border:1px solid #edf0f5;border-radius:16px;padding:14px}
+.grade-card{background:#fff;border:1px solid #e8ebf1;border-radius:13px;padding:12px;margin:9px 0}
+.grade-head,.school-class-row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.grade-head strong{font-size:14px}
+.school-class-row{padding:12px 4px;border-top:1px solid #edf0f5}
+.school-actions{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.subject-tags{display:flex;gap:5px;flex-wrap:wrap;margin-top:7px}
+.subject-tags span{background:#edf4ff;color:#315b91;padding:4px 9px;border-radius:20px;font-size:11px;font-weight:650}
+.school-empty{color:var(--text-3);font-size:12px;padding:10px 2px}
+.term-sessions-modal{max-width:720px}
+.modal-hint{font-size:12px;color:var(--text-2);margin:8px 0 14px}
+.term-session-row{display:grid;grid-template-columns:90px minmax(130px,1.2fr) minmax(110px,.8fr) minmax(150px,1fr) minmax(150px,1fr) auto;gap:8px;align-items:end;padding:12px;background:#f7f8fb;border:1px solid #e8ebf1;border-radius:13px;margin:9px 0}
+.term-session-row .form-row{margin:0}
+.term-session-row label{font-size:10px}
+.term-session-row input,.term-session-row select{padding:9px 8px;font-size:12px}
+@media(max-width:760px){
+ html,body{height:100%;overflow:hidden;font-size:14px}
+ .header{padding:10px 12px;gap:8px}.header h1{font-size:15px}
+ .back-btn,.save-btn{padding:9px 11px;font-size:11px}
+ .tabs{padding:0 5px}.tab{padding:12px 13px;font-size:12px}
+ .content{padding:10px;padding-bottom:80px}
+ .college-header{padding:12px}.college-body{padding:0 12px 14px}
+ .college-title{flex-wrap:wrap}.college-title h3{font-size:14px}
+ .item-row,.program-header{align-items:flex-start}
+ .item-actions{justify-content:flex-end}
+ .modal-overlay{padding:9px;align-items:flex-end}
+ .modal-box{border-radius:20px 20px 12px 12px;max-height:92dvh;padding:18px 14px;width:100%}
+ .term-session-row{grid-template-columns:1fr 1fr}
+ .term-session-row .form-row:nth-child(2){grid-column:span 1}
+ .term-session-row .mini-btn{grid-column:1/-1;justify-self:end}
+ .form-row-grid.two{grid-template-columns:1fr}
+ .program-stats{gap:5px}.program-stats span{font-size:10px}
+}
+@media(max-width:390px){
+ .header h1{font-size:13px}.back-btn,.save-btn{padding:8px;font-size:10px}
+ .term-session-row{grid-template-columns:1fr}
+ .term-session-row .mini-btn{grid-column:auto}
+ .school-actions .mini-btn{padding:5px 8px}
+}
+
 </style>
 </head>
 <body>
@@ -371,12 +417,20 @@ html,body{height:100%;background:var(--bg);color:var(--text);font-size:15px;line
     <form id="collegeForm">
       <input type="hidden" id="collegeEditId">
       <div class="form-row">
-        <label>College Name</label>
+        <label>School / College Name</label>
         <input type="text" id="collegeName" required placeholder="e.g. Northern Technical College">
       </div>
       <div class="form-row">
-        <label>Center Code</label>
-        <input type="text" id="collegeCenterCode" required placeholder="e.g. NORTEC">
+        <label>Center Number / Code</label>
+        <input type="text" id="collegeCenterCode" required placeholder="e.g. 12345 / NORTEC">
+      </div>
+      <div class="form-row">
+        <label>Institution Type</label>
+        <select id="collegeInstitutionType">
+          <option value="college">College / University</option>
+          <option value="basic">Basic School</option>
+          <option value="secondary">Secondary School</option>
+        </select>
       </div>
       <div class="modal-actions">
         <button type="button" class="btn-cancel" onclick="closeModal('collegeModal')">Cancel</button>
@@ -543,6 +597,21 @@ html,body{height:100%;background:var(--bg);color:var(--text);font-size:15px;line
     </form>
   </div>
 </div>
+
+<!-- School grade / class / subject editor -->
+<div id="schoolStructureModal" class="modal-overlay"><div class="modal-box school-modal">
+<button class="close-modal" onclick="closeModal('schoolStructureModal')">&times;</button><h3 id="schoolStructureTitle">School Structure</h3>
+<form id="schoolStructureForm"><input type="hidden" id="ssCollege"><input type="hidden" id="ssGrade"><input type="hidden" id="ssClass">
+<div class="form-row"><label id="ssNameLabel">Name</label><input id="ssName" required maxlength="80"></div>
+<div class="form-row"><label>Subjects (one per line)</label><textarea id="ssSubjects" rows="4" placeholder="Mathematics&#10;English&#10;Science"></textarea></div>
+<div class="modal-actions"><button type="button" class="btn-cancel" onclick="closeModal('schoolStructureModal')">Cancel</button><button type="submit" class="btn-primary">Save</button></div></form></div></div>
+<div id="termSessionsModal" class="modal-overlay"><div class="modal-box term-sessions-modal">
+<button class="close-modal" onclick="closeModal('termSessionsModal')">&times;</button><h3>Term Sessions &amp; Start Dates</h3>
+<p class="modal-hint">Create separate calendars for the same term number. For example, Term 1 — January intake and Term 1 — June intake can coexist.</p>
+<input type="hidden" id="tsCollege"><input type="hidden" id="tsProgram"><div id="termSessionsRows"></div>
+<button type="button" class="add-btn" onclick="addTermSessionRow()"><i class="fas fa-plus"></i> Add Term Session</button>
+<div class="modal-actions"><button type="button" class="btn-cancel" onclick="closeModal('termSessionsModal')">Cancel</button><button type="button" class="btn-primary" onclick="saveTermSessions()">Save Term Sessions</button></div>
+</div></div>
 
 <div class="toast-container" id="toastContainer"></div>
 
@@ -776,6 +845,8 @@ async function loadSetup(){
       if(!c.order) c.order = cOrder++;
       if(!c.programs) c.programs = {};
       if(!c.intakes) c.intakes = {};
+      if(!c.institutionType) c.institutionType = 'college';
+      if(!c.schoolGrades) c.schoolGrades = {};
       let pOrder = 1;
       Object.values(c.programs).forEach(p=>{
         if(!p) return;
@@ -1311,6 +1382,14 @@ function renderCollege(cid, c, idx, total){
           </div>
         </div>
 
+        ${c.institutionType==='basic'||c.institutionType==='secondary' ? `
+        <div class="sub-section school-structure">
+          <h4><span><i class="fas fa-school"></i> ${c.institutionType==='basic'?'Basic':'Secondary'} School Grades</span>
+            <button class="mini-btn" onclick="addSchoolGrade('${cid}')"><i class="fas fa-plus"></i> Add Grade</button>
+          </h4>
+          ${renderSchoolGrades(cid,c)}
+        </div>` : ''}
+
         <!-- PROGRAMS -->
         <div class="sub-section">
           <h4>Programs (${programs.length}) <button class="mini-btn" onclick="openProgramModal('${cid}')"><i class="fas fa-plus"></i> Add Program</button></h4>
@@ -1398,6 +1477,7 @@ function renderProgram(cid, pid, p, idx, total){
           <button class="btn-term-dates ${hasAnyDates?'has-dates':''}" onclick="openTermDatesModal('${cid}','${pid}')">
             <i class="fas fa-calendar-days"></i> Term Dates
           </button>
+          <button class="btn-add-cat" onclick="openTermSessions('${cid}','${pid}')"><i class="fas fa-calendar-plus"></i> Multiple Term 1 / Term Sessions</button>
         </div>
 
       </div>
@@ -1452,10 +1532,12 @@ window.openCollegeModal = (id=null)=>{
     document.getElementById('collegeModalTitle').textContent = 'Edit College';
     document.getElementById('collegeName').value = c.name;
     document.getElementById('collegeCenterCode').value = c.centerCode||'';
+    document.getElementById('collegeInstitutionType').value = c.institutionType||'college';
   } else {
     document.getElementById('collegeModalTitle').textContent = 'Add College';
     document.getElementById('collegeName').value = '';
     document.getElementById('collegeCenterCode').value = '';
+    document.getElementById('collegeInstitutionType').value = 'college';
   }
   openModal('collegeModal');
 };
@@ -1468,10 +1550,11 @@ document.getElementById('collegeForm').addEventListener('submit',(e)=>{
   if(id){
     STATE.colleges[id].name = name;
     STATE.colleges[id].centerCode = centerCode;
+    STATE.colleges[id].institutionType = document.getElementById('collegeInstitutionType').value;
   } else {
     const nid = uid();
     const maxOrder = Math.max(0, ...Object.values(STATE.colleges).map(c=>c.order||0));
-    STATE.colleges[nid] = { id:nid, name, centerCode, order: maxOrder+1, programs:{}, intakes:{} };
+    STATE.colleges[nid] = { id:nid, name, centerCode, institutionType:document.getElementById('collegeInstitutionType').value, schoolGrades:{}, order: maxOrder+1, programs:{}, intakes:{} };
   }
   closeModal('collegeModal');
   renderStructure();
@@ -1950,6 +2033,78 @@ window.deleteIntake = (cid,iid)=>{
   if(!confirm('Delete this intake?')) return;
   delete STATE.colleges[cid].intakes[iid];
   renderStructure();
+};
+
+
+/* ---------- SCHOOL GRADE → CLASS → SUBJECT STRUCTURE ---------- */
+function renderSchoolGrades(cid,c){
+ const grades=Object.entries(c.schoolGrades||{}).sort((a,b)=>(a[1].order||0)-(b[1].order||0));
+ if(!grades.length) return '<p class="school-empty">No grades configured yet. Add a grade to begin.</p>';
+ return grades.map(([gid,g])=>{
+  const classes=Object.entries(g.classes||{}).sort((a,b)=>(a[1].order||0)-(b[1].order||0));
+  return `<section class="grade-card">
+   <div class="grade-head"><strong>${escapeHtml(g.name)}</strong><div class="school-actions">
+    <button class="mini-btn" onclick="addSchoolClass('${cid}','${gid}')"><i class="fas fa-plus"></i> Add Class</button>
+    <button class="mini-btn" onclick="editSchoolGrade('${cid}','${gid}')"><i class="fas fa-pen"></i></button>
+    <button class="mini-btn danger" onclick="deleteSchoolGrade('${cid}','${gid}')"><i class="fas fa-trash"></i></button>
+   </div></div>
+   ${classes.length?classes.map(([clid,cl])=>`<div class="school-class-row">
+    <div><b>${escapeHtml(cl.name)}</b><div class="subject-tags">${(cl.subjects||[]).map(x=>`<span>${escapeHtml(x)}</span>`).join('')||'<small>No subjects added</small>'}</div></div>
+    <div class="school-actions"><button class="mini-btn" onclick="editSchoolClass('${cid}','${gid}','${clid}')"><i class="fas fa-pen"></i> Edit</button><button class="mini-btn danger" onclick="deleteSchoolClass('${cid}','${gid}','${clid}')"><i class="fas fa-trash"></i></button></div>
+   </div>`).join(''):'<p class="school-empty">No classes in this grade.</p>'}
+  </section>`;
+ }).join('');
+}
+function openSchoolEditor(title,cid,gid='',clid='',name='',subjects=[]){
+ document.getElementById('ssCollege').value=cid;document.getElementById('ssGrade').value=gid;document.getElementById('ssClass').value=clid;
+ document.getElementById('schoolStructureTitle').textContent=title;
+ document.getElementById('ssNameLabel').textContent=(clid||title.includes('Class'))?'Class name':gid?'Grade name':'Grade name';
+ document.getElementById('ssName').value=name;
+ document.getElementById('ssSubjects').value=subjects.join('\n');
+ document.getElementById('ssSubjects').closest('.form-row').style.display=(clid||title.includes('Class'))?'block':'none';
+ openModal('schoolStructureModal');
+}
+window.addSchoolGrade=cid=>openSchoolEditor('Add Grade',cid);
+window.editSchoolGrade=(cid,gid)=>{const g=STATE.colleges[cid].schoolGrades[gid];openSchoolEditor('Edit Grade',cid,gid,'',g.name)};
+window.addSchoolClass=(cid,gid)=>openSchoolEditor('Add Class',cid,gid);
+window.editSchoolClass=(cid,gid,clid)=>{const cl=STATE.colleges[cid].schoolGrades[gid].classes[clid];openSchoolEditor('Edit Class',cid,gid,clid,cl.name,cl.subjects||[])};
+window.deleteSchoolGrade=(cid,gid)=>{if(confirm('Delete this grade and all its classes?')){delete STATE.colleges[cid].schoolGrades[gid];renderStructure();}};
+window.deleteSchoolClass=(cid,gid,clid)=>{if(confirm('Delete this class and its subjects?')){delete STATE.colleges[cid].schoolGrades[gid].classes[clid];renderStructure();}};
+document.getElementById('schoolStructureForm').addEventListener('submit',e=>{
+ e.preventDefault();const cid=document.getElementById('ssCollege').value,gid=document.getElementById('ssGrade').value,clid=document.getElementById('ssClass').value;
+ const c=STATE.colleges[cid];if(!c.schoolGrades)c.schoolGrades={};const name=document.getElementById('ssName').value.trim();
+ const subjects=document.getElementById('ssSubjects').value.split('\n').map(x=>x.trim()).filter(Boolean);
+ if(clid){const cl=c.schoolGrades[gid].classes[clid];cl.name=name;cl.subjects=subjects;}
+ else if(gid && document.getElementById('schoolStructureTitle').textContent==='Edit Grade'){c.schoolGrades[gid].name=name;}
+ else if(gid){const g=c.schoolGrades[gid];if(!g.classes)g.classes={};const id=uid();g.classes[id]={id,name,subjects,order:Object.keys(g.classes).length+1};}
+ else{const id=uid();c.schoolGrades[id]={id,name,order:Object.keys(c.schoolGrades).length+1,classes:{}};}
+ closeModal('schoolStructureModal');renderStructure();showToast('School structure updated. Remember to Save.','success');
+});
+
+/* ---------- MULTIPLE TERM SESSIONS ---------- */
+function termSessionRow(d={}){
+ const id=d.id||uid();
+ return `<div class="term-session-row" data-session-id="${id}">
+  <div class="form-row"><label>Term number</label><input class="ts-number" type="number" min="1" value="${Number(d.termNumber)||1}"></div>
+  <div class="form-row"><label>Session / intake label</label><input class="ts-label" value="${escapeHtml(d.label||'')}" placeholder="January intake / June intake"></div>
+  <div class="form-row"><label>Study mode</label><select class="ts-mode"><option value="FULL_TIME" ${d.mode==='FULL_TIME'?'selected':''}>Full-Time</option><option value="ODFL" ${d.mode==='ODFL'?'selected':''}>ODFL</option></select></div>
+  <div class="form-row"><label>Start date & time</label><input class="ts-start" type="datetime-local" step="1" value="${escapeHtml(d.start||'')}"></div>
+  <div class="form-row"><label>End date & time</label><input class="ts-end" type="datetime-local" step="1" value="${escapeHtml(d.end||'')}"></div>
+  <button type="button" class="mini-btn danger" onclick="this.closest('.term-session-row').remove()"><i class="fas fa-trash"></i> Remove</button>
+ </div>`;
+}
+window.addTermSessionRow=()=>document.getElementById('termSessionsRows').insertAdjacentHTML('beforeend',termSessionRow());
+window.openTermSessions=(cid,pid)=>{
+ const p=STATE.colleges[cid].programs[pid];document.getElementById('tsCollege').value=cid;document.getElementById('tsProgram').value=pid;
+ const rows=Array.isArray(p.termSessions)?p.termSessions:[];
+ document.getElementById('termSessionsRows').innerHTML=rows.map(termSessionRow).join('')||termSessionRow({termNumber:1,label:'January intake'});
+ openModal('termSessionsModal');
+};
+window.saveTermSessions=()=>{
+ const cid=document.getElementById('tsCollege').value,pid=document.getElementById('tsProgram').value,p=STATE.colleges[cid].programs[pid];
+ const sessions=[...document.querySelectorAll('#termSessionsRows .term-session-row')].map(r=>({id:r.dataset.sessionId,termNumber:Math.max(1,parseInt(r.querySelector('.ts-number').value)||1),label:r.querySelector('.ts-label').value.trim(),mode:r.querySelector('.ts-mode').value,start:r.querySelector('.ts-start').value,end:r.querySelector('.ts-end').value})).filter(x=>x.start||x.end||x.label);
+ for(const x of sessions){if(x.start&&x.end&&new Date(x.end)<new Date(x.start)){showToast(`Term ${x.termNumber}: end must be after start.`,'error');return;}}
+ p.termSessions=sessions;closeModal('termSessionsModal');renderStructure();showToast('Term sessions saved. Remember to Save.','success');
 };
 
 /* ---------- BOOT ---------- */
