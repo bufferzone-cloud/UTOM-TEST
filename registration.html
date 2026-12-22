@@ -297,6 +297,244 @@ details>.details-content{padding:0 13px 13px;border-top:1px solid #f0f1f4}
 .school-years-panel{margin:14px 0 18px;padding:14px;border:1px solid #e7eaf0;border-radius:14px;background:#f8fafc}.school-years-heading{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:10px}.school-years-heading strong{display:block;font-size:12px;color:#263247}.school-years-heading small,.school-year-item summary small,.school-term-row small{display:block;color:#778196;font-size:10px;margin-top:4px}.school-year-item{margin:8px 0;background:#fff;border:1px solid #e7eaf0;border-radius:10px}.school-year-item>summary{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:11px 12px}.school-year-summary-actions{display:flex;gap:6px;align-items:center}.school-year-content{padding:10px 12px 12px;border-top:1px solid #edf0f4}.school-term-row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:9px 0;border-bottom:1px solid #f0f2f5}.school-term-row:last-child{border-bottom:0}.school-term-row b{font-size:11px}.school-years-empty{font-size:10px;color:#8790a0;padding:9px 2px}.add-term-button{margin-top:10px}.mini-btn.primary{background:#fff5e5;border-color:#f2d6a8;color:#925b0a}
 @media(max-width:600px){.school-years-heading,.school-term-row{align-items:flex-start;flex-direction:column}.school-year-item>summary{align-items:flex-start;flex-direction:column}.school-year-summary-actions{flex-wrap:wrap}.school-term-row .school-actions{width:100%}}
 
+
+
+/* =========================================================
+   UTOM REGISTRATION SETUP — VISUAL DESIGN SYSTEM
+   Presentation-only overrides. Existing markup, handlers,
+   Firebase paths and data structures remain unchanged.
+   ========================================================= */
+:root{
+  --gold:#e6a23c;
+  --gold-dark:#9b6415;
+  --gold-light:#fff7e9;
+  --bg:#f4f6fa;
+  --text:#172033;
+  --text-2:#596579;
+  --text-3:#8993a4;
+  --green:#159b68;
+  --red:#dc4c58;
+  --blue:#3978d8;
+  --purple:#8053b5;
+  --shadow-sm:0 2px 8px rgba(23,32,51,.045);
+  --shadow-md:0 8px 24px rgba(23,32,51,.075);
+  --shadow-lg:0 18px 48px rgba(23,32,51,.13);
+  --shadow-xl:0 28px 70px rgba(23,32,51,.20);
+  --r-sm:12px;--r-md:17px;--r-lg:23px;
+  --tx:.22s ease;
+}
+html,body{background:var(--bg);color:var(--text)}
+button,input,select,textarea{font:inherit}
+button{ -webkit-tap-highlight-color:transparent}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,summary:focus-visible{
+  outline:3px solid rgba(230,162,60,.28);outline-offset:2px
+}
+.app{background:var(--bg)}
+.header{
+  min-height:66px;padding:11px 22px;
+  background:rgba(255,255,255,.96);
+  border-bottom:1px solid #e9edf3;
+  box-shadow:0 4px 18px rgba(23,32,51,.045);
+  backdrop-filter:blur(14px)
+}
+.header h1{
+  font-size:19px;letter-spacing:-.65px;font-weight:900;
+  background:linear-gradient(110deg,#9b6415 0%,#e6a23c 58%,#d87924 100%);
+  -webkit-background-clip:text;background-clip:text
+}
+.back-btn,.save-btn{min-height:39px;border-radius:11px;padding:9px 14px;font-size:12px}
+.back-btn{background:#f1f3f7;border:1px solid #e8ebf1;color:#344055}
+.back-btn:hover{background:#e9edf4;transform:translateY(-1px)}
+.save-btn{background:linear-gradient(135deg,#e9ad4b,#d98a2d);box-shadow:0 5px 14px rgba(217,138,45,.22)}
+.save-btn:hover{box-shadow:0 8px 20px rgba(217,138,45,.28)}
+.tabs{background:#fff}
+.workspace{background:var(--bg)}
+.sidebar{
+  width:258px;flex-basis:258px;padding:22px 14px 16px;
+  background:linear-gradient(180deg,#17243a 0%,#111b2d 100%);
+  border-right:1px solid rgba(255,255,255,.05);
+  box-shadow:8px 0 26px rgba(23,32,51,.045)
+}
+.sidebar-brand{padding:5px 10px 25px;gap:12px}
+.brand-mark{width:42px;height:42px;border-radius:14px;background:linear-gradient(145deg,#f0b34f,#d9852b);box-shadow:0 7px 18px rgba(230,162,60,.22)}
+.sidebar-brand strong{font-size:14px;letter-spacing:.1px}
+.sidebar-brand small{font-size:10px;color:#a8b4c7;margin-top:3px}
+.side-label{padding:17px 12px 7px;color:#77869e;font-size:9px;letter-spacing:1.35px}
+.sidebar .tab{
+  position:relative;min-height:43px;margin:2px 0;padding:11px 13px;
+  border-radius:11px;color:#b9c4d5;font-size:12px;font-weight:650;
+  transition:background .2s,color .2s,transform .2s
+}
+.sidebar .tab i{font-size:14px;color:#94a3b8}
+.sidebar .tab:hover{background:rgba(255,255,255,.075);color:#fff;transform:translateX(2px)}
+.sidebar .tab.active{
+  color:#ffcf82;background:linear-gradient(100deg,rgba(230,162,60,.22),rgba(230,162,60,.08));
+  border:1px solid rgba(230,162,60,.15);border-left:3px solid #e6a23c
+}
+.sidebar .tab.active i{color:#ffbf62}
+.sidebar-foot{border-top:1px solid rgba(255,255,255,.08);margin:18px 8px 0;padding:16px 4px 4px;color:#8290a6}
+.workspace>.content{padding:25px clamp(15px,2.5vw,38px) 110px}
+.content{scrollbar-color:#cbd2dd transparent;scrollbar-width:thin}
+.content::-webkit-scrollbar,.sidebar::-webkit-scrollbar{width:7px}
+.content::-webkit-scrollbar-thumb,.sidebar::-webkit-scrollbar-thumb{background:#cbd2dd;border-radius:20px}
+.tab-panel{max-width:1500px;margin:0 auto}
+.home-welcome{
+  position:relative;overflow:hidden;min-height:145px;padding:27px 30px;
+  border:1px solid #f0dfc4;border-radius:21px;
+  background:linear-gradient(115deg,#fff 0%,#fffaf1 62%,#fff2dc 100%);
+  box-shadow:var(--shadow-sm)
+}
+.home-welcome:after{
+  content:"";position:absolute;width:220px;height:220px;border-radius:50%;
+  right:70px;top:-135px;border:28px solid rgba(230,162,60,.07);pointer-events:none
+}
+.home-welcome h2{font-size:clamp(20px,2vw,27px);font-weight:850;letter-spacing:-.9px;color:#202b40}
+.home-welcome p{max-width:650px;font-size:12px;line-height:1.7;color:#697487}
+.eyebrow{font-size:9px;letter-spacing:1.7px;color:#a66c1b}
+.home-icon{width:60px;height:60px;border-radius:18px;background:#ffedcf;color:#a66c1b;box-shadow:inset 0 0 0 1px rgba(230,162,60,.12)}
+.summary-grid{gap:14px;margin:18px 0}
+.summary-card{
+  min-height:88px;padding:17px;border:1px solid #e9edf3;border-radius:16px;
+  box-shadow:var(--shadow-sm);background:#fff
+}
+.summary-card:hover{border-color:#e8c58e;box-shadow:var(--shadow-md);transform:translateY(-3px)}
+.summary-icon{width:40px;height:40px;border-radius:13px;background:#fff4e2;color:#a66c1b}
+.summary-value{font-size:23px;letter-spacing:-.6px;color:#172033}
+.summary-label{font-size:10px;color:#697487}
+.home-grid{gap:16px}
+.home-card{
+  padding:21px;border:1px solid #e9edf3;border-radius:17px;
+  box-shadow:var(--shadow-sm);transition:var(--tx)
+}
+.home-card h3{font-size:14px;color:#263247;margin-bottom:9px}
+.home-card p{font-size:11px;line-height:1.75;color:#687487}
+.quick-link{padding:12px;border:1px solid #e8edf3;border-radius:11px;background:#f8fafc;font-size:10px;transition:var(--tx)}
+.quick-link:hover{background:#fff6e8;border-color:#efd5aa;transform:translateY(-1px)}
+.save-reminder{padding:14px;border:1px solid #f2dfbf;background:#fff8ed;border-radius:12px;line-height:1.6}
+.info-banner{padding:14px 16px;border:1px solid #f0dfc4;background:#fff9ef;border-radius:13px;color:#80591e;font-size:11px}
+.college-card,.school-card{
+  border:1px solid #e8edf3!important;border-radius:17px!important;
+  box-shadow:var(--shadow-sm)!important;background:#fff!important;
+  margin-bottom:15px!important;overflow:hidden
+}
+.college-header,.school-card-head{padding:17px 19px!important;min-height:68px}
+.college-header:hover,.school-card-head:hover{background:#fffcf6!important}
+.college-title h3,.school-card-title{font-size:14px!important;font-weight:800!important;color:#202b40!important}
+.college-title .center-code{background:#fff1d9;color:#93601b;padding:4px 9px}
+.college-body,.school-card-body{padding:17px 19px 20px!important;border-top:1px solid #edf0f4!important}
+.sub-section{margin-top:20px}
+.sub-section h4{font-size:11px;letter-spacing:.7px;color:#536176;margin-bottom:11px}
+.item-row,.field-row{
+  border:1px solid #edf0f4!important;border-radius:12px!important;
+  background:#f9fafc!important;box-shadow:none!important;padding:12px 14px!important
+}
+.item-row:hover,.field-row:hover{background:#fff!important;border-color:#e6d5b9!important;box-shadow:var(--shadow-sm)!important;transform:none}
+.item-row .item-title,.field-label{font-size:12px!important;color:#273348!important}
+.item-row .item-sub,.field-meta{font-size:10px!important;color:#7b8798!important}
+.program-card{border:1px solid #e8edf3!important;border-radius:13px!important;background:#fbfcfe!important;margin:10px 0!important}
+.program-header{padding:13px 15px!important}
+.program-title{font-size:12px!important;color:#28364b}
+.program-body{padding:0 15px 15px!important}
+.program-stats{font-size:10px!important}
+.cohort-section,.school-years-panel{
+  padding:16px!important;border:1px solid #e7ebf1!important;
+  border-radius:14px!important;background:#f7f9fc!important
+}
+.school-years-heading{margin-bottom:13px!important}
+.school-years-heading strong{font-size:12px!important;color:#29364a!important}
+.school-year-item{border:1px solid #e5eaf1!important;border-radius:12px!important;overflow:hidden}
+.school-year-item>summary{padding:14px!important;background:#fff}
+.school-year-content{padding:13px!important;background:#fcfdff}
+.school-term-row{padding:12px 2px!important}
+.add-btn{
+  min-height:46px;border:1.5px dashed #e8c58e!important;
+  background:#fffaf1!important;color:#98621a!important;border-radius:12px!important
+}
+.add-btn:hover{background:#fff4df!important;border-color:#e3a746!important}
+.mini-btn{
+  min-height:29px;padding:6px 11px!important;border-radius:8px!important;
+  font-size:10px!important;font-weight:750!important
+}
+.mini-btn.primary{background:#fff2dc!important;border:1px solid #f1d5a6!important;color:#925d14!important}
+.mini-btn.danger{background:#fff0f0!important;color:#c43d49!important}
+.icon-btn{width:34px;height:34px;border-radius:10px;background:#eef1f6;color:#596579}
+.icon-btn:hover{background:#e4e9f1;transform:translateY(-1px)}
+.toggle{height:25px}
+input:not([type=checkbox]):not([type=radio]),select,textarea{
+  min-height:40px;border:1px solid #dfe5ed!important;border-radius:10px!important;
+  background:#fff!important;color:#263247!important;padding:10px 12px!important;
+  font-size:12px!important;box-shadow:0 1px 2px rgba(23,32,51,.025);
+  transition:border-color .18s,box-shadow .18s
+}
+input:not([type=checkbox]):not([type=radio]):hover,select:hover,textarea:hover{border-color:#c9d1dd!important}
+input:not([type=checkbox]):not([type=radio]):focus,select:focus,textarea:focus{
+  outline:none!important;border-color:#dfa345!important;
+  box-shadow:0 0 0 3px rgba(230,162,60,.13)!important
+}
+select{background-color:#fff!important}
+label{font-size:11px;font-weight:700;color:#536176}
+.form-row-grid{gap:14px}
+.modal-overlay{background:rgba(13,22,37,.58);backdrop-filter:blur(7px)}
+.modal-box{
+  max-width:520px;padding:26px!important;border:1px solid rgba(255,255,255,.7);
+  border-radius:20px!important;box-shadow:0 28px 80px rgba(10,18,32,.28)
+}
+.modal-box.wide{max-width:850px}
+.modal-box h3{font-size:17px!important;letter-spacing:-.3px;color:#202b40;margin-bottom:20px!important}
+.modal-actions{gap:9px;padding-top:13px}
+.modal-actions button{min-height:40px;border-radius:10px}
+#termDatesModal .modal-actions{background:#fff}
+details{border:1px solid #e8edf3!important;border-radius:12px!important;box-shadow:0 1px 3px rgba(23,32,51,.025)}
+details>summary{padding:14px 15px!important;color:#2d3a4f}
+details>.details-content{padding:13px 15px 15px!important}
+.toast{box-shadow:0 12px 35px rgba(15,23,42,.16)!important;border-radius:12px!important}
+.school-actions,.field-actions,.item-actions{gap:6px!important}
+hr{border:0;border-top:1px solid #edf0f4;margin:16px 0}
+@media(min-width:1400px){
+  .workspace>.content{padding-left:42px;padding-right:42px}
+  .tab-panel{max-width:1600px}
+  .summary-card{min-height:96px}
+}
+@media(max-width:900px){
+  .sidebar{width:230px;flex-basis:230px}
+  .workspace>.content{padding:18px 16px 100px}
+}
+@media(max-width:640px){
+  .header{min-height:58px;padding:9px 10px;gap:6px}
+  .header h1{font-size:15px;letter-spacing:-.4px}
+  .back-btn,.save-btn{min-height:36px;padding:8px 10px;font-size:10px;border-radius:9px}
+  .sidebar{top:58px;width:min(285px,86vw);padding:16px 12px}
+  .workspace>.content{padding:13px 11px 100px}
+  .home-welcome{min-height:125px;padding:19px 17px;border-radius:16px}
+  .home-welcome h2{font-size:19px}
+  .home-icon{width:45px;height:45px;border-radius:14px;font-size:18px}
+  .summary-grid{gap:9px;margin:12px 0}
+  .summary-card{min-height:78px;padding:11px;border-radius:13px;grid-template-columns:31px 1fr;column-gap:7px}
+  .summary-icon{width:31px;height:31px;border-radius:10px}
+  .summary-value{font-size:19px}
+  .summary-label{font-size:9px}
+  .home-grid{gap:10px}
+  .home-card{padding:15px;border-radius:14px}
+  .college-header,.school-card-head{padding:14px!important}
+  .college-body,.school-card-body{padding:13px!important}
+  .sub-section{margin-top:16px}
+  .field-row{gap:8px!important;padding:11px!important}
+  .modal-overlay{padding:9px!important}
+  .modal-box,.modal-box.wide{
+    width:100%!important;max-width:100%!important;max-height:91dvh!important;
+    padding:20px 15px!important;border-radius:18px 18px 13px 13px!important
+  }
+  .modal-box h3{font-size:15px!important}
+  .modal-actions{flex-wrap:wrap}
+  .modal-actions button{flex:1;min-width:110px}
+  .school-years-panel{padding:12px!important}
+  .school-year-item>summary{padding:12px!important}
+  .school-year-content{padding:10px!important}
+}
+@media(prefers-reduced-motion:reduce){
+  *,*:before,*:after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
+}
+
 </style>
 </head>
 <body>
