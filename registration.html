@@ -263,6 +263,35 @@ details>.details-content{padding:0 13px 13px;border-top:1px solid #f0f1f4}
 
 .term-date-group{border:1px solid #e9edf3;border-radius:11px;padding:10px;margin:8px 0;background:#fff}.term-date-group-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}.term-extra-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1fr) auto;gap:7px;align-items:center;margin:7px 0;padding:8px;background:#f8fafc;border-radius:8px}.term-extra-row input{min-width:0}.term-intake-label{font-size:10px;color:var(--text-2);font-weight:700;margin:5px 0}.term-extra-list:empty{display:none}@media(max-width:600px){.term-extra-row{grid-template-columns:1fr}.term-date-group-head{align-items:flex-start;flex-direction:column}}
 
+
+/* TERM DATE EDITOR — clear labels, aligned controls and collapsible navigation */
+.td-mode-dropdown{display:block!important;border:1px solid #e5e9f0!important;border-radius:15px!important;margin:0 0 14px!important;background:#fff!important;overflow:hidden}
+.td-mode-dropdown>.td-mode-title{display:flex!important;width:100%;margin:0!important;padding:15px 17px!important;border-radius:0!important;text-transform:none!important;letter-spacing:0!important;font-size:13px!important;justify-content:flex-start!important;gap:10px!important}
+.td-mode-dropdown>.td-mode-title:after{content:'⌄';margin-left:auto;font-size:19px;transition:transform .2s}
+.td-mode-dropdown[open]>.td-mode-title:after{transform:rotate(180deg)}
+.td-mode-dropdown>.td-mode-title .td-summary-note{margin-left:auto;margin-right:10px;font-size:10px;font-weight:700;opacity:.75}
+.td-mode-body{padding:12px;background:#f8fafc}
+.td-year-dropdown{margin:0 0 10px!important;border:1px solid #e5eaf1!important;border-radius:12px!important;background:#fff!important}
+.td-year-dropdown>summary{padding:12px 14px!important;font-size:12px!important}
+.td-year-dropdown>.td-year-title:after{content:'⌄';color:#a2762d;font-size:17px}
+.td-year-content{padding:0 12px 12px}
+.term-date-group{padding:13px!important;margin:10px 0!important;border:1px solid #e8edf3!important;border-radius:12px!important;background:#fff!important}
+.term-date-group-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px!important}
+.td-term-num{font-size:13px;color:#263247}
+.term-intake-block{padding:12px;background:#f7f9fc;border:1px solid #e9edf4;border-radius:10px}
+.term-intake-heading{font-size:11px;font-weight:800;color:#46536a;margin-bottom:10px}
+.td-date-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.td-date-fields label,.term-extra-row label{display:flex;flex-direction:column;gap:6px;min-width:0;font-size:10px;font-weight:800;color:#596579}
+.td-date-fields input,.term-extra-row input{width:100%;min-width:0;box-sizing:border-box;padding:10px 11px!important;border:1px solid #dce3ec!important;border-radius:9px!important;background:#fff!important;color:#263247!important;font:inherit;font-size:12px!important}
+.td-date-fields input:focus,.term-extra-row input:focus{outline:none;border-color:#e5a83b!important;box-shadow:0 0 0 3px rgba(245,176,66,.14)}
+.term-intake-label{font-size:10px!important;font-weight:800!important;color:#596579!important;margin:13px 0 7px!important}
+.term-extra-row{display:grid!important;grid-template-columns:minmax(150px,1fr) minmax(180px,1fr) minmax(180px,1fr) auto!important;gap:10px!important;padding:11px!important;border:1px solid #e7ebf1!important;background:#fbfcfe!important;border-radius:10px!important}
+.term-extra-row .mini-btn{align-self:end;min-height:37px}
+#termDatesContainer{max-height:min(62vh,680px);overflow:auto;padding:2px 5px 5px 2px;overscroll-behavior:contain}
+#termDatesModal .modal-box.wide{width:min(920px,96vw);max-width:920px}
+#termDatesModal .modal-actions{position:sticky;bottom:0;background:#fff;padding-top:12px;border-top:1px solid #edf0f4;z-index:2}
+@media(max-width:700px){.td-date-fields{grid-template-columns:1fr}.term-extra-row{grid-template-columns:1fr!important}.term-extra-row .mini-btn{justify-self:end}.term-date-group-head{align-items:flex-start!important;flex-direction:column!important}.td-mode-dropdown>.td-mode-title{flex-wrap:wrap}.td-mode-dropdown>.td-mode-title .td-summary-note{margin-left:auto}}
+
 </style>
 </head>
 <body>
@@ -1959,12 +1988,12 @@ window.deleteCategory = (cid,pid,letter)=>{
 
 /* ---------- TERM DATES ---------- */
 function termIntakeRowsHtml(mode, termKey, rows){
-  return (rows||[]).map((r,i)=>`<div class="term-extra-row" data-extra-row data-mode="${mode}" data-term="${termKey}"><input type="text" data-intake-label value="${escapeHtml(r.label||'Additional intake')}" placeholder="Intake name (e.g. June)"><input type="datetime-local" step="1" data-intake-start value="${escapeHtml(r.start||'')}" title="Start date"><input type="datetime-local" step="1" data-intake-end value="${escapeHtml(r.end||'')}" title="End date"><button type="button" class="mini-btn danger" onclick="this.closest('[data-extra-row]').remove()" title="Remove intake"><i class="fas fa-trash"></i></button></div>`).join('');
+  return (rows||[]).map((r,i)=>`<div class="term-extra-row" data-extra-row data-mode="${mode}" data-term="${termKey}"><label>Intake name<input type="text" data-intake-label value="${escapeHtml(r.label||'Additional intake')}" placeholder="e.g. June Intake"></label><label>Start date and time<input type="datetime-local" step="1" data-intake-start value="${escapeHtml(r.start||'')}"></label><label>End date and time<input type="datetime-local" step="1" data-intake-end value="${escapeHtml(r.end||'')}"></label><button type="button" class="mini-btn danger" onclick="this.closest('[data-extra-row]').remove()" title="Remove intake"><i class="fas fa-trash"></i></button></div>`).join('');
 }
 window.addTermIntakeRow=(mode,termKey)=>{
  const host=document.getElementById(`td_${mode}_${termKey}_extras`);if(!host)return;
  const row=document.createElement('div');row.className='term-extra-row';row.dataset.extraRow='';row.dataset.mode=mode;row.dataset.term=termKey;
- row.innerHTML=`<input type="text" data-intake-label placeholder="Intake name (e.g. June)" value=""><input type="datetime-local" step="1" data-intake-start title="Start date"><input type="datetime-local" step="1" data-intake-end title="End date"><button type="button" class="mini-btn danger" onclick="this.closest('[data-extra-row]').remove()" title="Remove intake"><i class="fas fa-trash"></i></button>`;
+ row.innerHTML=`<label>Intake name<input type="text" data-intake-label placeholder="e.g. June Intake" value=""></label><label>Start date and time<input type="datetime-local" step="1" data-intake-start></label><label>End date and time<input type="datetime-local" step="1" data-intake-end></label><button type="button" class="mini-btn danger" onclick="this.closest('[data-extra-row]').remove()" title="Remove intake"><i class="fas fa-trash"></i></button>`;
  host.appendChild(row);
 };
 window.openTermDatesModal = (cid, pid)=>{
@@ -1973,18 +2002,18 @@ window.openTermDatesModal = (cid, pid)=>{
   const years=p.years||3,ftArr=p.termsPerYear?.FULL_TIME||[3,3,3],odArr=p.termsPerYear?.ODFL||[4,4,3];
   const td=p.termDates||{FULL_TIME:{},ODFL:{}};const extra=p.termIntakes||{FULL_TIME:{},ODFL:{}};
   const qual=p.qualificationId?STATE.qualifications[p.qualificationId]:null;
-  document.getElementById('tdProgramInfo').innerHTML=`<h4>${escapeHtml(p.name)} ${p.code?`<span class="code-pill" style="margin-left:6px">${escapeHtml(p.code)}</span>`:''}</h4><p>${qual?escapeHtml(qual.name)+' · ':''}${escapeHtml(p.level||'—')} · ${years} year${years>1?'s':''}</p><div class="td-hint"><i class="fas fa-info-circle"></i> Set dates under the correct study mode. Add more than one intake to a term when cohorts start on different dates.</div>`;
+  document.getElementById('tdProgramInfo').innerHTML=`<h4>${escapeHtml(p.name)} ${p.code?`<span class="code-pill" style="margin-left:6px">${escapeHtml(p.code)}</span>`:''}</h4><p>${qual?escapeHtml(qual.name)+' · ':''}${escapeHtml(p.level||'—')} · ${years} year${years>1?'s':''}</p><div class="td-hint"><i class="fas fa-info-circle"></i> Choose Full-Time or ODFL, expand a year and term, then enter the clearly labelled start and end dates. Add named intakes for separate cohorts, such as January and June.</div>`;
   const container=document.getElementById('termDatesContainer');let html='';
   const buildMode=(mode,title,icon,arr,cls)=>{
-    const info=getTermInfo(arr,years);let out=`<div class="td-mode"><div class="td-mode-title ${cls}"><i class="fas ${icon}"></i> ${title}</div>`;
-    if(!info.length)return out+='<div class="td-empty">No '+title+' terms configured. Edit the programme to add terms per year.</div></div>';
+    const info=getTermInfo(arr,years);let out=`<details class="td-mode td-mode-dropdown" open><summary class="td-mode-title ${cls}"><i class="fas ${icon}"></i><span>${title}</span><span class="td-summary-note">${info.length} terms configured</span></summary><div class="td-mode-body">`;
+    if(!info.length)return out+='<div class="td-empty">No '+title+' terms configured. Edit the programme to add terms per year.</div></div></details>';
     for(let y=1;y<=years;y++){
       const terms=info.filter(t=>t.year===y);if(!terms.length)continue;
-      out+=`<div class="td-year"><div class="td-year-title"><span>Year ${y}</span><span class="td-term-range">Terms ${terms[0].cumulative}–${terms[terms.length-1].cumulative}</span></div>`;
+      out+=`<details class="td-year-dropdown" ${y===1?'open':''}><summary class="td-year-title"><span>Year ${y}</span><span class="td-term-range">Terms ${terms[0].cumulative}–${terms[terms.length-1].cumulative}</span></summary><div class="td-year-content">`;
       terms.forEach(t=>{const key=String(t.cumulative),d=td[mode]?.[key]||{},rows=extra[mode]?.[key]||[];
-        out+=`<div class="term-date-group"><div class="term-date-group-head"><strong class="td-term-num">Term ${t.cumulative}</strong><button type="button" class="mini-btn" onclick="addTermIntakeRow('${mode}','${key}')"><i class="fas fa-plus"></i> Add another intake</button></div><div class="td-term-row"><input type="datetime-local" step="1" id="td_${mode}_${key}_s" value="${escapeHtml(d.start||'')}" title="Default intake start"><span class="td-arrow">→</span><input type="datetime-local" step="1" id="td_${mode}_${key}_e" value="${escapeHtml(d.end||'')}" title="Default intake end"></div><div class="term-intake-label">Additional intakes</div><div class="term-extra-list" id="td_${mode}_${key}_extras">${termIntakeRowsHtml(mode,key,rows)}</div></div>`;
-      });out+='</div>';
-    }return out+'</div>';
+        out+=`<section class="term-date-group"><div class="term-date-group-head"><strong class="td-term-num">Term ${t.cumulative}</strong><button type="button" class="mini-btn" onclick="addTermIntakeRow('${mode}','${key}')"><i class="fas fa-plus"></i> Add intake</button></div><div class="term-intake-block"><div class="term-intake-heading">Main intake · Term ${t.cumulative}</div><div class="td-date-fields"><label>Start date and time<input type="datetime-local" step="1" id="td_${mode}_${key}_s" value="${escapeHtml(d.start||'')}"></label><label>End date and time<input type="datetime-local" step="1" id="td_${mode}_${key}_e" value="${escapeHtml(d.end||'')}"></label></div></div><div class="term-intake-label">Other intakes for Term ${t.cumulative}</div><div class="term-extra-list" id="td_${mode}_${key}_extras">${termIntakeRowsHtml(mode,key,rows)}</div></section>`;
+      });out+='</div></details>';
+    }return out+'</div></details>';
   };
   html+=buildMode('FULL_TIME','Full-Time','fa-book',ftArr,'ft');html+=buildMode('ODFL','ODFL','fa-book-open',odArr,'od');
   container.innerHTML=html;openModal('termDatesModal');
