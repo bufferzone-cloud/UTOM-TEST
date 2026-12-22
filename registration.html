@@ -260,6 +260,9 @@ details>.details-content{padding:0 13px 13px;border-top:1px solid #f0f1f4}
 @media(max-width:900px){.sidebar{width:215px;flex-basis:215px}.summary-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:640px){.workspace{position:relative}.sidebar{position:fixed;z-index:30;left:0;top:56px;bottom:0;width:250px;transform:translateX(-105%);transition:transform .25s;box-shadow:var(--shadow-xl)}.sidebar.mobile-open{transform:translateX(0)}.workspace>.content{width:100%;padding:12px}.home-welcome{padding:17px}.home-welcome h2{font-size:19px}.summary-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.summary-card{padding:11px}.home-grid{grid-template-columns:1fr}.quick-links{grid-template-columns:1fr 1fr}}
 
+
+.term-date-group{border:1px solid #e9edf3;border-radius:11px;padding:10px;margin:8px 0;background:#fff}.term-date-group-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}.term-extra-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1fr) auto;gap:7px;align-items:center;margin:7px 0;padding:8px;background:#f8fafc;border-radius:8px}.term-extra-row input{min-width:0}.term-intake-label{font-size:10px;color:var(--text-2);font-weight:700;margin:5px 0}.term-extra-list:empty{display:none}@media(max-width:600px){.term-extra-row{grid-template-columns:1fr}.term-date-group-head{align-items:flex-start;flex-direction:column}}
+
 </style>
 </head>
 <body>
@@ -388,9 +391,6 @@ details>.details-content{padding:0 13px 13px;border-top:1px solid #f0f1f4}
 <div id="gradeModal" class="modal-overlay"><div class="modal-box"><button class="close-modal" onclick="closeModal('gradeModal')">&times;</button><h3>Add Grade / Form</h3><form id="gradeForm"><input type="hidden" id="gradeSchoolType"><input type="hidden" id="gradeSchoolId"><input type="hidden" id="gradeId"><div class="form-row"><label>Grade / Form Name</label><input id="gradeName" type="text" placeholder="e.g. Grade 7 or Form 1" required></div><div class="modal-actions"><button type="button" class="btn-cancel" onclick="closeModal('gradeModal')">Cancel</button><button class="btn-primary">Save Grade</button></div></form></div></div>
 <div id="classModal" class="modal-overlay"><div class="modal-box"><button class="close-modal" onclick="closeModal('classModal')">&times;</button><h3>Add Class</h3><form id="classForm"><input type="hidden" id="classSchoolType"><input type="hidden" id="classSchoolId"><input type="hidden" id="classGradeId"><input type="hidden" id="classId"><div class="form-row"><label>Class Name</label><input id="className" type="text" placeholder="e.g. Class A, Blue, East" required></div><div class="modal-actions"><button type="button" class="btn-cancel" onclick="closeModal('classModal')">Cancel</button><button class="btn-primary">Save Class</button></div></form></div></div>
 <div id="subjectModal" class="modal-overlay"><div class="modal-box"><button class="close-modal" onclick="closeModal('subjectModal')">&times;</button><h3>Add Subject</h3><form id="subjectForm"><input type="hidden" id="subjectSchoolType"><input type="hidden" id="subjectSchoolId"><input type="hidden" id="subjectGradeId"><input type="hidden" id="subjectClassId"><input type="hidden" id="subjectId"><div class="form-row"><label>Subject Name</label><input id="subjectName" type="text" placeholder="e.g. Mathematics" required></div><div class="modal-actions"><button type="button" class="btn-cancel" onclick="closeModal('subjectModal')">Cancel</button><button class="btn-primary">Save Subject</button></div></form></div></div>
-
-<!-- ==================== MULTIPLE TERM COHORT MODAL ==================== -->
-<div id="cohortModal" class="modal-overlay"><div class="modal-box"><button class="close-modal" onclick="closeModal('cohortModal')">&times;</button><h3><i class="fas fa-calendar-plus"></i> Add term intake</h3><form id="cohortForm"><input type="hidden" id="cohortProgramId"><div class="form-row"><label>Term</label><select id="cohortTermName" required><option value="Term 1">Term 1</option><option value="Term 2">Term 2</option><option value="Term 3">Term 3</option><option value="Term 4">Term 4</option><option value="Term 5">Term 5</option><option value="Term 6">Term 6</option><option value="Term 7">Term 7</option><option value="Term 8">Term 8</option><option value="Term 9">Term 9</option></select></div><div class="form-row"><label>Intake label</label><input id="cohortLabel" type="text" placeholder="e.g. January Intake or June Intake" required></div><div class="form-row-grid two"><div class="form-row"><label>Start date</label><input id="cohortStartDate" type="date" required></div><div class="form-row"><label>End date</label><input id="cohortEndDate" type="date" required></div></div><div class="modal-actions"><button type="button" class="btn-cancel" onclick="closeModal('cohortModal')">Cancel</button><button class="btn-primary">Add term intake</button></div></form></div></div>
 
 <!-- ==================== FIELD MODAL ==================== -->
 <div id="fieldModal" class="modal-overlay">
@@ -730,7 +730,6 @@ let STATE = {
   pupil:{fields:{}},
   teacher:{fields:{}},
   schools:{basic:{},secondary:{}},
-  programmeTermCohorts:{}
 };
 
 /* ---------- HELPERS ---------- */
@@ -738,6 +737,7 @@ const CATEGORY_LETTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('');
 
 function escapeHtml(s){return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function uid(){return 'x'+Math.random().toString(36).slice(2,10)}
+function getProgramById(programId){for(const college of Object.values(STATE.colleges||{})){for(const program of Object.values(college?.programs||{})){if(program?.id===programId)return program;}}return null;}
 function slugKey(label){return label.toLowerCase().replace(/[^a-z0-9]+/g,'_').replace(/^_+|_+$/g,'') || ('field_'+uid())}
 function clone(o){return JSON.parse(JSON.stringify(o))}
 function showToast(msg,type='info'){
@@ -903,6 +903,15 @@ async function loadSetup(){
   STATE.teacher = data.teacher || {fields:{}};
   STATE.pupil.fields = STATE.pupil.fields || {};
   STATE.teacher.fields = STATE.teacher.fields || {};
+  // Every registration stream that accepts credentials must collect confirmation too.
+  for (const role of ['student','lecturer','pupil','teacher']) {
+    STATE[role].fields=STATE[role].fields||{};
+    if(STATE[role].fields.password && !STATE[role].fields.confirmPassword){
+      const maxOrder=Math.max(0,...Object.values(STATE[role].fields).map(f=>Number(f?.order)||0));
+      STATE[role].fields.confirmPassword={id:'confirmPassword',label:'Confirm Password',type:'password',required:true,enabled:true,order:maxOrder+1,system:true};
+    }
+    if(STATE[role].fields.confirmPassword){STATE[role].fields.confirmPassword.required=true;STATE[role].fields.confirmPassword.enabled=true;STATE[role].fields.confirmPassword.system=true;}
+  }
   STATE.schools = (data.schools && typeof data.schools === 'object') ? data.schools : {basic:{},secondary:{}};
   STATE.schools.basic = (STATE.schools.basic && typeof STATE.schools.basic === 'object') ? STATE.schools.basic : {};
   STATE.schools.secondary = (STATE.schools.secondary && typeof STATE.schools.secondary === 'object') ? STATE.schools.secondary : {};
@@ -916,7 +925,14 @@ async function loadSetup(){
       });
     });
   }
-  STATE.programmeTermCohorts = data.programmeTermCohorts || {};
+  // Migrate older standalone term-intake records into each programme's Full-Time term dates.
+  const legacyCohorts = data.programmeTermCohorts || {};
+  Object.entries(legacyCohorts).forEach(([programId, records])=>{
+    const program=getProgramById(programId);if(!program)return;
+    program.termIntakes=program.termIntakes||{FULL_TIME:{},ODFL:{}};
+    program.termIntakes.FULL_TIME=program.termIntakes.FULL_TIME||{};program.termIntakes.ODFL=program.termIntakes.ODFL||{};
+    Object.values(records||{}).forEach(record=>{const match=String(record.termName||'').match(/(\d+)/);if(!match)return;const key=match[1];program.termIntakes.FULL_TIME[key]=program.termIntakes.FULL_TIME[key]||[];program.termIntakes.FULL_TIME[key].push({id:record.id||uid(),label:record.cohortLabel||'Additional intake',start:record.startDate||'',end:record.endDate||''});});
+  });
   renderNewFieldLists();
   renderSchoolLists();
 
@@ -1037,8 +1053,7 @@ async function saveAllToFirebase(){
       // New namespaces are additive. Existing keys and structures above remain unchanged.
       pupil: STATE.pupil,
       teacher: STATE.teacher,
-      schools: STATE.schools,
-      programmeTermCohorts: STATE.programmeTermCohorts
+      schools: STATE.schools
     });
     btn.innerHTML = '<i class="fas fa-check"></i> Saved!';
     btn.classList.add('saved');
@@ -1240,6 +1255,9 @@ document.getElementById('fieldForm').addEventListener('submit',(e)=>{
   const type = document.getElementById('fieldType').value;
   const required = document.getElementById('fieldRequired').checked;
   const enabled  = document.getElementById('fieldEnabled').checked;
+  if(editId==='confirmPassword' && (!required || !enabled)){
+    showToast('Confirm Password is mandatory and cannot be disabled.','error');return;
+  }
 
   let options = null;
   if(type==='dropdown'){
@@ -1262,9 +1280,13 @@ document.getElementById('fieldForm').addEventListener('submit',(e)=>{
     const maxOrder = Math.max(0,...Object.values(STATE[role].fields).map(f=>f.order||0));
     STATE[role].fields[key] = { id:key, label, type, required, enabled, order:maxOrder+1, options };
   }
+  if(type==='password' && !STATE[role].fields.confirmPassword){
+    const maxOrder=Math.max(0,...Object.values(STATE[role].fields).map(f=>Number(f?.order)||0));
+    STATE[role].fields.confirmPassword={id:'confirmPassword',label:'Confirm Password',type:'password',required:true,enabled:true,order:maxOrder+1,system:true};
+  }
   closeModal('fieldModal');
   renderFieldList(role);
-  showToast('Field saved. Remember to Save!', 'success');
+  showToast('Field saved. Password confirmation is mandatory. Remember to Save!', 'success');
 });
 
 /* ============================================================
@@ -1488,14 +1510,13 @@ function renderProgram(cid, pid, p, idx, total){
   const ftTotal = ftArr.reduce((a,b)=>a+(parseInt(b)||0),0);
   const odTotal = odArr.reduce((a,b)=>a+(parseInt(b)||0),0);
   const cats = (p.categories||[]).slice().sort((a,b)=>(a.letter||'').localeCompare(b.letter||''));
-  const hasAnyDates = Object.keys(p.termDates?.FULL_TIME||{}).length > 0 || Object.keys(p.termDates?.ODFL||{}).length > 0;
+  const hasAnyDates = Object.keys(p.termDates?.FULL_TIME||{}).length > 0 || Object.keys(p.termDates?.ODFL||{}).length > 0 || Object.values(p.termIntakes?.FULL_TIME||{}).some(a=>a?.length) || Object.values(p.termIntakes?.ODFL||{}).some(a=>a?.length);
 
   const qual = p.qualificationId ? STATE.qualifications[p.qualificationId] : null;
   const qualBadge = qual
     ? `<span class="qual-pill"><i class="fas fa-certificate"></i> ${escapeHtml(qual.name)}</span>`
     : `<span class="qual-pill unassigned"><i class="fas fa-triangle-exclamation"></i> No qualification</span>`;
 
-  const cohortItems = Object.values(STATE.programmeTermCohorts?.[pid]||{});
   return `
     <div class="program-card">
       <div class="program-header" onclick="toggleProgramBody('${pid}')">
@@ -1547,13 +1568,6 @@ function renderProgram(cid, pid, p, idx, total){
           <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;">
             <button class="btn-add-cat" onclick="openCategoryModal('${cid}','${pid}')"><i class="fas fa-plus"></i> Add Categories</button>
           </div>
-        </div>
-
-        <!-- MULTIPLE START DATES FOR THE SAME TERM -->
-        <div class="sub-section cohort-section">
-          <h4>Term intakes <button class="mini-btn" onclick="openCohortModal('${pid}')"><i class="fas fa-plus"></i> Add intake</button></h4>
-          <p class="cohort-help">Set the same term more than once for different start dates, such as Term 1 January and Term 1 June.</p>
-          <div data-term-cohorts="${pid}" class="cohort-list">${cohortItems.length?cohortItems.map(t=>`<div class="item-row"><div class="item-main"><div class="item-title">${escapeHtml(t.termName)} · ${escapeHtml(t.cohortLabel||'Intake')}</div><div class="item-sub">${escapeHtml(t.startDate||'No start date')} → ${escapeHtml(t.endDate||'No end date')}</div></div><button class="mini-btn danger" onclick="deleteProgrammeTermCohort('${pid}','${t.id}')">Delete</button></div>`).join(''):'<div class="cohort-empty">No additional term intakes configured.</div>'}</div>
         </div>
 
         <!-- TERM DATES -->
@@ -1799,6 +1813,10 @@ document.getElementById('programForm').addEventListener('submit',(e)=>{
     if(p.termDates?.ODFL){
       Object.keys(p.termDates.ODFL).forEach(k=>{ if(!validOd.has(k)) delete p.termDates.ODFL[k]; });
     }
+    p.termIntakes=p.termIntakes||{FULL_TIME:{},ODFL:{}};
+    p.termIntakes.FULL_TIME=p.termIntakes.FULL_TIME||{};p.termIntakes.ODFL=p.termIntakes.ODFL||{};
+    Object.keys(p.termIntakes.FULL_TIME).forEach(k=>{if(!validFt.has(k))delete p.termIntakes.FULL_TIME[k];});
+    Object.keys(p.termIntakes.ODFL).forEach(k=>{if(!validOd.has(k))delete p.termIntakes.ODFL[k];});
   } else {
     const nid = uid();
     const maxOrder = Math.max(0, ...Object.values(STATE.colleges[cid].programs||{}).map(p=>p.order||0));
@@ -1940,144 +1958,48 @@ window.deleteCategory = (cid,pid,letter)=>{
 };
 
 /* ---------- TERM DATES ---------- */
-window.openTermDatesModal = (cid, pid)=>{
-  const p = STATE.colleges[cid].programs[pid];
-  if(!p) return;
-
-  document.getElementById('tdCollegeId').value = cid;
-  document.getElementById('tdProgramId').value = pid;
-
-  const years = p.years || 3;
-  const ftArr = p.termsPerYear?.FULL_TIME || [3,3,3];
-  const odArr = p.termsPerYear?.ODFL || [4,4,3];
-  const td = p.termDates || { FULL_TIME:{}, ODFL:{} };
-  const qual = p.qualificationId ? STATE.qualifications[p.qualificationId] : null;
-
-  // Program info header
-  document.getElementById('tdProgramInfo').innerHTML = `
-    <h4>${escapeHtml(p.name)} ${p.code?`<span class="code-pill" style="margin-left:6px">${escapeHtml(p.code)}</span>`:''}</h4>
-    <p>${qual?escapeHtml(qual.name)+' · ':''}${escapeHtml(p.level||'—')} · ${years} year${years>1?'s':''}</p>
-    <div class="td-hint"><i class="fas fa-info-circle"></i> Set the exact start and end date &amp; time (to the second) for each term. Terms are numbered cumulatively across years (Year&nbsp;2 continues where Year&nbsp;1 left off).</div>
-  `;
-
-  const container = document.getElementById('termDatesContainer');
-  let html = '';
-
-  // -------- Full-Time --------
-  html += `<div class="td-mode"><div class="td-mode-title ft"><i class="fas fa-book"></i> Full-Time</div>`;
-  const ftInfo = getTermInfo(ftArr, years);
-  if(ftInfo.length === 0){
-    html += `<div class="td-empty">No Full-Time terms configured. Edit the program to add terms per year.</div>`;
-  } else {
-    for(let y=1; y<=years; y++){
-      const yearTerms = ftInfo.filter(t=>t.year===y);
-      if(yearTerms.length === 0) continue;
-      const firstCum = yearTerms[0].cumulative;
-      const lastCum = yearTerms[yearTerms.length-1].cumulative;
-      html += `
-        <div class="td-year">
-          <div class="td-year-title">
-            <span>Year ${y}</span>
-            <span class="td-term-range">Terms ${firstCum}–${lastCum}</span>
-          </div>
-          ${yearTerms.map(t=>{
-            const key = String(t.cumulative);
-            const d = td.FULL_TIME?.[key] || {};
-            return `
-              <div class="td-term-row">
-                <span class="td-term-num">Term ${t.cumulative}</span>
-                <input type="datetime-local" step="1" id="td_ft_${t.cumulative}_s" value="${escapeHtml(d.start||'')}" title="Start">
-                <span class="td-arrow">→</span>
-                <input type="datetime-local" step="1" id="td_ft_${t.cumulative}_e" value="${escapeHtml(d.end||'')}" title="End">
-              </div>
-            `;
-          }).join('')}
-        </div>
-      `;
-    }
-  }
-  html += `</div>`;
-
-  // -------- ODFL --------
-  html += `<div class="td-mode"><div class="td-mode-title od"><i class="fas fa-book-open"></i> ODFL</div>`;
-  const odInfo = getTermInfo(odArr, years);
-  if(odInfo.length === 0){
-    html += `<div class="td-empty">No ODFL terms configured. Edit the program to add terms per year.</div>`;
-  } else {
-    for(let y=1; y<=years; y++){
-      const yearTerms = odInfo.filter(t=>t.year===y);
-      if(yearTerms.length === 0) continue;
-      const firstCum = yearTerms[0].cumulative;
-      const lastCum = yearTerms[yearTerms.length-1].cumulative;
-      html += `
-        <div class="td-year">
-          <div class="td-year-title">
-            <span>Year ${y}</span>
-            <span class="td-term-range">Terms ${firstCum}–${lastCum}</span>
-          </div>
-          ${yearTerms.map(t=>{
-            const key = String(t.cumulative);
-            const d = td.ODFL?.[key] || {};
-            return `
-              <div class="td-term-row">
-                <span class="td-term-num">Term ${t.cumulative}</span>
-                <input type="datetime-local" step="1" id="td_od_${t.cumulative}_s" value="${escapeHtml(d.start||'')}" title="Start">
-                <span class="td-arrow">→</span>
-                <input type="datetime-local" step="1" id="td_od_${t.cumulative}_e" value="${escapeHtml(d.end||'')}" title="End">
-              </div>
-            `;
-          }).join('')}
-        </div>
-      `;
-    }
-  }
-  html += `</div>`;
-
-  container.innerHTML = html;
-  openModal('termDatesModal');
+function termIntakeRowsHtml(mode, termKey, rows){
+  return (rows||[]).map((r,i)=>`<div class="term-extra-row" data-extra-row data-mode="${mode}" data-term="${termKey}"><input type="text" data-intake-label value="${escapeHtml(r.label||'Additional intake')}" placeholder="Intake name (e.g. June)"><input type="datetime-local" step="1" data-intake-start value="${escapeHtml(r.start||'')}" title="Start date"><input type="datetime-local" step="1" data-intake-end value="${escapeHtml(r.end||'')}" title="End date"><button type="button" class="mini-btn danger" onclick="this.closest('[data-extra-row]').remove()" title="Remove intake"><i class="fas fa-trash"></i></button></div>`).join('');
+}
+window.addTermIntakeRow=(mode,termKey)=>{
+ const host=document.getElementById(`td_${mode}_${termKey}_extras`);if(!host)return;
+ const row=document.createElement('div');row.className='term-extra-row';row.dataset.extraRow='';row.dataset.mode=mode;row.dataset.term=termKey;
+ row.innerHTML=`<input type="text" data-intake-label placeholder="Intake name (e.g. June)" value=""><input type="datetime-local" step="1" data-intake-start title="Start date"><input type="datetime-local" step="1" data-intake-end title="End date"><button type="button" class="mini-btn danger" onclick="this.closest('[data-extra-row]').remove()" title="Remove intake"><i class="fas fa-trash"></i></button>`;
+ host.appendChild(row);
 };
-
-document.getElementById('termDatesForm').addEventListener('submit',(e)=>{
-  e.preventDefault();
-  const cid = document.getElementById('tdCollegeId').value;
-  const pid = document.getElementById('tdProgramId').value;
-  const p = STATE.colleges[cid].programs[pid];
-  if(!p) return;
-
-  const years = p.years || 3;
-  const ftArr = p.termsPerYear?.FULL_TIME || [];
-  const odArr = p.termsPerYear?.ODFL || [];
-
-  const newTd = { FULL_TIME:{}, ODFL:{} };
-
-  // Full-Time
-  getTermInfo(ftArr, years).forEach(t=>{
-    const sEl = document.getElementById(`td_ft_${t.cumulative}_s`);
-    const eEl = document.getElementById(`td_ft_${t.cumulative}_e`);
-    const s = sEl?.value || '';
-    const en = eEl?.value || '';
-    if(s || en){
-      newTd.FULL_TIME[String(t.cumulative)] = { start: s, end: en };
-    }
+window.openTermDatesModal = (cid, pid)=>{
+  const p = STATE.colleges[cid]?.programs?.[pid]; if(!p) return;
+  document.getElementById('tdCollegeId').value=cid;document.getElementById('tdProgramId').value=pid;
+  const years=p.years||3,ftArr=p.termsPerYear?.FULL_TIME||[3,3,3],odArr=p.termsPerYear?.ODFL||[4,4,3];
+  const td=p.termDates||{FULL_TIME:{},ODFL:{}};const extra=p.termIntakes||{FULL_TIME:{},ODFL:{}};
+  const qual=p.qualificationId?STATE.qualifications[p.qualificationId]:null;
+  document.getElementById('tdProgramInfo').innerHTML=`<h4>${escapeHtml(p.name)} ${p.code?`<span class="code-pill" style="margin-left:6px">${escapeHtml(p.code)}</span>`:''}</h4><p>${qual?escapeHtml(qual.name)+' · ':''}${escapeHtml(p.level||'—')} · ${years} year${years>1?'s':''}</p><div class="td-hint"><i class="fas fa-info-circle"></i> Set dates under the correct study mode. Add more than one intake to a term when cohorts start on different dates.</div>`;
+  const container=document.getElementById('termDatesContainer');let html='';
+  const buildMode=(mode,title,icon,arr,cls)=>{
+    const info=getTermInfo(arr,years);let out=`<div class="td-mode"><div class="td-mode-title ${cls}"><i class="fas ${icon}"></i> ${title}</div>`;
+    if(!info.length)return out+='<div class="td-empty">No '+title+' terms configured. Edit the programme to add terms per year.</div></div>';
+    for(let y=1;y<=years;y++){
+      const terms=info.filter(t=>t.year===y);if(!terms.length)continue;
+      out+=`<div class="td-year"><div class="td-year-title"><span>Year ${y}</span><span class="td-term-range">Terms ${terms[0].cumulative}–${terms[terms.length-1].cumulative}</span></div>`;
+      terms.forEach(t=>{const key=String(t.cumulative),d=td[mode]?.[key]||{},rows=extra[mode]?.[key]||[];
+        out+=`<div class="term-date-group"><div class="term-date-group-head"><strong class="td-term-num">Term ${t.cumulative}</strong><button type="button" class="mini-btn" onclick="addTermIntakeRow('${mode}','${key}')"><i class="fas fa-plus"></i> Add another intake</button></div><div class="td-term-row"><input type="datetime-local" step="1" id="td_${mode}_${key}_s" value="${escapeHtml(d.start||'')}" title="Default intake start"><span class="td-arrow">→</span><input type="datetime-local" step="1" id="td_${mode}_${key}_e" value="${escapeHtml(d.end||'')}" title="Default intake end"></div><div class="term-intake-label">Additional intakes</div><div class="term-extra-list" id="td_${mode}_${key}_extras">${termIntakeRowsHtml(mode,key,rows)}</div></div>`;
+      });out+='</div>';
+    }return out+'</div>';
+  };
+  html+=buildMode('FULL_TIME','Full-Time','fa-book',ftArr,'ft');html+=buildMode('ODFL','ODFL','fa-book-open',odArr,'od');
+  container.innerHTML=html;openModal('termDatesModal');
+};
+document.getElementById('termDatesForm').addEventListener('submit',e=>{
+ e.preventDefault();try{const cid=document.getElementById('tdCollegeId').value,pid=document.getElementById('tdProgramId').value,p=STATE.colleges[cid]?.programs?.[pid];if(!p)return;
+ const years=p.years||3,ftArr=p.termsPerYear?.FULL_TIME||[],odArr=p.termsPerYear?.ODFL||[],newTd={FULL_TIME:{},ODFL:{}},newIntakes={FULL_TIME:{},ODFL:{}};
+ for(const [mode,arr] of [['FULL_TIME',ftArr],['ODFL',odArr]]){
+  getTermInfo(arr,years).forEach(t=>{const key=String(t.cumulative),s=document.getElementById(`td_${mode}_${key}_s`)?.value||'',en=document.getElementById(`td_${mode}_${key}_e`)?.value||'';if(s||en){if(s&&en&&en<s){throw new Error(`${mode} Term ${key}: end date must be after start date.`);}newTd[mode][key]={start:s,end:en};}
+   const rows=[...document.querySelectorAll(`[data-extra-row][data-mode="${mode}"][data-term="${key}"]`)];const saved=[];
+   rows.forEach((row,i)=>{const label=row.querySelector('[data-intake-label]')?.value.trim()||`Intake ${i+2}`,start=row.querySelector('[data-intake-start]')?.value||'',end=row.querySelector('[data-intake-end]')?.value||'';if(!start||!end)throw new Error(`${mode} Term ${key}: complete both dates for every additional intake.`);if(end<start)throw new Error(`${mode} Term ${key}: an intake end date cannot be before its start date.`);saved.push({id:uid(),label,start,end});});if(saved.length)newIntakes[mode][key]=saved;
   });
-
-  // ODFL
-  getTermInfo(odArr, years).forEach(t=>{
-    const sEl = document.getElementById(`td_od_${t.cumulative}_s`);
-    const eEl = document.getElementById(`td_od_${t.cumulative}_e`);
-    const s = sEl?.value || '';
-    const en = eEl?.value || '';
-    if(s || en){
-      newTd.ODFL[String(t.cumulative)] = { start: s, end: en };
-    }
-  });
-
-  p.termDates = newTd;
-  closeModal('termDatesModal');
-  renderStructure();
-  showToast('Term dates saved (remember to Save!)','success');
+ }
+ p.termDates=newTd;p.termIntakes=newIntakes;closeModal('termDatesModal');renderStructure();showToast('Term dates and intakes saved. Remember to Save setup.','success');}catch(err){showToast(err.message||'Please check the term dates.','error');}
 });
-
 /* ---------- INTAKE CRUD ---------- */
 window.openIntakeModal = (cid,iid=null)=>{
   document.getElementById('intakeCollegeId').value = cid;
@@ -2157,7 +2079,7 @@ window.openFieldModal=function(role){
 function moveNewField(role,id,delta){const f=ensureNewRole(role),a=Object.values(f).sort((x,y)=>(x.order||0)-(y.order||0)),i=a.findIndex(x=>x.id===id),j=i+delta;if(i<0||j<0||j>=a.length)return;[a[i].order,a[j].order]=[a[j].order||j+1,a[i].order||i+1];renderNewFieldList(role);}
 function toggleNewField(role,id){const f=ensureNewRole(role)[id];if(f){f.enabled=f.enabled===false;renderNewFieldList(role);}}
 function editNewField(role,id){const f=ensureNewRole(role)[id];if(!f)return;window.openFieldModal(role);document.getElementById('fieldEditId').value=id;document.getElementById('fieldLabel').value=f.label||'';document.getElementById('fieldKey').value=id;document.getElementById('fieldKey').readOnly=true;document.getElementById('fieldType').value=f.type||'text';document.getElementById('fieldRequired').checked=!!f.required;document.getElementById('fieldEnabled').checked=f.enabled!==false;document.getElementById('fieldOptions').value=(f.options||[]).join('\n');}
-function deleteNewField(role,id){if(!confirm('Delete this '+NEW_FIELD_ROLES[role].title.toLowerCase()+' field?'))return;delete ensureNewRole(role)[id];renderNewFieldList(role);}
+function deleteNewField(role,id){if(ensureNewRole(role)[id]?.system){showToast('System password fields cannot be deleted.','error');return;}if(!confirm('Delete this '+NEW_FIELD_ROLES[role].title.toLowerCase()+' field?'))return;delete ensureNewRole(role)[id];renderNewFieldList(role);}
 
 /* Capture the original field form submit and route only new roles to their own schema. */
 document.getElementById('fieldForm').addEventListener('submit',function(e){
@@ -2168,7 +2090,10 @@ document.getElementById('fieldForm').addEventListener('submit',function(e){
   const id=oldId||slugKey(document.getElementById('fieldKey').value.trim()||label);
   if(!label)return; if(!oldId&&fields[id]){showToast('That storage key already exists.','error');return;}
   const options=(document.getElementById('fieldOptions').value||'').split('\n').map(x=>x.trim()).filter(Boolean);
-  fields[id]={id,label,type:document.getElementById('fieldType').value,required:document.getElementById('fieldRequired').checked,enabled:document.getElementById('fieldEnabled').checked,options,order:oldId?(fields[id]?.order||Object.keys(fields).length):Object.keys(fields).length+1};
+  const type=document.getElementById('fieldType').value;
+  fields[id]={id,label,type,required:document.getElementById('fieldRequired').checked,enabled:document.getElementById('fieldEnabled').checked,options,order:oldId?(fields[id]?.order||Object.keys(fields).length):Object.keys(fields).length+1};
+  if(type==='password'&&!fields.confirmPassword){const maxOrder=Math.max(0,...Object.values(fields).map(f=>Number(f?.order)||0));fields.confirmPassword={id:'confirmPassword',label:'Confirm Password',type:'password',required:true,enabled:true,system:true,order:maxOrder+1};}
+  if(fields.confirmPassword){fields.confirmPassword.required=true;fields.confirmPassword.enabled=true;fields.confirmPassword.system=true;}
   document.getElementById('fieldKey').readOnly=false;closeModal('fieldModal');renderNewFieldList(role);showToast('Field saved. Remember to Save setup.','success');
 },true);
 
@@ -2204,23 +2129,6 @@ document.getElementById('schoolForm').addEventListener('submit',e=>{e.preventDef
 document.getElementById('gradeForm').addEventListener('submit',e=>{e.preventDefault();const t=document.getElementById('gradeSchoolType').value,sid=document.getElementById('gradeSchoolId').value,id=document.getElementById('gradeId').value||uid(),s=schoolBucket(t)[sid];s.grades=s.grades||{};const old=s.grades[id]||{id,classes:{}};old.id=id;old.name=document.getElementById('gradeName').value.trim();old.classes=old.classes||{};s.grades[id]=old;closeModal('gradeModal');renderSchoolList(t);showToast('Grade saved.','success');});
 document.getElementById('classForm').addEventListener('submit',e=>{e.preventDefault();const t=document.getElementById('classSchoolType').value,sid=document.getElementById('classSchoolId').value,gid=document.getElementById('classGradeId').value,id=document.getElementById('classId').value||uid(),g=schoolBucket(t)[sid].grades[gid];g.classes=g.classes||{};const old=g.classes[id]||{id,subjects:{}};old.id=id;old.name=document.getElementById('className').value.trim();old.subjects=old.subjects||{};g.classes[id]=old;closeModal('classModal');renderSchoolList(t);showToast('Class saved.','success');});
 document.getElementById('subjectForm').addEventListener('submit',e=>{e.preventDefault();const t=document.getElementById('subjectSchoolType').value,sid=document.getElementById('subjectSchoolId').value,gid=document.getElementById('subjectGradeId').value,cid=document.getElementById('subjectClassId').value,id=document.getElementById('subjectId').value||uid(),c=schoolBucket(t)[sid].grades[gid].classes[cid];c.subjects=c.subjects||{};c.subjects[id]={id,name:document.getElementById('subjectName').value.trim()};closeModal('subjectModal');renderSchoolList(t);showToast('Subject saved.','success');});
-
-/* ---------------- INDEPENDENT TERM COHORTS ----------------
-   A cohort has its own term label and calendar dates. Therefore a programme
-   can hold Term 1 January and Term 1 June simultaneously without collision.
-   Existing cumulative term-date fields are preserved for legacy registration. */
-function getProgramById(programId){for(const college of Object.values(STATE.colleges||{})){for(const p of Object.values(college.programs||{})){if(p?.id===programId)return p;}}return null;}
-function addProgrammeTermCohort(programId,termName,startDate='',endDate='',cohortLabel=''){
- const p=getProgramById(programId);if(!p)return false;const key=programId;STATE.programmeTermCohorts[key]=STATE.programmeTermCohorts[key]||{};const id=uid();STATE.programmeTermCohorts[key][id]={id,programId,termName:String(termName||'').trim(),cohortLabel:String(cohortLabel||'').trim(),startDate,endDate,createdAt:Date.now()};return true;
-}
-window.addProgrammeTermCohort=addProgrammeTermCohort;
-function renderTermCohorts(programId,container){const list=Object.values(STATE.programmeTermCohorts[programId]||{}).sort((a,b)=>(a.startDate||'').localeCompare(b.startDate||''));if(!container)return;container.innerHTML=list.length?list.map(t=>`<div class="item-row"><div class="item-main"><div class="item-title">${escapeHtml(t.termName)} · ${escapeHtml(t.cohortLabel||'Intake')}</div><div class="item-sub">${escapeHtml(t.startDate||'No start date')} → ${escapeHtml(t.endDate||'No end date')}</div></div><button class="mini-btn danger" onclick="deleteProgrammeTermCohort('${programId}','${t.id}')">Delete</button></div>`).join(''):'<div class="cohort-empty">No additional term intakes configured.</div>';}
-function refreshTermCohorts(programId){document.querySelectorAll(`[data-term-cohorts="${programId}"]`).forEach(el=>renderTermCohorts(programId,el));}
-function openCohortModal(programId){document.getElementById('cohortProgramId').value=programId;document.getElementById('cohortTermName').value='Term 1';document.getElementById('cohortLabel').value='';document.getElementById('cohortStartDate').value='';document.getElementById('cohortEndDate').value='';openModal('cohortModal');}
-window.openCohortModal=openCohortModal;
-document.getElementById('cohortForm').addEventListener('submit',e=>{e.preventDefault();const pid=document.getElementById('cohortProgramId').value,term=document.getElementById('cohortTermName').value,label=document.getElementById('cohortLabel').value.trim(),start=document.getElementById('cohortStartDate').value,end=document.getElementById('cohortEndDate').value;if(!pid||!label||!start||!end||end<start){showToast('Enter a valid intake label and date range.','error');return;}if(!addProgrammeTermCohort(pid,term,start,end,label)){showToast('Programme could not be found.','error');return;}closeModal('cohortModal');refreshTermCohorts(pid);showToast('Term intake added. Remember to Save setup.','success');});
-function deleteProgrammeTermCohort(pid,id){if(confirm('Delete this term intake?')){delete STATE.programmeTermCohorts[pid]?.[id];refreshTermCohorts(pid);}}
-window.deleteProgrammeTermCohort=deleteProgrammeTermCohort;
 
 /* ---------------- CONFIGURATION AUDIT / SAFE SAVE ----------------
    All seven registration types are kept as distinct configuration branches.
