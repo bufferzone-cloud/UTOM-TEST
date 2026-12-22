@@ -207,7 +207,7 @@ html,body{height:100%;background:var(--bg);color:var(--text);font-size:15px;line
 .school-card-title{display:flex;gap:12px;align-items:center;min-width:0;flex:1}
 .school-card-title h3{font-size:15px;overflow-wrap:anywhere}
 .school-card-title p{font-size:11px;color:var(--text-3);overflow-wrap:anywhere}
-.school-card-body{padding:0 16px 16px;border-top:1px solid rgba(0,0,0,.05)}
+.school-card-body{display:none;padding:0 16px 16px;border-top:1px solid rgba(0,0,0,.05)}.school-card-body.expanded{display:block;animation:fadeIn .2s}
 .school-grade{background:#f8f9fc;border:1px solid rgba(0,0,0,.05);border-radius:13px;margin-top:12px;padding:12px}
 .school-grade-head,.school-class-head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
 .school-grade-head strong,.school-class-head strong{overflow-wrap:anywhere}
@@ -222,6 +222,44 @@ html,body{height:100%;background:var(--bg);color:var(--text);font-size:15px;line
 }
 @media(min-width:1200px){.content{padding:24px 30px 110px}.school-card-body{padding-left:22px;padding-right:22px}}
 
+
+
+/* ---------- COMPACT SIDEBAR WORKSPACE + COLLAPSIBLE CONTENT ---------- */
+.workspace{display:flex;flex:1;min-height:0;overflow:hidden}
+.sidebar{width:246px;flex:0 0 246px;background:#172033;color:#e9edf5;padding:18px 12px;display:flex;flex-direction:column;gap:5px;overflow-y:auto}
+.sidebar-brand{display:flex;align-items:center;gap:10px;padding:7px 8px 22px}
+.brand-mark{width:37px;height:37px;border-radius:12px;background:linear-gradient(135deg,#f5b042,#ff6b00);display:grid;place-items:center;color:white;font-weight:900;font-size:20px}
+.sidebar-brand strong{display:block;font-size:13px;color:#fff}.sidebar-brand small{display:block;font-size:10px;color:#aab4c8}
+.side-label{font-size:9px;font-weight:800;letter-spacing:1.1px;color:#8995ab;padding:14px 10px 5px}
+.sidebar .tab{width:100%;border:0;border-radius:10px;padding:11px 12px;display:flex;align-items:center;gap:12px;text-align:left;color:#b9c3d4;font-size:12px;border-bottom:0}
+.sidebar .tab i{width:17px;text-align:center;font-size:13px}.sidebar .tab:hover{background:rgba(255,255,255,.07);color:#fff}
+.sidebar .tab.active{background:linear-gradient(100deg,rgba(245,176,66,.22),rgba(255,107,0,.12));color:#ffc66b;border-left:3px solid #f5b042}
+.sidebar-foot{margin-top:auto;padding:18px 9px 5px;color:#8d99ad;font-size:10px}
+.workspace>.content{min-width:0}
+.home-welcome{display:flex;align-items:center;justify-content:space-between;gap:16px;background:linear-gradient(120deg,#fff,#fff8ed);border:1px solid rgba(245,176,66,.15);border-radius:20px;padding:24px;margin-bottom:16px}
+.home-welcome h2{font-size:23px;letter-spacing:-.7px}.home-welcome p{font-size:12px;color:var(--text-2);margin-top:4px}.eyebrow{font-size:9px;font-weight:900;letter-spacing:1.5px;color:var(--gold-dark)}
+.home-icon{width:54px;height:54px;border-radius:17px;background:rgba(245,176,66,.16);color:var(--gold-dark);display:grid;place-items:center;font-size:22px}
+.summary-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:11px;margin-bottom:15px}
+.summary-card{position:relative;text-align:left;background:#fff;border:1px solid rgba(0,0,0,.05);border-radius:15px;padding:14px;cursor:pointer;display:grid;grid-template-columns:36px 1fr;column-gap:9px;align-items:center;box-shadow:var(--shadow-sm);transition:var(--tx)}
+.summary-card:hover{transform:translateY(-2px);box-shadow:var(--shadow-md);border-color:rgba(245,176,66,.35)}
+.summary-icon{grid-row:span 2;width:36px;height:36px;border-radius:11px;background:var(--gold-light);color:var(--gold-dark);display:grid;place-items:center}
+.summary-value{font-size:20px;font-weight:900;line-height:1.1}.summary-label{font-size:10px;color:var(--text-2);font-weight:700}.summary-open{position:absolute;right:10px;top:10px;font-size:9px;color:#a7adba}
+.home-grid{display:grid;grid-template-columns:1fr 1fr;gap:13px}.home-card{background:#fff;border:1px solid rgba(0,0,0,.05);border-radius:16px;padding:18px;box-shadow:var(--shadow-sm)}
+.home-card h3{font-size:13px;margin-bottom:7px}.home-card h3 i{color:var(--gold-dark);margin-right:6px}.home-card p{font-size:11px;color:var(--text-2);line-height:1.6}
+.quick-links{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-top:13px}.quick-link{border:1px solid #edf0f4;background:#fafbfc;border-radius:9px;padding:10px;text-align:left;font-size:10px;font-weight:700;color:var(--text);cursor:pointer}.quick-link i{float:right;color:var(--gold-dark)}
+.save-reminder{display:flex;gap:10px;align-items:center;margin-top:16px;padding:12px;border-radius:10px;background:#fff8ed;color:#8b5a13;font-size:10px;font-weight:700}
+.cohort-section{background:#fafbfc;border:1px solid rgba(0,0,0,.05);border-radius:12px;padding:12px}.cohort-help{font-size:10px;color:var(--text-3);margin:-3px 0 8px}.cohort-empty{font-size:10px;color:var(--text-3);padding:9px}
+select{appearance:none;-webkit-appearance:none;background-color:#f8f9fc;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%238b8fa3' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 13px center;padding-right:36px!important;cursor:pointer}
+select option{background:#fff;color:#1a1d28;padding:9px}
+details{background:#fff;border:1px solid rgba(0,0,0,.06);border-radius:12px;overflow:hidden}
+details>summary{list-style:none;cursor:pointer;padding:12px 14px;font-weight:750;font-size:12px;display:flex;align-items:center;justify-content:space-between;gap:10px}
+details>summary::-webkit-details-marker{display:none}
+details>summary:after{content:'⌄';color:var(--gold-dark);font-size:17px;transition:transform .2s}
+details[open]>summary:after{transform:rotate(180deg)}
+details>.details-content{padding:0 13px 13px;border-top:1px solid #f0f1f4}
+@media(max-width:900px){.sidebar{width:215px;flex-basis:215px}.summary-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:640px){.workspace{position:relative}.sidebar{position:fixed;z-index:30;left:0;top:56px;bottom:0;width:250px;transform:translateX(-105%);transition:transform .25s;box-shadow:var(--shadow-xl)}.sidebar.mobile-open{transform:translateX(0)}.workspace>.content{width:100%;padding:12px}.home-welcome{padding:17px}.home-welcome h2{font-size:19px}.summary-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.summary-card{padding:11px}.home-grid{grid-template-columns:1fr}.quick-links{grid-template-columns:1fr 1fr}}
+
 </style>
 </head>
 <body>
@@ -233,6 +271,7 @@ html,body{height:100%;background:var(--bg);color:var(--text);font-size:15px;line
 
 <div class="app">
   <div class="header">
+    <button class="back-btn" id="sidebarToggle" onclick="document.getElementById('registrationSidebar')?.classList.toggle('mobile-open')"><i class="fas fa-bars"></i><span class="desktop-back-label">Menu</span></button>
     <button class="back-btn" onclick="window.location.href='admin.html'">
       <i class="fas fa-arrow-left"></i> Back
     </button>
@@ -242,17 +281,31 @@ html,body{height:100%;background:var(--bg);color:var(--text);font-size:15px;line
     </button>
   </div>
 
-  <nav class="tabs">
-    <button class="tab active" data-tab="student">👤 Student Fields</button>
-    <button class="tab" data-tab="lecturer">🎓 Lecturer Fields</button>
-    <button class="tab" data-tab="structure">🏛️ Colleges &amp; Structure</button>
-    <button class="tab" data-tab="pupil">🧒 Pupil Registration</button>
-    <button class="tab" data-tab="teacher">🧑‍🏫 Teacher Registration</button>
-    <button class="tab" data-tab="basicSchools">🏫 Basic Schools</button>
-    <button class="tab" data-tab="secondarySchools">🎓 Secondary Schools</button>
-  </nav>
-
-  <main class="content">
+  <div class="workspace">
+    <aside class="sidebar" id="registrationSidebar">
+      <div class="sidebar-brand"><span class="brand-mark">U</span><div><strong>UTOM Setup</strong><small>Registration workspace</small></div></div>
+      <div class="side-label">OVERVIEW</div>
+      <button class="tab active" data-tab="home"><i class="fas fa-house"></i><span>Home</span></button>
+      <div class="side-label">REGISTRATION</div>
+      <button class="tab" data-tab="student"><i class="fas fa-user-graduate"></i><span>Students</span></button>
+      <button class="tab" data-tab="pupil"><i class="fas fa-child"></i><span>Pupils</span></button>
+      <button class="tab" data-tab="lecturer"><i class="fas fa-chalkboard-user"></i><span>Lecturers</span></button>
+      <button class="tab" data-tab="teacher"><i class="fas fa-person-chalkboard"></i><span>Teachers</span></button>
+      <div class="side-label">INSTITUTIONS</div>
+      <button class="tab" data-tab="structure"><i class="fas fa-building-columns"></i><span>College Structure</span></button>
+      <button class="tab" data-tab="basicSchools"><i class="fas fa-school"></i><span>Basic Schools</span></button>
+      <button class="tab" data-tab="secondarySchools"><i class="fas fa-graduation-cap"></i><span>Secondary Schools</span></button>
+      <div class="sidebar-foot"><i class="fas fa-shield-halved"></i> Admin workspace</div>
+    </aside>
+    <main class="content"> 
+    <section id="tab-home" class="tab-panel active">
+      <div class="home-welcome"><div><span class="eyebrow">ADMINISTRATION</span><h2>Registration overview</h2><p>Manage registration fields, institutions and academic terms.</p></div><div class="home-icon"><i class="fas fa-layer-group"></i></div></div>
+      <div class="summary-grid" id="registrationSummary"></div>
+      <div class="home-grid">
+        <div class="home-card"><h3><i class="fas fa-bolt"></i> Quick access</h3><p>Open a setup area from the sidebar to manage its details.</p><div class="quick-links"><button class="quick-link" onclick="switchRegistrationTab('student')">Student fields <i class="fas fa-arrow-right"></i></button><button class="quick-link" onclick="switchRegistrationTab('pupil')">Pupil fields <i class="fas fa-arrow-right"></i></button><button class="quick-link" onclick="switchRegistrationTab('structure')">College structure <i class="fas fa-arrow-right"></i></button><button class="quick-link" onclick="switchRegistrationTab('basicSchools')">Basic schools <i class="fas fa-arrow-right"></i></button><button class="quick-link" onclick="switchRegistrationTab('secondarySchools')">Secondary schools <i class="fas fa-arrow-right"></i></button></div></div>
+        <div class="home-card"><h3><i class="fas fa-circle-info"></i> Setup guide</h3><p>Expand a college or programme to view its settings. School grades, classes and subjects are also arranged in collapsible sections. Remember to press Save after making changes.</p><div class="save-reminder"><i class="fas fa-cloud-arrow-up"></i><span>Changes are saved to the existing Registration Setup database record.</span></div></div>
+      </div>
+    </section>
     <section id="tab-student" class="tab-panel active">
       <div class="info-banner">
         <i class="fas fa-info-circle"></i>
@@ -326,7 +379,8 @@ html,body{height:100%;background:var(--bg);color:var(--text);font-size:15px;line
       <div class="info-banner"><i class="fas fa-info-circle"></i><div>Create secondary schools and configure their grades/forms, classes and subjects independently of basic schools.</div></div>
       <div id="secondarySchoolsList"></div><button class="add-btn" onclick="openSchoolEditor('secondary')"><i class="fas fa-plus"></i> Add Secondary School</button>
     </section>
-  </main>
+    </main>
+  </div>
 </div>
 
 <!-- ==================== NEW REGISTRATION / SCHOOL MODALS ==================== -->
@@ -334,6 +388,9 @@ html,body{height:100%;background:var(--bg);color:var(--text);font-size:15px;line
 <div id="gradeModal" class="modal-overlay"><div class="modal-box"><button class="close-modal" onclick="closeModal('gradeModal')">&times;</button><h3>Add Grade / Form</h3><form id="gradeForm"><input type="hidden" id="gradeSchoolType"><input type="hidden" id="gradeSchoolId"><input type="hidden" id="gradeId"><div class="form-row"><label>Grade / Form Name</label><input id="gradeName" type="text" placeholder="e.g. Grade 7 or Form 1" required></div><div class="modal-actions"><button type="button" class="btn-cancel" onclick="closeModal('gradeModal')">Cancel</button><button class="btn-primary">Save Grade</button></div></form></div></div>
 <div id="classModal" class="modal-overlay"><div class="modal-box"><button class="close-modal" onclick="closeModal('classModal')">&times;</button><h3>Add Class</h3><form id="classForm"><input type="hidden" id="classSchoolType"><input type="hidden" id="classSchoolId"><input type="hidden" id="classGradeId"><input type="hidden" id="classId"><div class="form-row"><label>Class Name</label><input id="className" type="text" placeholder="e.g. Class A, Blue, East" required></div><div class="modal-actions"><button type="button" class="btn-cancel" onclick="closeModal('classModal')">Cancel</button><button class="btn-primary">Save Class</button></div></form></div></div>
 <div id="subjectModal" class="modal-overlay"><div class="modal-box"><button class="close-modal" onclick="closeModal('subjectModal')">&times;</button><h3>Add Subject</h3><form id="subjectForm"><input type="hidden" id="subjectSchoolType"><input type="hidden" id="subjectSchoolId"><input type="hidden" id="subjectGradeId"><input type="hidden" id="subjectClassId"><input type="hidden" id="subjectId"><div class="form-row"><label>Subject Name</label><input id="subjectName" type="text" placeholder="e.g. Mathematics" required></div><div class="modal-actions"><button type="button" class="btn-cancel" onclick="closeModal('subjectModal')">Cancel</button><button class="btn-primary">Save Subject</button></div></form></div></div>
+
+<!-- ==================== MULTIPLE TERM COHORT MODAL ==================== -->
+<div id="cohortModal" class="modal-overlay"><div class="modal-box"><button class="close-modal" onclick="closeModal('cohortModal')">&times;</button><h3><i class="fas fa-calendar-plus"></i> Add term intake</h3><form id="cohortForm"><input type="hidden" id="cohortProgramId"><div class="form-row"><label>Term</label><select id="cohortTermName" required><option value="Term 1">Term 1</option><option value="Term 2">Term 2</option><option value="Term 3">Term 3</option><option value="Term 4">Term 4</option><option value="Term 5">Term 5</option><option value="Term 6">Term 6</option><option value="Term 7">Term 7</option><option value="Term 8">Term 8</option><option value="Term 9">Term 9</option></select></div><div class="form-row"><label>Intake label</label><input id="cohortLabel" type="text" placeholder="e.g. January Intake or June Intake" required></div><div class="form-row-grid two"><div class="form-row"><label>Start date</label><input id="cohortStartDate" type="date" required></div><div class="form-row"><label>End date</label><input id="cohortEndDate" type="date" required></div></div><div class="modal-actions"><button type="button" class="btn-cancel" onclick="closeModal('cohortModal')">Cancel</button><button class="btn-primary">Add term intake</button></div></form></div></div>
 
 <!-- ==================== FIELD MODAL ==================== -->
 <div id="fieldModal" class="modal-overlay">
@@ -1000,14 +1057,29 @@ async function saveAllToFirebase(){
 window.saveAllToFirebase = saveAllToFirebase;
 
 /* ---------- TABS ---------- */
-document.querySelectorAll('.tab').forEach(t=>{
-  t.addEventListener('click',()=>{
-    document.querySelectorAll('.tab').forEach(x=>x.classList.remove('active'));
-    document.querySelectorAll('.tab-panel').forEach(x=>x.classList.remove('active'));
-    t.classList.add('active');
-    document.getElementById('tab-'+t.dataset.tab).classList.add('active');
-  });
-});
+function switchRegistrationTab(name){
+ if(name==='home' && typeof renderRegistrationSummary==='function') renderRegistrationSummary();
+ document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('active',x.dataset.tab===name));
+ document.querySelectorAll('.tab-panel').forEach(x=>x.classList.toggle('active',x.id==='tab-'+name));
+ document.querySelector('.content')?.scrollTo({top:0,behavior:'smooth'});
+ document.getElementById('registrationSidebar')?.classList.remove('mobile-open');
+}
+window.switchRegistrationTab=switchRegistrationTab;
+document.querySelectorAll('.tab').forEach(t=>t.addEventListener('click',()=>switchRegistrationTab(t.dataset.tab)));
+function renderRegistrationSummary(){
+ const host=document.getElementById('registrationSummary');if(!host)return;
+ const count=(obj)=>Object.keys(obj||{}).length;
+ const stats=[
+  ['Students',count(STATE.student?.fields),'fa-user-graduate','student'],
+  ['Pupils',count(STATE.pupil?.fields),'fa-child','pupil'],
+  ['Lecturers',count(STATE.lecturer?.fields),'fa-chalkboard-user','lecturer'],
+  ['Teachers',count(STATE.teacher?.fields),'fa-person-chalkboard','teacher'],
+  ['Colleges',count(STATE.colleges),'fa-building-columns','structure'],
+  ['Basic schools',count(STATE.schools?.basic),'fa-school','basicSchools'],
+  ['Secondary schools',count(STATE.schools?.secondary),'fa-graduation-cap','secondarySchools']
+ ];
+ host.innerHTML=stats.map(([label,n,ico,tab])=>`<button class="summary-card" onclick="switchRegistrationTab('${tab}')"><span class="summary-icon"><i class="fas ${ico}"></i></span><span class="summary-value">${n}</span><span class="summary-label">${label}</span><i class="fas fa-arrow-up-right-from-square summary-open"></i></button>`).join('');
+}
 
 /* ============================================================
    FIELDS (STUDENT + LECTURER)
@@ -1423,6 +1495,7 @@ function renderProgram(cid, pid, p, idx, total){
     ? `<span class="qual-pill"><i class="fas fa-certificate"></i> ${escapeHtml(qual.name)}</span>`
     : `<span class="qual-pill unassigned"><i class="fas fa-triangle-exclamation"></i> No qualification</span>`;
 
+  const cohortItems = Object.values(STATE.programmeTermCohorts?.[pid]||{});
   return `
     <div class="program-card">
       <div class="program-header" onclick="toggleProgramBody('${pid}')">
@@ -1474,6 +1547,13 @@ function renderProgram(cid, pid, p, idx, total){
           <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;">
             <button class="btn-add-cat" onclick="openCategoryModal('${cid}','${pid}')"><i class="fas fa-plus"></i> Add Categories</button>
           </div>
+        </div>
+
+        <!-- MULTIPLE START DATES FOR THE SAME TERM -->
+        <div class="sub-section cohort-section">
+          <h4>Term intakes <button class="mini-btn" onclick="openCohortModal('${pid}')"><i class="fas fa-plus"></i> Add intake</button></h4>
+          <p class="cohort-help">Set the same term more than once for different start dates, such as Term 1 January and Term 1 June.</p>
+          <div data-term-cohorts="${pid}" class="cohort-list">${cohortItems.length?cohortItems.map(t=>`<div class="item-row"><div class="item-main"><div class="item-title">${escapeHtml(t.termName)} · ${escapeHtml(t.cohortLabel||'Intake')}</div><div class="item-sub">${escapeHtml(t.startDate||'No start date')} → ${escapeHtml(t.endDate||'No end date')}</div></div><button class="mini-btn danger" onclick="deleteProgrammeTermCohort('${pid}','${t.id}')">Delete</button></div>`).join(''):'<div class="cohort-empty">No additional term intakes configured.</div>'}</div>
         </div>
 
         <!-- TERM DATES -->
@@ -2112,8 +2192,10 @@ function renderSchoolLists(){renderSchoolList('basic');renderSchoolList('seconda
 function renderSchoolList(type){
  const el=document.getElementById(type==='basic'?'basicSchoolsList':'secondarySchoolsList');if(!el)return;const schools=schoolBucket(type),arr=Object.values(schools).filter(Boolean).sort((a,b)=>(a.name||'').localeCompare(b.name||''));
  if(!arr.length){el.innerHTML=`<div class="empty-state"><i class="fas fa-school"></i>No ${type==='basic'?'basic':'secondary'} schools added yet.</div>`;return;}
- el.innerHTML=arr.map(s=>{const sid=s.id;const grades=Object.values(s.grades||{}).filter(Boolean).sort((a,b)=>(a.name||'').localeCompare(b.name||''));return `<article class="school-card"><div class="school-card-head"><div class="school-card-title"><i class="fas fa-school" style="font-size:24px;color:var(--gold-dark)"></i><div><h3>${escapeHtml(s.name)}</h3><p>Center number: ${escapeHtml(s.centerNumber||'Not set')} · ${grades.length} grades/forms</p></div></div><div class="school-actions"><button class="mini-btn" onclick="openGradeEditor('${type}','${sid}')"><i class="fas fa-plus"></i> Add Grade</button><button class="mini-btn" onclick="openSchoolEditor('${type}','${sid}')">Edit</button><button class="mini-btn danger" onclick="deleteSchool('${type}','${sid}')">Delete</button></div></div><div class="school-card-body">${grades.map(g=>{const gid=g.id,classes=Object.values(g.classes||{}).filter(Boolean);return `<div class="school-grade"><div class="school-grade-head"><strong><i class="fas fa-layer-group"></i> ${escapeHtml(g.name)}</strong><div class="school-actions"><button class="mini-btn" onclick="openClassEditor('${type}','${sid}','${gid}')"><i class="fas fa-plus"></i> Add Class</button><button class="mini-btn" onclick="openGradeEditor('${type}','${sid}','${gid}')">Edit</button><button class="mini-btn danger" onclick="deleteGrade('${type}','${sid}','${gid}')">Delete</button></div></div>${classes.map(c=>{const cid=c.id,subjects=Object.values(c.subjects||{}).filter(Boolean);return `<div class="school-class"><div class="school-class-head"><strong><i class="fas fa-users"></i> ${escapeHtml(c.name)}</strong><div class="school-actions"><button class="mini-btn" onclick="openSubjectEditor('${type}','${sid}','${gid}','${cid}')"><i class="fas fa-plus"></i> Add Subject</button><button class="mini-btn" onclick="openClassEditor('${type}','${sid}','${gid}','${cid}')">Edit</button><button class="mini-btn danger" onclick="deleteClass('${type}','${sid}','${gid}','${cid}')">Delete</button></div></div><div class="subject-chips">${subjects.length?subjects.map(sub=>`<span class="subject-chip">${escapeHtml(sub.name)} <button title="Edit" onclick="openSubjectEditor('${type}','${sid}','${gid}','${cid}','${sub.id}')"><i class="fas fa-pen"></i></button><button title="Delete" onclick="deleteSubject('${type}','${sid}','${gid}','${cid}','${sub.id}')"><i class="fas fa-times"></i></button></span>`).join(''):'<span class="field-meta">No subjects added to this class.</span>'}</div></div>`}).join('')||'<div class="empty-state">No classes in this grade yet.</div>'}</div>`}).join('')||'<div class="empty-state">No grades configured yet.</div>'}</div></article>`}).join('');
+ el.innerHTML=arr.map(s=>{const sid=s.id;const grades=Object.values(s.grades||{}).filter(Boolean).sort((a,b)=>(a.name||'').localeCompare(b.name||''));return `<article class="school-card"><div class="school-card-head"><div class="school-card-title"><i class="fas fa-school" style="font-size:24px;color:var(--gold-dark)"></i><div><h3>${escapeHtml(s.name)}</h3><p>Center number: ${escapeHtml(s.centerNumber||'Not set')} · ${grades.length} grades/forms</p></div></div><div class="school-actions"><button class="mini-btn" onclick="toggleSchoolBody('${type}','${sid}')"><i class="fas fa-chevron-down"></i> View</button><button class="mini-btn" onclick="openGradeEditor('${type}','${sid}')"><i class="fas fa-plus"></i> Add Grade</button><button class="mini-btn" onclick="openSchoolEditor('${type}','${sid}')">Edit</button><button class="mini-btn danger" onclick="deleteSchool('${type}','${sid}')">Delete</button></div></div><div class="school-card-body" id="schoolBody-${type}-${sid}">${grades.map(g=>{const gid=g.id,classes=Object.values(g.classes||{}).filter(Boolean);return `<div class="school-grade"><div class="school-grade-head"><strong><i class="fas fa-layer-group"></i> ${escapeHtml(g.name)}</strong><div class="school-actions"><button class="mini-btn" onclick="openClassEditor('${type}','${sid}','${gid}')"><i class="fas fa-plus"></i> Add Class</button><button class="mini-btn" onclick="openGradeEditor('${type}','${sid}','${gid}')">Edit</button><button class="mini-btn danger" onclick="deleteGrade('${type}','${sid}','${gid}')">Delete</button></div></div>${classes.map(c=>{const cid=c.id,subjects=Object.values(c.subjects||{}).filter(Boolean);return `<div class="school-class"><div class="school-class-head"><strong><i class="fas fa-users"></i> ${escapeHtml(c.name)}</strong><div class="school-actions"><button class="mini-btn" onclick="openSubjectEditor('${type}','${sid}','${gid}','${cid}')"><i class="fas fa-plus"></i> Add Subject</button><button class="mini-btn" onclick="openClassEditor('${type}','${sid}','${gid}','${cid}')">Edit</button><button class="mini-btn danger" onclick="deleteClass('${type}','${sid}','${gid}','${cid}')">Delete</button></div></div><div class="subject-chips">${subjects.length?subjects.map(sub=>`<span class="subject-chip">${escapeHtml(sub.name)} <button title="Edit" onclick="openSubjectEditor('${type}','${sid}','${gid}','${cid}','${sub.id}')"><i class="fas fa-pen"></i></button><button title="Delete" onclick="deleteSubject('${type}','${sid}','${gid}','${cid}','${sub.id}')"><i class="fas fa-times"></i></button></span>`).join(''):'<span class="field-meta">No subjects added to this class.</span>'}</div></div>`}).join('')||'<div class="empty-state">No classes in this grade yet.</div>'}</div>`}).join('')||'<div class="empty-state">No grades configured yet.</div>'}</div></article>`}).join('');
 }
+function toggleSchoolBody(type,sid){document.getElementById(`schoolBody-${type}-${sid}`)?.classList.toggle('expanded');}
+window.toggleSchoolBody=toggleSchoolBody;
 function deleteSchool(t,sid){if(confirm('Delete this school and its grades, classes and subjects?')){delete schoolBucket(t)[sid];renderSchoolList(t);}}
 function deleteGrade(t,sid,gid){if(confirm('Delete this grade and its classes?')){delete schoolBucket(t)[sid].grades[gid];renderSchoolList(t);}}
 function deleteClass(t,sid,gid,cid){if(confirm('Delete this class and its subjects?')){delete schoolBucket(t)[sid].grades[gid].classes[cid];renderSchoolList(t);}}
@@ -2132,8 +2214,12 @@ function addProgrammeTermCohort(programId,termName,startDate='',endDate='',cohor
  const p=getProgramById(programId);if(!p)return false;const key=programId;STATE.programmeTermCohorts[key]=STATE.programmeTermCohorts[key]||{};const id=uid();STATE.programmeTermCohorts[key][id]={id,programId,termName:String(termName||'').trim(),cohortLabel:String(cohortLabel||'').trim(),startDate,endDate,createdAt:Date.now()};return true;
 }
 window.addProgrammeTermCohort=addProgrammeTermCohort;
-function renderTermCohorts(programId,container){const list=Object.values(STATE.programmeTermCohorts[programId]||{});if(!container)return;container.innerHTML=list.map(t=>`<div class="item-row"><div class="item-main"><div class="item-title">${escapeHtml(t.termName)} ${t.cohortLabel?'· '+escapeHtml(t.cohortLabel):''}</div><div class="item-sub">${escapeHtml(t.startDate||'No start date')} → ${escapeHtml(t.endDate||'No end date')}</div></div><button class="mini-btn danger" onclick="deleteProgrammeTermCohort('${programId}','${t.id}')">Delete</button></div>`).join('');}
-function deleteProgrammeTermCohort(pid,id){if(confirm('Delete this term cohort?')){delete STATE.programmeTermCohorts[pid]?.[id];document.querySelectorAll(`[data-term-cohorts="${pid}"]`).forEach(el=>renderTermCohorts(pid,el));}}
+function renderTermCohorts(programId,container){const list=Object.values(STATE.programmeTermCohorts[programId]||{}).sort((a,b)=>(a.startDate||'').localeCompare(b.startDate||''));if(!container)return;container.innerHTML=list.length?list.map(t=>`<div class="item-row"><div class="item-main"><div class="item-title">${escapeHtml(t.termName)} · ${escapeHtml(t.cohortLabel||'Intake')}</div><div class="item-sub">${escapeHtml(t.startDate||'No start date')} → ${escapeHtml(t.endDate||'No end date')}</div></div><button class="mini-btn danger" onclick="deleteProgrammeTermCohort('${programId}','${t.id}')">Delete</button></div>`).join(''):'<div class="cohort-empty">No additional term intakes configured.</div>';}
+function refreshTermCohorts(programId){document.querySelectorAll(`[data-term-cohorts="${programId}"]`).forEach(el=>renderTermCohorts(programId,el));}
+function openCohortModal(programId){document.getElementById('cohortProgramId').value=programId;document.getElementById('cohortTermName').value='Term 1';document.getElementById('cohortLabel').value='';document.getElementById('cohortStartDate').value='';document.getElementById('cohortEndDate').value='';openModal('cohortModal');}
+window.openCohortModal=openCohortModal;
+document.getElementById('cohortForm').addEventListener('submit',e=>{e.preventDefault();const pid=document.getElementById('cohortProgramId').value,term=document.getElementById('cohortTermName').value,label=document.getElementById('cohortLabel').value.trim(),start=document.getElementById('cohortStartDate').value,end=document.getElementById('cohortEndDate').value;if(!pid||!label||!start||!end||end<start){showToast('Enter a valid intake label and date range.','error');return;}if(!addProgrammeTermCohort(pid,term,start,end,label)){showToast('Programme could not be found.','error');return;}closeModal('cohortModal');refreshTermCohorts(pid);showToast('Term intake added. Remember to Save setup.','success');});
+function deleteProgrammeTermCohort(pid,id){if(confirm('Delete this term intake?')){delete STATE.programmeTermCohorts[pid]?.[id];refreshTermCohorts(pid);}}
 window.deleteProgrammeTermCohort=deleteProgrammeTermCohort;
 
 /* ---------------- CONFIGURATION AUDIT / SAFE SAVE ----------------
@@ -2191,6 +2277,8 @@ onAuthStateChanged(auth, async (user)=>{
   }
   try {
     await loadSetup();
+    renderRegistrationSummary();
+    switchRegistrationTab('home');
     document.getElementById('loader').classList.add('hidden');
   } catch(err){
     console.error(err);
