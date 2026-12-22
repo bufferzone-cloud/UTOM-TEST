@@ -263,7 +263,7 @@ button,input,select,textarea{max-width:100%}
 
   <nav class="tabs">
     <button class="tab active" data-tab="student">👤 Student Fields</button>
-    <button class="tab" data-tab="lecturer">🎓 Lecturer Fields</button>
+    <button class="tab" data-tab="lecturer">🎓 Teacher Registration</button>
     <button class="tab" data-tab="structure">🏛️ Colleges &amp; Structure</button>
   </nav>
 
@@ -280,7 +280,7 @@ button,input,select,textarea{max-width:100%}
     <section id="tab-lecturer" class="tab-panel">
       <div class="info-banner">
         <i class="fas fa-info-circle"></i>
-        <div>These are the fields shown on the <b>lecturer application</b> form. Adjust freely — students and lecturers can have different field sets. Use the ↑ ↓ arrows to reorder.</div>
+        <div>These are the fields shown on the <b>teacher / lecturer registration</b> form. Teachers can optionally select a Basic or Secondary School. Configure contact details, NRC number, NRC images and teaching licence certificate below. Use the ↑ ↓ arrows to reorder.</div>
       </div>
       <div id="lecturerFieldsList"></div>
       <button class="add-btn" onclick="openFieldModal('lecturer')"><i class="fas fa-plus"></i> Add Lecturer Field</button>
@@ -673,15 +673,20 @@ const DEFAULT_STUDENT_HIERARCHY = {
 };
 
 const DEFAULT_LECTURER_FIELDS = {
-  firstName:  { id:'firstName', label:'First Name', type:'text',   required:true,  enabled:true, order:1 },
-  lastName:   { id:'lastName',  label:'Last Name',  type:'text',   required:true,  enabled:true, order:2 },
-  email:      { id:'email',     label:'Email Address', type:'email', required:true, enabled:true, order:3, system:true },
-  password:   { id:'password',  label:'Password', type:'password', required:true, enabled:true, order:4, system:true },
-  confirmPassword:{ id:'confirmPassword',label:'Confirm Password',type:'password',required:true,enabled:true,order:5,system:true },
-  phone:      { id:'phone',     label:'Phone Number', type:'tel', required:true, enabled:true, order:6 }
+  firstName:  { id:'firstName', label:'First Name', type:'text', required:true, enabled:true, order:1 },
+  lastName:   { id:'lastName', label:'Last Name', type:'text', required:true, enabled:true, order:2 },
+  phone:      { id:'phone', label:'Phone Number', type:'tel', required:true, enabled:true, order:3 },
+  nrc:        { id:'nrc', label:'NRC Number', type:'nrc', required:true, enabled:true, order:4 },
+  nrcFront:   { id:'nrcFront', label:'NRC Front Picture', type:'image', required:true, enabled:true, order:5 },
+  nrcBack:    { id:'nrcBack', label:'NRC Back Picture', type:'image', required:true, enabled:true, order:6 },
+  teachingLicense: { id:'teachingLicense', label:'Teaching Licence Certificate', type:'image', required:true, enabled:true, order:7 },
+  schoolType: { id:'schoolType', label:'School Type (Optional)', type:'dropdown', options:['Basic School','Secondary School'], required:false, enabled:true, order:8 },
+  email:      { id:'email', label:'Email Address', type:'email', required:true, enabled:true, order:9, system:true },
+  password:   { id:'password', label:'Password', type:'password', required:true, enabled:true, order:10, system:true },
+  confirmPassword:{ id:'confirmPassword',label:'Confirm Password',type:'password',required:true,enabled:true,order:11,system:true }
 };
 const DEFAULT_LECTURER_HIERARCHY = {
-  college: { id:'college', label:'College', enabled:false, required:false, order:30 }
+  college: { id:'college', label:'School (Optional)', enabled:true, required:false, order:30 }
 };
 
 /* ---------- STATE ---------- */
@@ -826,12 +831,22 @@ async function loadSetup(){
   if(Object.keys(data.lecturer.fields).length === 0){
     data.lecturer.fields   = clone(DEFAULT_LECTURER_FIELDS);
     data.lecturer.hierarchy= clone(DEFAULT_LECTURER_HIERARCHY);
+  } else {
+    // Add new teacher-registration fields to existing configurations, preserving current custom settings.
+    for(const [key, field] of Object.entries(DEFAULT_LECTURER_FIELDS)){
+      if(!data.lecturer.fields[key]) data.lecturer.fields[key] = clone(field);
+    }
   }
   for(const k of Object.keys(DEFAULT_STUDENT_HIERARCHY)){
     if(!data.student.hierarchy[k]) data.student.hierarchy[k] = clone(DEFAULT_STUDENT_HIERARCHY[k]);
   }
   for(const k of Object.keys(DEFAULT_LECTURER_HIERARCHY)){
     if(!data.lecturer.hierarchy[k]) data.lecturer.hierarchy[k] = clone(DEFAULT_LECTURER_HIERARCHY[k]);
+  }
+  if(data.lecturer.hierarchy.college){
+    data.lecturer.hierarchy.college.label = 'School (Optional)';
+    data.lecturer.hierarchy.college.enabled = true;
+    data.lecturer.hierarchy.college.required = false;
   }
 
   /* ---- 3) Inject the "Qualification" selector into the student hierarchy ---- */
