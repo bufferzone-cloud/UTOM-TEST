@@ -1708,7 +1708,100 @@
             *,*::before,*::after { scroll-behavior:auto!important;animation-duration:.01ms!important;transition-duration:.01ms!important; }
         }
 
-    </style>
+    
+        /* ==========================================================
+           UTOM SINGLE-PAGE WELCOME / ACCESS EXPERIENCE
+           ========================================================== */
+        .split-landing { display:none !important; }
+        .slide-panel { transform:none !important; transition:opacity .22s ease, visibility .22s ease !important; }
+        .slide-panel.active { transform:none !important; }
+        .utom-welcome,.access-screen {
+            position:fixed; inset:0; z-index:20; min-height:100dvh; width:100%;
+            overflow-y:auto; display:flex; align-items:center; justify-content:center;
+            padding:clamp(18px,4vw,48px);
+            background:linear-gradient(145deg,#fff 0%,#fffdf8 48%,#fff3dc 100%);
+        }
+        .utom-welcome::before,.access-screen::before {
+            content:"";position:fixed;width:min(68vw,620px);height:min(68vw,620px);
+            border-radius:50%;background:radial-gradient(circle,rgba(255,181,55,.17),transparent 68%);
+            top:-22%;right:-15%;pointer-events:none;
+        }
+        .welcome-card { position:relative;z-index:1;width:min(100%,610px);text-align:center;
+            background:rgba(255,255,255,.92);border:1px solid rgba(224,151,34,.18);
+            border-radius:30px;padding:clamp(30px,6vw,62px);box-shadow:0 24px 80px rgba(107,73,17,.10); }
+        .welcome-logo-wrap { width:112px;height:112px;margin:0 auto 24px;border-radius:30px;
+            display:grid;place-items:center;background:linear-gradient(145deg,#fff8e9,#fff);
+            border:1px solid #f6dfb7;box-shadow:0 12px 28px rgba(218,143,27,.13);overflow:hidden; }
+        .welcome-logo { width:82px;height:82px;object-fit:contain; }
+        .welcome-logo-fallback { display:none;place-items:center;font-size:42px;font-weight:900;color:#d98713; }
+        .welcome-eyebrow { display:flex;align-items:center;justify-content:center;gap:10px;color:#b77916;
+            font-size:.68rem;font-weight:800;letter-spacing:2.8px;margin-bottom:14px; }
+        .welcome-eyebrow span { width:22px;height:2px;border-radius:2px;background:#f4b33f; }
+        .welcome-card h1 { font-size:clamp(2rem,6vw,3.2rem);letter-spacing:-1.8px;line-height:1.12;color:#222; }
+        .welcome-card h1 strong { color:#e69a20; }
+        .welcome-copy { max-width:430px;margin:18px auto 30px;color:#707070;font-size:clamp(.9rem,2vw,1.02rem);line-height:1.75; }
+        .welcome-primary { min-height:54px;width:100%;border:0;border-radius:15px;padding:14px 22px;
+            display:flex;align-items:center;justify-content:center;gap:11px;background:linear-gradient(105deg,#f7b53f,#ed941d);
+            color:#241805;font:800 .96rem Inter,Arial,sans-serif;cursor:pointer;box-shadow:0 10px 24px rgba(226,145,22,.22);
+            transition:filter .18s ease,box-shadow .18s ease; }
+        .welcome-primary:hover { filter:brightness(1.035);box-shadow:0 13px 28px rgba(226,145,22,.29); }
+        .welcome-foot { margin-top:24px;color:#929292;font-size:.76rem;display:flex;align-items:center;justify-content:center;gap:8px; }
+        .welcome-foot i { color:#28a36a; }
+        .access-screen[hidden] { display:none !important; }
+        .access-shell { position:relative;z-index:1;width:min(100%,680px);margin:auto;background:#fff;
+            border:1px solid rgba(224,151,34,.17);border-radius:26px;padding:clamp(20px,4vw,38px);
+            box-shadow:0 22px 70px rgba(107,73,17,.10); }
+        .access-back { border:0;background:#fff7e9;color:#98600e;border-radius:11px;padding:10px 14px;
+            font:700 .82rem Inter,Arial,sans-serif;cursor:pointer;display:inline-flex;align-items:center;gap:8px; }
+        .access-heading { text-align:center;padding:12px 0 25px; }
+        .mini-brand { display:flex;align-items:center;justify-content:center;gap:8px;color:#222;font-size:1.1rem;letter-spacing:2px;margin-bottom:23px; }
+        .mini-brand img { width:34px;height:34px;object-fit:contain; }
+        .mini-brand b { font-weight:900; }
+        .access-heading h2 { color:#242424;font-size:clamp(1.35rem,4vw,1.85rem);letter-spacing:-.7px;margin-bottom:8px; }
+        .access-heading p { color:#858585;font-size:.88rem;line-height:1.6; }
+        .access-grid { display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px; }
+        .access-choice,.management-choice { min-width:0;display:flex;align-items:center;gap:13px;text-align:left;
+            border:1px solid #eee7dc;background:#fff;border-radius:16px;padding:16px 14px;cursor:pointer;
+            font-family:Inter,Arial,sans-serif;transition:border-color .18s,background .18s,transform .18s; }
+        .access-choice:hover,.management-choice:hover { border-color:#efb64f;background:#fffaf1;transform:translateY(-1px); }
+        .access-choice>span:nth-child(2),.management-choice>span:nth-child(2) { min-width:0;flex:1; }
+        .access-choice b,.management-choice b { display:block;color:#282828;font-size:.9rem;line-height:1.35; }
+        .access-choice small,.management-choice small { display:block;color:#898989;font-size:.72rem;line-height:1.45;margin-top:4px; }
+        .access-icon,.management-icon { flex:0 0 44px;width:44px;height:44px;border-radius:13px;display:grid;place-items:center;font-size:1.1rem; }
+        .access-icon.student { background:#eaf2ff;color:#3978d4; }.access-icon.pupil { background:#e8f8f0;color:#23965e; }
+        .access-icon.lecturer { background:#fff0e4;color:#e17b24; }.access-icon.teacher { background:#f1eaff;color:#8652c8; }
+        .choice-arrow { color:#c5a16a;font-size:.76rem; }
+        .management-entry { width:100%;display:flex;align-items:center;gap:14px;text-align:left;margin-top:15px;
+            border:1px solid #f0d6a8;background:linear-gradient(110deg,#fff8e9,#fff);border-radius:16px;padding:16px;cursor:pointer;font-family:Inter,Arial,sans-serif; }
+        .management-entry>span:nth-child(2) { flex:1;min-width:0; }.management-entry b { display:block;color:#573b13;font-size:.9rem; }
+        .management-entry small { display:block;color:#9a835f;font-size:.73rem;margin-top:4px; }
+        .management-entry>span:first-child { width:44px;height:44px;border-radius:13px;background:#ffe8bd;color:#b87814;display:grid;place-items:center;font-size:1.1rem; }
+        .management-entry>i { color:#b87814;font-size:.78rem; }
+        .access-note { display:flex;align-items:center;justify-content:center;gap:8px;text-align:center;color:#9a9a9a;font-size:.72rem;line-height:1.5;margin:22px 0 0; }
+        .access-note i { color:#d99a2c; }
+        .management-list { display:grid;gap:11px; }
+        .management-choice { width:100%;padding:17px; }
+        .management-choice>i { color:#c5a16a;font-size:.78rem; }
+        .management-icon.basic {background:#e9f7ee;color:#29965c}.management-icon.secondary {background:#eaf1ff;color:#4778ca}.management-icon.college {background:#fff0df;color:#d88923}
+        .role-notice-icon { width:56px;height:56px;margin:0 auto 13px;border-radius:17px;background:#fff2d9;color:#d88c1d;display:grid;place-items:center;font-size:1.35rem; }
+        .role-notice-card { border:1px solid #f0e4d2;background:#fffaf2;padding:20px;border-radius:16px;text-align:center; }
+        .role-notice-card p { color:#74664f;font-size:.88rem;line-height:1.7;margin-bottom:18px; }
+        .student-management-shortcut { width:100%;margin-top:12px;padding:12px;border:1px solid #f0d6a8;border-radius:12px;background:#fff8e9;color:#96600f;font:700 .82rem Inter,Arial,sans-serif;cursor:pointer; }
+        @media(max-width:520px) {
+            .utom-welcome,.access-screen { padding:14px;align-items:center; }
+            .welcome-card { border-radius:23px;padding:34px 22px; }
+            .welcome-logo-wrap { width:94px;height:94px;border-radius:25px; }
+            .welcome-logo { width:70px;height:70px; }
+            .access-shell { padding:17px;border-radius:21px; }
+            .access-grid { grid-template-columns:1fr;gap:9px; }
+            .access-choice { padding:13px; }
+            .access-icon { width:42px;height:42px;flex-basis:42px; }
+            .access-heading { padding:10px 0 20px; }
+        }
+        @media(prefers-reduced-motion:reduce) {
+            .access-choice,.management-choice,.welcome-primary { transition:none !important; }
+        }
+</style>
 </head>
 <body>
 
@@ -1766,33 +1859,76 @@
 </div>
 
 <!-- ==========================================================
-     SPLIT LANDING
+     UTOM WELCOME + ACCESS SELECTION
      ========================================================== -->
-<div class="split-landing" id="splitLanding">
-    <div class="split-half split-top" id="splitTop" role="button" aria-label="Student portal — swipe down">
-        <div class="half-content">
-            <div class="half-chevron"><i class="fas fa-chevron-down"></i></div>
-            <div class="half-icon"><i class="fas fa-user-graduate"></i></div>
-            <div class="half-title">Student</div>
-            <div class="half-hint">Swipe down to continue</div>
-        </div>
+<section class="utom-welcome" id="utomWelcome" aria-label="UTOM welcome">
+  <div class="welcome-card">
+    <div class="welcome-logo-wrap">
+      <img src="logo.png" alt="UTOM logo" class="welcome-logo"
+           onerror="this.style.display='none';this.nextElementSibling.style.display='grid';">
+      <span class="welcome-logo-fallback">U</span>
     </div>
+    <div class="welcome-eyebrow"><span></span> LEARN WITHOUT LIMITS <span></span></div>
+    <h1>Welcome to <strong>UTOM</strong></h1>
+    <p class="welcome-copy">One platform for learning, teaching and school management. Sign in to continue to your workspace.</p>
+    <button type="button" class="welcome-primary" id="startSignInBtn">
+      <i class="fas fa-arrow-right-to-bracket"></i> Sign in to get started
+    </button>
+    <div class="welcome-foot"><i class="fas fa-shield-halved"></i> Secure access to your UTOM account</div>
+  </div>
+</section>
 
-    <div class="split-half split-bottom" id="splitBottom" role="button" aria-label="Lecturer portal — swipe up">
-        <div class="half-content">
-            <div class="half-chevron"><i class="fas fa-chevron-up"></i></div>
-            <div class="half-icon"><i class="fas fa-chalkboard-teacher"></i></div>
-            <div class="half-title">Lecturer</div>
-            <div class="half-hint">Swipe up to continue</div>
-        </div>
+<section class="access-screen" id="accessScreen" aria-label="Choose account type" hidden>
+  <div class="access-shell">
+    <button type="button" class="access-back" id="backToWelcome"><i class="fas fa-arrow-left"></i> Back</button>
+    <div class="access-heading">
+      <div class="mini-brand"><img src="logo.png" alt="UTOM" onerror="this.style.display='none';"><b>UTOM</b></div>
+      <h2>How would you like to sign in?</h2>
+      <p>Select the account type assigned to you.</p>
     </div>
+    <div class="access-grid">
+      <button type="button" class="access-choice" data-access-role="student"><span class="access-icon student"><i class="fas fa-user-graduate"></i></span><span><b>Student</b><small>College and university learners</small></span><i class="fas fa-chevron-right choice-arrow"></i></button>
+      <button type="button" class="access-choice" data-access-role="pupil"><span class="access-icon pupil"><i class="fas fa-child-reaching"></i></span><span><b>Pupil</b><small>Basic and secondary school learners</small></span><i class="fas fa-chevron-right choice-arrow"></i></button>
+      <button type="button" class="access-choice" data-access-role="lecturer"><span class="access-icon lecturer"><i class="fas fa-chalkboard-user"></i></span><span><b>Lecturer</b><small>College teaching staff</small></span><i class="fas fa-chevron-right choice-arrow"></i></button>
+      <button type="button" class="access-choice" data-access-role="teacher"><span class="access-icon teacher"><i class="fas fa-person-chalkboard"></i></span><span><b>Teacher</b><small>Basic and secondary school staff</small></span><i class="fas fa-chevron-right choice-arrow"></i></button>
+    </div>
+    <button type="button" class="management-entry" id="openManagementChoices"><span><i class="fas fa-building-columns"></i></span><span><b>Management login</b><small>School and institution administrators</small></span><i class="fas fa-chevron-right"></i></button>
+    <p class="access-note"><i class="fas fa-lock"></i> Your account type determines which workspace you can access.</p>
+  </div>
+</section>
 
-    <div class="center-logo" id="centerLogo">
-        <img src="logo.png" alt="UTOM logo"
-             onerror="this.style.display='none'; this.nextElementSibling.style.display='block';">
-        <span class="logo-fallback" style="display:none;">UTOM</span>
+<section class="access-screen" id="managementChoices" hidden aria-label="Management login">
+  <div class="access-shell management-shell">
+    <button type="button" class="access-back" id="backToAccess"><i class="fas fa-arrow-left"></i> Back</button>
+    <div class="access-heading">
+      <div class="mini-brand"><img src="logo.png" alt="UTOM" onerror="this.style.display='none';"><b>UTOM</b></div>
+      <h2>Management login</h2>
+      <p>Choose the management workspace for your institution.</p>
     </div>
-</div>
+    <div class="management-list">
+      <button type="button" class="management-choice" data-management="basic"><span class="management-icon basic"><i class="fas fa-school"></i></span><span><b>Basic school management</b><small>Manage basic school operations</small></span><i class="fas fa-chevron-right"></i></button>
+      <button type="button" class="management-choice" data-management="secondary"><span class="management-icon secondary"><i class="fas fa-building"></i></span><span><b>Secondary school management</b><small>Manage secondary school operations</small></span><i class="fas fa-chevron-right"></i></button>
+      <button type="button" class="management-choice" data-management="college"><span class="management-icon college"><i class="fas fa-university"></i></span><span><b>College management</b><small>Manage college and programme operations</small></span><i class="fas fa-chevron-right"></i></button>
+    </div>
+    <p class="access-note"><i class="fas fa-info-circle"></i> Continue to the management sign-in page to authenticate.</p>
+  </div>
+</section>
+
+<section class="access-screen" id="roleNoticeScreen" hidden aria-label="Account sign in">
+  <div class="access-shell role-notice-shell">
+    <button type="button" class="access-back" id="backFromRoleNotice"><i class="fas fa-arrow-left"></i> Back</button>
+    <div class="access-heading">
+      <div class="mini-brand"><img src="logo.png" alt="UTOM" onerror="this.style.display='none';"><b>UTOM</b></div>
+      <div class="role-notice-icon" id="roleNoticeIcon"><i class="fas fa-user"></i></div>
+      <h2 id="roleNoticeTitle">Sign in</h2>
+      <p id="roleNoticeDescription">Use the email and password registered to your account.</p>
+    </div>
+    <div class="role-notice-card">
+      <p id="roleNoticeMessage">This account type needs its own registration and database sign-in flow.</p>
+      <button type="button" class="welcome-primary" id="roleNoticeContinue">Return to account types</button>
+    </div>
+  </div>
+</section>
 
 <!-- ==========================================================
      STUDENT PANEL
@@ -1849,6 +1985,9 @@
                             <i class="fas fa-key"></i> Reset it
                         </button>
                     </div>
+                    <button type="button" class="student-management-shortcut" id="studentManagementShortcut">
+                        <i class="fas fa-building-columns"></i> Management login
+                    </button>
                 </form>
             </div>
 
@@ -4558,77 +4697,85 @@
         document.body.style.overflow = '';
     }
 
-    document.getElementById('backFromStudent').addEventListener('click', closePanels);
-    document.getElementById('backFromLecturer').addEventListener('click', closePanels);
+    document.getElementById('backFromStudent').addEventListener('click', function() { showAccessScreen(accessScreen); });
+    document.getElementById('backFromLecturer').addEventListener('click', function() { showAccessScreen(accessScreen); });
 
-    let activeGesture = null;
-    const SWIPE_THRESHOLD = 45;
-    const DRAG_FEEDBACK = 28;
 
-    function beginGesture(el, dir, clientY) {
-        activeGesture = { el: el, dir: dir, startY: clientY, lastY: clientY };
-        el.classList.add('drag-active');
-        el.style.transition = 'none';
+    // Simple screen navigation: no swipe gestures or vertical slide transitions.
+    const welcomeScreen = document.getElementById('utomWelcome');
+    const accessScreen = document.getElementById('accessScreen');
+    const managementChoices = document.getElementById('managementChoices');
+    const roleNoticeScreen = document.getElementById('roleNoticeScreen');
+
+    function showAccessScreen(screen) {
+        [welcomeScreen, accessScreen, managementChoices, roleNoticeScreen].forEach(function(el) {
+            if (el) el.hidden = true;
+        });
+        if (screen) screen.hidden = false;
+        closePanels();
+        window.scrollTo(0, 0);
     }
 
-    function updateGesture(clientY) {
-        if (!activeGesture) return;
-        const delta = clientY - activeGesture.startY;
-        let feedback = 0;
-        if (activeGesture.dir === 'down' && delta > 0) feedback = Math.min(DRAG_FEEDBACK, delta * 0.35);
-        else if (activeGesture.dir === 'up' && delta < 0) feedback = Math.max(-DRAG_FEEDBACK, delta * 0.35);
-        activeGesture.el.style.setProperty('--drag-y', feedback + 'px');
-        activeGesture.lastY = clientY;
-    }
-
-    function endGesture() {
-        if (!activeGesture) return;
-        const g = activeGesture;
-        const delta = g.lastY - g.startY;
-        g.el.style.transition = '';
-        g.el.style.removeProperty('--drag-y');
-        g.el.classList.remove('drag-active');
-        if (g.dir === 'down' && delta > SWIPE_THRESHOLD) openStudentPanel();
-        else if (g.dir === 'up' && delta < -SWIPE_THRESHOLD) openLecturerPanel();
-        activeGesture = null;
-    }
-
-    splitTop.addEventListener('touchstart', function(e) {
-        beginGesture(splitTop, 'down', e.touches[0].clientY);
-    }, { passive: true });
-
-    splitBottom.addEventListener('touchstart', function(e) {
-        beginGesture(splitBottom, 'up', e.touches[0].clientY);
-    }, { passive: true });
-
-    document.addEventListener('touchmove', function(e) {
-        if (activeGesture) updateGesture(e.touches[0].clientY);
-    }, { passive: true });
-
-    document.addEventListener('touchend', function() {
-        if (activeGesture) endGesture();
-    }, { passive: true });
-
-    let mouseDown = false;
-    splitTop.addEventListener('mousedown', function(e) {
-        mouseDown = true;
-        beginGesture(splitTop, 'down', e.clientY);
+    document.getElementById('startSignInBtn').addEventListener('click', function() {
+        showAccessScreen(accessScreen);
     });
-    splitBottom.addEventListener('mousedown', function(e) {
-        mouseDown = true;
-        beginGesture(splitBottom, 'up', e.clientY);
+    document.getElementById('backToWelcome').addEventListener('click', function() {
+        showAccessScreen(welcomeScreen);
     });
-    document.addEventListener('mousemove', function(e) {
-        if (!mouseDown || !activeGesture) return;
-        updateGesture(e.clientY);
+    document.getElementById('openManagementChoices').addEventListener('click', function() {
+        showAccessScreen(managementChoices);
     });
-    document.addEventListener('mouseup', function() {
-        if (mouseDown && activeGesture) endGesture();
-        mouseDown = false;
+    document.getElementById('backToAccess').addEventListener('click', function() {
+        showAccessScreen(accessScreen);
+    });
+    document.getElementById('backFromRoleNotice').addEventListener('click', function() {
+        showAccessScreen(accessScreen);
+    });
+    document.getElementById('roleNoticeContinue').addEventListener('click', function() {
+        showAccessScreen(accessScreen);
     });
 
-    splitTop.addEventListener('click', function() { if (!activeGesture) openStudentPanel(); });
-    splitBottom.addEventListener('click', function() { if (!activeGesture) openLecturerPanel(); });
+    document.querySelectorAll('[data-access-role]').forEach(function(button) {
+        button.addEventListener('click', function() {
+            const role = button.dataset.accessRole;
+            if (role === 'student') {
+                showAccessScreen(null);
+                openStudentPanel();
+                showLoginPanel();
+                return;
+            }
+            if (role === 'lecturer') {
+                showAccessScreen(null);
+                openLecturerPanel();
+                setLecSegment('login');
+                return;
+            }
+            const isPupil = role === 'pupil';
+            document.getElementById('roleNoticeTitle').textContent = isPupil ? 'Pupil sign in' : 'Teacher sign in';
+            document.getElementById('roleNoticeIcon').innerHTML = isPupil
+                ? '<i class="fas fa-child-reaching"></i>'
+                : '<i class="fas fa-person-chalkboard"></i>';
+            document.getElementById('roleNoticeDescription').textContent = isPupil
+                ? 'Basic and secondary school pupil access'
+                : 'Basic and secondary school teacher access';
+            document.getElementById('roleNoticeMessage').textContent = isPupil
+                ? 'Pupil sign-in and account creation need a pupil authentication/database flow. This login file currently contains student and lecturer authentication only, so no credentials will be sent to the wrong account collection.'
+                : 'Teacher sign-in and account creation need a teacher authentication/database flow. This login file currently contains student and lecturer authentication only, so no credentials will be sent to the wrong account collection.';
+            showAccessScreen(roleNoticeScreen);
+        });
+    });
+
+    document.querySelectorAll('[data-management]').forEach(function(button) {
+        button.addEventListener('click', function() {
+            try { sessionStorage.setItem('utom-management-type', button.dataset.management); } catch (e) {}
+            showGlobalLoading('Opening management…', 'Continue with your management account');
+            setTimeout(function() { window.location.href = 'management.html'; }, 250);
+        });
+    });
+
+    document.getElementById('studentManagementShortcut').addEventListener('click', function() {
+        showAccessScreen(managementChoices);
+    });
 
     /* ============================================================
        TERMS MODAL
@@ -5114,7 +5261,7 @@
                 return;
             }
 
-            if (email.toLowerCase().startsWith('admin@')) {
+            if (email.toLowerCase() === 'admin@utom.com') {
                 showGlobalLoading('Redirecting…', 'Loading your admin console');
                 setTimeout(function() { window.location.href = 'admin.html'; }, 400);
                 return;
