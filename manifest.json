@@ -1,0 +1,22 @@
+{
+  "name": "UTOM - Learn & Grow",
+  "short_name": "UTOM",
+  "description": "Secure access to UTOM learning platform",
+  "start_url": "https://bufferzone-cloud.github.io/utom/index.html",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#F5B042",
+  "orientation": "portrait-primary",
+  "icons": [
+    {
+      "src": "logo.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "logo.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}
