@@ -6034,6 +6034,124 @@
         console.log('%c🌐 Network gate active — full-page block, keywords: MTN · Airtel/Zain · Zamtel',
             'color:#d4952a;font-weight:bold');
     })();
+
+/* ============================================================
+   ADDITIVE SCHOOL AUTHENTICATION
+   Reads the same system/registrationSetup schema as Registration Setup:
+   pupil.fields, teacher.fields, schools.basic/secondary -> grades/classes/subjects.
+   Does not modify existing student/lecturer authentication.
+   ============================================================ */
+(function(){
+ const page=document.getElementById('schoolAuthPage'); if(!page)return;
+ const step=document.getElementById('saStep'), title=document.getElementById('saTitle'), intro=document.getElementById('saIntro'), error=document.getElementById('saError');
+ const state={role:'pupil',mode:'login',type:'',school:'',grade:'',cls:'',subjects:[],config:null};
+ const $=id=>document.getElementById(id);
+ const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ const key=(obj)=>Object.entries(obj||{}).filter(([,v])=>v&&typeof v==='object');
+ function show(){page.classList.add('active');document.querySelectorAll('.utom-welcome,.access-screen,#studentPanel,#lecturerPanel,.slide-panel.active').forEach(e=>{if(e!==page)e.hidden=true;});window.scrollTo(0,0);}
+ function hide(){page.classList.remove('active');}
+ function schoolData(){return state.config?.schools?.[state.type]||{};}
+ function school(){return schoolData()[state.school]||{};}
+ function grade(){return school().grades?.[state.grade]||{};}
+ function cls(){return grade().classes?.[state.cls]||{};}
+ function setOptions(id,items,placeholder){const el=$(id);if(!el)return;el.innerHTML='<option value="">'+esc(placeholder)+'</option>'+items.map(([k,v])=>'<option value="'+esc(k)+'">'+esc(v.name||v.label||k)+'</option>').join('');}
+ async function loadConfig(){const snap=await get(ref(database,'system/registrationSetup'));state.config=snap.val()||{};state.config.schools=state.config.schools||{basic:{},secondary:{}};}
+ function pageHeader(){title.textContent=state.role==='pupil'?'Pupil '+(state.mode==='login'?'sign in':'create account'):'Teacher '+(state.mode==='login'?'sign in':'create account');intro.textContent=state.mode==='login'?'Enter your registered email and password.':'Complete the school details and account information.';}
+ function fieldMarkup(fields){return Object.values(fields||{}).filter(f=>f&&f.enabled!==false&& !['password','confirmPassword'].includes(f.id)).sort((a,b)=>(a.order||0)-(b.order||0)).map(f=>{
+   let type=f.type==='number'?'number':f.type==='email'?'email':f.type==='tel'||f.type==='phone'?'tel':f.type==='date'?'date':'text';
+   let input=f.type==='dropdown'?'<select data-custom="'+esc(f.id)+'" '+(f.required?'required':'')+'><option value="">Select '+esc(f.label)+'</option>'+(f.options||[]).map(o=>'<option>'+esc(o)+'</option>').join('')+'</select>':'<input data-custom="'+esc(f.id)+'" type="'+type+'" placeholder="'+esc(f.label)+'" '+(f.required?'required':'')+'>';
+   return '<div><label>'+esc(f.label)+(f.required?' *':'')+'</label>'+input+'</div>';
+ }).join('');}
+ function renderSchoolChoices(){
+  pageHeader();const fields=state.config?.[state.role]?.fields||{};
+  const schools=key(schoolData());
+  step.innerHTML='<div class="sa-grid"><div><label>School type *</label><select id="saType"><option value="">Select school type</option><option value="basic">Basic school</option><option value="secondary">Secondary school</option></select></div><div><label>School *</label><select id="saSchool" disabled><option value="">Select school</option></select></div><div><label>Grade / Form *</label><select id="saGrade" disabled><option value="">Select grade / form</option></select></div><div><label>Class *</label><select id="saClass" disabled><option value="">Select class</option></select></div></div><div id="saSubjectArea"></div><div class="sa-grid" style="margin-top:14px">'+fieldMarkup(fields)+'<div><label>Email address *</label><input id="saEmail" type="email" autocomplete="email" required></div><div><label>Password *</label><input id="saPassword" type="password" autocomplete="new-password" required></div><div><label>Confirm password *</label><input id="saConfirm" type="password" autocomplete="new-password" required></div></div><div class="sa-actions"><button class="sa-btn" id="saCreate">Create account</button><button class="sa-btn secondary" id="saSwitch">Already registered? Sign in</button></div>';
+  $('saType').addEventListener('change',e=>{state.type=e.target.value;state.school=state.grade=state.cls='';const list=key(schoolData());setOptions('saSchool',list,'Select school');$('saSchool').disabled=!state.type;$('saGrade').disabled=true;$('saClass').disabled=true;$('saSubjectArea').innerHTML='';});
+  $('saSchool').addEventListener('change',e=>{state.school=e.target.value;state.grade=state.cls='';setOptions('saGrade',key(school().grades),'Select grade / form');$('saGrade').disabled=false;$('saClass').disabled=true;$('saSubjectArea').innerHTML='';});
+  $('saGrade').addEventListener('change',e=>{state.grade=e.target.value;state.cls='';setOptions('saClass',key(grade().classes),'Select class');$('saClass').disabled=false;$('saSubjectArea').innerHTML='';});
+  $('saClass').addEventListener('change',e=>{state.cls=e.target.value;const subs=key(cls().subjects);state.subjects=subs.map(([,v])=>v.name||'');$('saSubjectArea').innerHTML='<h3 style="margin-top:20px">Subjects in this class</h3><p class="sa-muted">Please review the subjects configured by your school before creating your account.</p><div class="sa-subjects">'+(state.subjects.length?state.subjects.map(x=>'<span class="sa-chip">'+esc(x)+'</span>').join(''):'<span class="sa-muted">No subjects have been configured for this class.</span>')+'</div>';});
+  $('saSwitch').onclick=()=>{state.mode='login';renderLogin();};
+  $('saCreate').onclick=createSchoolAccount;
+ }
+ function renderLogin(){
+  pageHeader();step.innerHTML='<div class="sa-grid"><div><label>Email address</label><input id="saLoginEmail" type="email" autocomplete="username" required></div><div><label>Password</label><input id="saLoginPassword" type="password" autocomplete="current-password" required></div></div><div class="sa-actions"><button class="sa-btn" id="saLogin">Sign in</button><button class="sa-btn secondary" id="saSwitch">Create account</button></div>';
+  $('saSwitch').onclick=()=>{state.mode='register';renderSchoolChoices();};$('saLogin').onclick=loginSchoolAccount;
+ }
+ async function start(role){
+  state.role=role;state.mode='login';error.textContent='';show();
+  try{await loadConfig();renderLogin();}catch(e){error.textContent='Could not load school registration settings: '+e.message;}
+ }
+ async function createSchoolAccount(){
+  error.textContent='';
+  try{
+   if(!state.type||!state.school||!state.grade||!state.cls)throw Error('Select school type, school, grade/form and class.');
+   if(!state.subjects.length)throw Error('This class has no configured subjects. Please contact the school administrator.');
+   const email=$('saEmail').value.trim().toLowerCase(),pass=$('saPassword').value,confirm=$('saConfirm').value;
+   if(!email||!pass||!confirm)throw Error('Email, password and password confirmation are required.');
+   if(pass!==confirm)throw Error('Passwords do not match.');
+   if(pass.length<6)throw Error('Password must contain at least 6 characters.');
+   const fields={};document.querySelectorAll('#saStep [data-custom]').forEach(el=>fields[el.dataset.custom]=el.value.trim());
+   const conf=state.config?.[state.role]?.fields||{};
+   for(const f of Object.values(conf)){if(f?.enabled!==false&&f?.required&&!['password','confirmPassword'].includes(f.id)&&!fields[f.id])throw Error('Please complete '+(f.label||f.id)+'.');}
+   const cred=await createUserWithEmailAndPassword(auth,email,pass),uid=cred.user.uid;
+   const payload={uid,email,role:state.role,schoolType:state.type,schoolId:state.school,schoolName:school().name||'',gradeId:state.grade,gradeName:grade().name||'',classId:state.cls,className:cls().name||'',subjects:state.subjects,customFields:fields,createdAt:Date.now(),status:state.role==='teacher'?'pending':'active'};
+   await set(ref(database,(state.role==='pupil'?'pupils/':'teachers/')+uid),payload);
+   await signOut(auth);
+   error.style.color='#18794e';error.textContent=state.role==='teacher'?'Teacher application submitted. Await administrator approval.':'Pupil account created successfully. You can now sign in.';
+   state.mode='login';setTimeout(renderLogin,1600);
+  }catch(e){error.style.color='#bd3030';error.textContent=e.message||'Account creation failed.';}
+ }
+ async function loginSchoolAccount(){
+  error.textContent='';
+  try{
+   const email=$('saLoginEmail').value.trim().toLowerCase(),password=$('saLoginPassword').value;
+   if(!email||!password)throw Error('Enter email and password.');
+   const cred=await signInWithEmailAndPassword(auth,email,password);
+   const path=(state.role==='pupil'?'pupils/':'teachers/')+cred.user.uid;
+   const snap=await get(ref(database,path)),data=snap.val();
+   if(!data||data.role!==state.role){await signOut(auth);throw Error('This account is not registered as a '+state.role+'.');}
+   if(state.role==='teacher'&&data.status!=='approved'){await signOut(auth);throw Error('Your teacher account is awaiting administrator approval.');}
+   // Route to the existing role dashboard convention.
+   saveSession(cred.user,data,state.role);
+   window.location.href=state.role==='pupil'?'pupil.html':'teacher.html';
+  }catch(e){error.style.color='#bd3030';error.textContent=e.message||'Sign in failed.';}
+ }
+ window.utomOpenSchoolAuth=start;
+ document.querySelectorAll('[data-access-role="pupil"],[data-access-role="teacher"]').forEach(btn=>btn.addEventListener('click',e=>{e.preventDefault();start(btn.dataset.accessRole);}));
+ const back=$('saBack');if(back)back.addEventListener('click',()=>{hide();if(typeof showAccessScreen==='function')showAccessScreen(document.getElementById('accessScreen'));});
+})();
+
 </script>
+
+<style>
+#schoolAuthPage{display:none;min-height:100dvh;background:#fff;color:#202536;padding:clamp(18px,4vw,48px);overflow:visible}
+#schoolAuthPage.active{display:block}
+#schoolAuthPage .sa-wrap{max-width:900px;margin:0 auto}
+#schoolAuthPage .sa-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:28px}
+#schoolAuthPage .sa-brand{font-weight:900;font-size:24px;color:#d9911d}
+#schoolAuthPage .sa-card{background:#fff;border:1px solid #eceef2;border-radius:22px;padding:clamp(18px,4vw,34px);box-shadow:0 12px 40px #18243a12}
+#schoolAuthPage h1{font-size:clamp(25px,4vw,36px);margin:0 0 8px}
+#schoolAuthPage .sa-muted{color:#72798b;margin:0 0 22px}
+#schoolAuthPage .sa-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:14px}
+#schoolAuthPage label{display:block;font-weight:700;font-size:13px;margin:14px 0 6px}
+#schoolAuthPage input,#schoolAuthPage select{width:100%;min-height:48px;border:1px solid #dfe3ea;border-radius:11px;padding:11px 13px;background:#fff;color:#202536;font:inherit}
+#schoolAuthPage .sa-btn{border:0;border-radius:12px;padding:13px 18px;background:#eea52e;color:#201b12;font-weight:800;cursor:pointer;min-height:46px}
+#schoolAuthPage .sa-btn.secondary{background:#f2f4f7;color:#333b4b}
+#schoolAuthPage .sa-actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px}
+#schoolAuthPage .sa-error{color:#bd3030;font-weight:700;margin-top:12px;white-space:pre-wrap}
+#schoolAuthPage .sa-subjects{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+#schoolAuthPage .sa-chip{background:#fff5e5;border:1px solid #f3d49e;padding:8px 12px;border-radius:30px;font-size:13px;font-weight:700}
+@media(max-width:600px){#schoolAuthPage{padding:14px}#schoolAuthPage .sa-head{align-items:flex-start}#schoolAuthPage .sa-card{border-radius:16px}}
+</style>
+<section id="schoolAuthPage" aria-live="polite">
+ <div class="sa-wrap">
+  <header class="sa-head"><div class="sa-brand">UTOM <small style="display:block;font-size:11px;color:#747b89;font-weight:600">LEARN WITHOUT LIMITS</small></div><button class="sa-btn secondary" id="saBack">← Back</button></header>
+  <div class="sa-card">
+   <h1 id="saTitle">Pupil access</h1><p class="sa-muted" id="saIntro">Choose your school and class to continue.</p>
+   <div id="saStep"></div><div class="sa-error" id="saError" role="alert"></div>
+  </div>
+ </div>
+</section>
+
 </body>
 </html>
