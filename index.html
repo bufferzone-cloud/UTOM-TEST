@@ -1874,6 +1874,8 @@
             .form-area { padding:18px 14px !important; border-radius:16px; }
             .panel-logo-strip .panel-logo-img { width:68px !important; height:68px !important; }
         }
+
+#managementLoginForm{display:flex;flex-direction:column;gap:12px;text-align:left}#managementLoginForm input{width:100%;box-sizing:border-box;min-height:48px;border:1px solid #e3e6eb;border-radius:13px;padding:12px 14px;font:inherit;background:#fff;color:#172033;outline:none}#managementLoginForm input:focus{border-color:#e28a27;box-shadow:0 0 0 3px rgba(226,138,39,.12)}.management-login-label{font-size:.86rem;font-weight:700;color:#30394a;margin-bottom:-7px}.management-login-note{margin:2px 0 0;color:#667085;font-size:.78rem;line-height:1.5;text-align:center}#managementLoginError{color:#b42318;font-size:.84rem;min-height:0;margin:0}
 </style>
 
 <style id="utom-hidden-screen-fix">
@@ -2062,6 +2064,19 @@
       <button type="button" class="management-choice" data-management="college"><span class="management-icon college"><i class="fas fa-university"></i></span><span><b>College management</b><small>Manage college and programme operations</small></span><i class="fas fa-chevron-right"></i></button>
     </div>
     <p class="access-note"><i class="fas fa-info-circle"></i> Continue to the management sign-in page to authenticate.</p>
+  </div>
+</section>
+
+<section class="access-screen" id="managementLoginScreen" hidden aria-label="Management account sign in">
+  <div class="access-shell management-shell">
+    <button type="button" class="access-back" id="backFromManagementLogin"><i class="fas fa-arrow-left"></i> Back</button>
+    <div class="access-heading"><div class="mini-brand"><img src="logo.png" alt="SMART LEARNING" onerror="this.style.display='none';"><b>SMART LEARNING</b></div><h2 id="managementLoginTitle">Management sign in</h2><p id="managementLoginDescription">Sign in with the administrator account created by the platform administrator.</p></div>
+    <form id="managementLoginForm" class="role-notice-card" autocomplete="on">
+      <label class="management-login-label" for="managementLoginEmail">Administrator email</label><input id="managementLoginEmail" type="email" autocomplete="username" placeholder="Enter administrator email" required>
+      <label class="management-login-label" for="managementLoginPassword">Password</label><input id="managementLoginPassword" type="password" autocomplete="current-password" placeholder="Enter password" required>
+      <p id="managementLoginError" class="login-error" role="alert" aria-live="polite"></p><button type="submit" class="welcome-primary" id="managementLoginBtn">Sign in securely</button>
+      <p class="management-login-note"><i class="fas fa-shield-alt"></i> Management accounts are created by the platform administrator. Self-registration is not available.</p>
+    </form>
   </div>
 </section>
 
@@ -3403,6 +3418,27 @@
                 }
             }
         } catch (e) { console.warn('[UTOM] college-admin lookup failed:', e); }
+        return null;
+    }
+
+    async function findManagementAdminByUid(uid, type) {
+        if (!uid) return null;
+        const path = type === 'college' ? 'colleges' : type === 'basic' ? 'basicSchools' : type === 'secondary' ? 'secondarySchools' : '';
+        if (!path) return null;
+        try {
+            const snap = await get(ref(database, path)), institutions = snap.val() || {};
+            for (const institutionId of Object.keys(institutions)) {
+                const institution = institutions[institutionId] || {}, admins = institution.admins || {};
+                for (const adminKey of Object.keys(admins)) {
+                    const admin = admins[adminKey] || {};
+                    if (String(admin.uid || '') === String(uid)) return type === 'college' ? { type, institutionId, adminKey, admin, college: institution } : { type, institutionId, adminKey, admin, school: institution };
+                }
+            }
+        } catch (e) { console.warn('[SMART LEARNING] Management admin lookup failed:', path, e); }
+        return null;
+    }
+    async function findAnyManagementAdminByUid(uid) {
+        for (const type of ['college', 'basic', 'secondary']) { const found = await findManagementAdminByUid(uid, type); if (found) return found; }
         return null;
     }
 
@@ -4858,8 +4894,10 @@
     const managementChoices = document.getElementById('managementChoices');
     const roleNoticeScreen = document.getElementById('roleNoticeScreen');
 
+    const managementLoginScreen = document.getElementById('managementLoginScreen');
+
     function showAccessScreen(screen) {
-        [welcomeScreen, accessScreen, managementChoices, roleNoticeScreen].forEach(function(el) {
+        [welcomeScreen, accessScreen, managementChoices, managementLoginScreen, roleNoticeScreen].forEach(function(el) {
             if (el) {
                 el.hidden = true;
                 el.classList.remove('screen-slide-in');
@@ -4890,6 +4928,7 @@
     document.getElementById('backToAccess').addEventListener('click', function() {
         showAccessScreen(accessScreen);
     });
+    document.getElementById('backFromManagementLogin').addEventListener('click', function() { showAccessScreen(managementChoices); });
     document.getElementById('backFromRoleNotice').addEventListener('click', function() {
         showAccessScreen(accessScreen);
     });
@@ -4930,15 +4969,44 @@
     document.querySelectorAll('[data-management]').forEach(function(button) {
         button.addEventListener('click', function() {
             const managementType = button.dataset.management;
-            try {
-                sessionStorage.setItem('utom-management-type', managementType);
-                sessionStorage.setItem('utom-management-dashboard', managementType === 'basic' ? 'basic.html' : managementType === 'secondary' ? 'secondary.html' : 'management.html');
-            } catch (e) {}
-            showGlobalLoading('Opening management…', 'Continue with your management account');
-            // Keep the existing management authentication page in front of the dashboard.
-            // management.html can read utom-management-dashboard after successful login.
-            setTimeout(function() { window.location.href = 'management.html'; }, 250);
+            try { sessionStorage.setItem('utom-management-type', managementType); } catch (e) {}
+            const labels = { basic: 'Basic school management', secondary: 'Secondary school management', college: 'College management' };
+            document.getElementById('managementLoginTitle').textContent = labels[managementType] || 'Management sign in';
+            document.getElementById('managementLoginDescription').textContent = 'Use the administrator email and password created for this institution by the platform administrator.';
+            document.getElementById('managementLoginEmail').value = '';
+            document.getElementById('managementLoginPassword').value = '';
+            document.getElementById('managementLoginError').textContent = '';
+            showAccessScreen(managementLoginScreen);
         });
+    });
+
+    document.getElementById('managementLoginForm').addEventListener('submit', async function(e) {
+        e.preventDefault();
+        const errorEl = document.getElementById('managementLoginError'), btn = document.getElementById('managementLoginBtn');
+        const email = document.getElementById('managementLoginEmail').value.trim().toLowerCase(), password = document.getElementById('managementLoginPassword').value;
+        const type = (sessionStorage.getItem('utom-management-type') || '').toLowerCase();
+        const destination = type === 'basic' ? 'basic.html' : type === 'secondary' ? 'secondary.html' : type === 'college' ? 'management.html' : '';
+        errorEl.textContent = '';
+        if (!destination) { errorEl.textContent = 'Please choose a management account type again.'; return; }
+        if (!email || !password) { errorEl.textContent = 'Enter your administrator email and password.'; return; }
+        const lock = isLoginLocked(email);
+        if (lock.locked) { errorEl.textContent = 'Too many failed attempts. Try again in ' + lock.minutes + ' minute(s).'; return; }
+        const original = btn.innerHTML; setButtonLoading(btn, true, original);
+        try {
+            const credential = await signInWithEmailAndPassword(auth, email, password);
+            const record = await findManagementAdminByUid(credential.user.uid, type);
+            if (!record) { recordLoginAttempt(email, false); await signOut(auth); errorEl.textContent = 'These credentials are not registered as an administrator for the selected management type.'; return; }
+            if ((record.school && record.school.banned === true) || (record.college && record.college.banned === true) || (record.admin && record.admin.banned === true)) { recordLoginAttempt(email, false); await signOut(auth); errorEl.textContent = 'This management account or institution has been blocked. Contact the platform administrator.'; return; }
+            recordLoginAttempt(email, true);
+            try { sessionStorage.setItem('utom-management-dashboard', destination); } catch (e) {}
+            showGlobalLoading('Signing in…', 'Verifying your management access');
+            setTimeout(function() { window.location.href = destination; }, 350);
+        } catch (err) {
+            recordLoginAttempt(email, false); console.warn('[SMART LEARNING] Management sign-in failed:', err);
+            if (err.code === 'auth/invalid-credential' || err.code === 'auth/user-not-found' || err.code === 'auth/wrong-password') errorEl.textContent = 'Incorrect email or password. Use the credentials created for your management account.';
+            else if (err.code === 'auth/too-many-requests') errorEl.textContent = 'Too many attempts. Please wait and try again later.';
+            else errorEl.textContent = 'Unable to sign in right now. Check your connection and try again.';
+        } finally { setButtonLoading(btn, false, original); }
     });
 
     document.getElementById('studentManagementShortcut').addEventListener('click', function() {
@@ -5832,10 +5900,14 @@
         const uid = fbUser.uid;
 
         try {
-            if (await isCollegeAdminEmail(email)) {
-                return { redirect: 'management.html', name: 'Admin' };
+            const managementRecord = await findAnyManagementAdminByUid(uid);
+            if (managementRecord) {
+                if ((managementRecord.school && managementRecord.school.banned === true) || (managementRecord.college && managementRecord.college.banned === true) || (managementRecord.admin && managementRecord.admin.banned === true)) { await signOut(auth); clearSession(); return { error: true, message: 'This management account or institution has been blocked.' }; }
+                const destination = managementRecord.type === 'basic' ? 'basic.html' : managementRecord.type === 'secondary' ? 'secondary.html' : 'management.html';
+                try { sessionStorage.setItem('utom-management-type', managementRecord.type); sessionStorage.setItem('utom-management-dashboard', destination); } catch (e) {}
+                return { redirect: destination, name: managementRecord.admin.name || 'Administrator' };
             }
-        } catch (e) { console.warn('[UTOM] admin lookup failed:', e); }
+        } catch (e) { console.warn('[SMART LEARNING] Management auto-login lookup failed:', e); }
 
         if (email.startsWith('admin@')) {
             return { redirect: 'admin.html', name: 'Admin' };
