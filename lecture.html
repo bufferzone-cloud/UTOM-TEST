@@ -620,6 +620,15 @@ input[type=checkbox],input[type=radio]{width:16px;height:16px;accent-color:var(-
 .school-status{display:inline-flex;padding:5px 9px;border-radius:20px;font-size:10px;font-weight:800;background:#fff4dd;color:#9a6500}
 .school-status.active{background:#e7f8ee;color:#18834a}.school-status.locked{background:#feecee;color:#b42332}
 @media(max-width:650px){.school-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.school-admin-actions .btn{flex:1 1 42%}}
+/* Clean admin dashboard and compact navigation */
+#homeSection .dash-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+#homeSection .dash-card:nth-child(n+5){display:none}
+#homeSection .card:has(.fa-bolt){display:none}
+#homeSection .card:has(#recentList){margin-top:18px}
+.detail-tabs{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0 18px;border-bottom:1px solid var(--line);padding-bottom:10px}
+.detail-tabs .tab{border:0;background:var(--surface-2,var(--card));padding:10px 15px;border-radius:10px;color:var(--text);font-weight:700;cursor:pointer}
+.detail-tabs .tab.active{background:var(--primary);color:#fff}
+@media(max-width:700px){#homeSection .dash-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.detail-tabs{overflow-x:auto;flex-wrap:nowrap}.detail-tabs .tab{white-space:nowrap}}
 </style>
 </head>
 <body>
@@ -1489,6 +1498,16 @@ input[type=checkbox],input[type=radio]{width:16px;height:16px;accent-color:var(-
       </div>
     </div>
 
+    <div class="nav-group" data-group="teachers">
+      <button class="nav group-head" type="button">
+        <i class="fas fa-chalkboard-teacher"></i><span>Teachers</span><i class="fas fa-chevron-down caret"></i>
+      </button>
+      <div class="subnav">
+        <button class="nav" data-page="teachers"><i class="fas fa-users"></i><span>All Teachers</span></button>
+        <button class="nav" data-page="teacherCreate"><i class="fas fa-user-plus"></i><span>Add Teacher</span></button>
+      </div>
+    </div>
+
     <div class="nav-group" data-group="colleges">
       <button class="nav group-head" type="button">
         <i class="fas fa-university"></i><span>Colleges</span><i class="fas fa-chevron-down caret"></i>
@@ -1572,6 +1591,42 @@ input[type=checkbox],input[type=radio]{width:16px;height:16px;accent-color:var(-
     <div class="school-metrics" id="smMetrics"></div>
   </div>
   <div id="smList"></div>
+</section>
+
+<section id="schoolDetailSection" class="section">
+  <div id="sdBody"></div>
+</section>
+
+<section id="teachersSection" class="section">
+  <div class="page-head">
+    <div><div class="page-title">Teachers</div><div class="page-sub">Manage basic and secondary school teacher accounts.</div></div>
+    <button class="btn btn-primary" onclick="navigate('teacherCreate')"><i class="fas fa-plus"></i> Add Teacher</button>
+  </div>
+  <div class="form-card">
+    <div class="row">
+      <input id="teacherSearch" placeholder="Search teacher name, email or phone" oninput="renderTeachers()">
+      <select id="teacherTypeFilter" onchange="renderTeachers()"><option value="all">All school types</option><option value="basic">Basic schools</option><option value="secondary">Secondary schools</option></select>
+      <select id="teacherStatusFilter" onchange="renderTeachers()"><option value="all">All statuses</option><option value="active">Active</option><option value="pending">Pending</option><option value="banned">Banned</option></select>
+    </div>
+  </div>
+  <div class="card" style="margin-bottom:16px">
+    <div class="grid-title"><h3>Pending teacher applications</h3><span class="badge-count" id="teacherPendingCount">0</span></div>
+    <div id="teacherPendingList"></div>
+  </div>
+  <div id="teacherList"></div>
+</section>
+
+<section id="teacherCreateSection" class="section">
+  <div class="page-head"><div><div class="page-title">Add Teacher</div><div class="page-sub">Create a teacher login and attach the account to a school.</div></div></div>
+  <div class="form-card" style="max-width:720px">
+    <form id="fTeacherCreate">
+      <div class="row"><label>School type<select id="tcType" required><option value="basic">Basic school</option><option value="secondary">Secondary school</option></select></label>
+      <label>School<select id="tcSchool" required></select></label></div>
+      <div class="row"><label>Full name<input id="tcName" required></label><label>Email<input id="tcEmail" type="email" required></label></div>
+      <div class="row"><label>Phone<input id="tcPhone" required></label><label>Temporary password<input id="tcPassword" type="password" minlength="6" required></label></div>
+      <div class="modal-foot"><button type="button" class="btn btn-ghost" onclick="history.back()">Cancel</button><button class="btn btn-primary">Create Teacher</button></div>
+    </form>
+  </div>
 </section>
 
 <div class="modal" id="mSchoolActivation">
@@ -1767,7 +1822,7 @@ const S = {
   payments:{}, users:{}, popups:{}, messages:{}, terms:{},
   colleges:{},
   registrationColleges:{}, registrationBasicSchools:{}, registrationSecondarySchools:{},
-  basicSchools:{}, secondarySchools:{}
+  basicSchools:{}, secondarySchools:{}, teachers:{}, pendingTeachers:{}, teacherApplications:{}
 };
 let currentAdmin = null;
 let currentPage  = { id:'home', params:{} };
@@ -1799,7 +1854,7 @@ const REFS = {
   registrationBasicSchools: ref(db,'system/registrationSetup/schools/basic'),
   registrationSecondarySchools: ref(db,'system/registrationSetup/schools/secondary'),
   basicSchools: ref(db,'basicSchools'),
-  secondarySchools: ref(db,'secondarySchools')
+  secondarySchools: ref(db,'secondarySchools'),\n  teachers: ref(db,'teachers'),\n  pendingTeachers: ref(db,'pendingTeacherApplications'),\n  teacherApplications: ref(db,'teacherApplications')
 };
 
 const DEFAULT_SETTINGS = {
@@ -1996,7 +2051,7 @@ const SECTIONS = [
   'home','applications','lecturers','lecturerDetail','lecturerCreate','lecturerEdit',
   'lecturerAccess','lecturerPassword','pendingContent','contentPreview','postedContent',
   'subPayments','popups','messages','settings',
-  'colleges','collegeCreate','collegeDetail','collegeEdit','collegeAccess','schoolManagement'
+  'colleges','collegeCreate','collegeDetail','collegeEdit','collegeAccess','schoolManagement','schoolDetail','teachers','teacherCreate'
 ];
 
 const TITLES = {
@@ -2007,7 +2062,7 @@ const TITLES = {
   postedContent:'Posted Content', subPayments:'Subscription Payments',
   popups:'Popup Notifications', messages:'Support Messages', settings:'Settings & Terms',
   colleges:'All Colleges', collegeCreate:'Activate College', collegeDetail:'College Details',
-  collegeEdit:'Edit College', collegeAccess:'College Access', schoolManagement:'School Management'
+  collegeEdit:'Edit College', collegeAccess:'College Access', schoolManagement:'School Management', schoolDetail:'School Details', teachers:'Teachers', teacherCreate:'Add Teacher'
 };
 
 const NAV_MAP = {
@@ -2015,7 +2070,7 @@ const NAV_MAP = {
   lecturerPassword:'lecturers', lecturerCreate:'lecturerCreate',
   contentPreview:'pendingContent', postedContent:null,
   collegeDetail:'colleges', collegeEdit:'colleges', collegeAccess:'colleges',
-  collegeCreate:'collegeCreate', schoolManagement:'schoolManagement'
+  collegeCreate:'collegeCreate', schoolManagement:'schoolManagement', schoolDetail:'schoolManagement', teacherCreate:'teachers'
 };
 
 let _raf = null;
@@ -2081,7 +2136,7 @@ function paint(force){
     case 'collegeDetail':   renderCollegeDetail(params.uid); break;
     case 'collegeEdit':     if(force) fillCollegeEditForm(params.uid); break;
     case 'collegeAccess':   if(force) fillCollegeAccessForm(params.uid, params.mode); break;
-    case 'schoolManagement': renderSchoolManagement(params.type || 'basic'); break;
+    case 'schoolManagement': renderSchoolManagement(params.type || 'basic'); break;\n    case 'schoolDetail': renderSchoolDetail(params.type, params.uid); break;\n    case 'teachers': renderTeachers(); break;\n    case 'teacherCreate': if(force) fillTeacherCreate(params.type, params.uid); break;
   }
   updateBadges();
   updateChrome();
@@ -5408,7 +5463,7 @@ function renderSchoolManagement(type){
     return `<article class="school-admin-card"><div class="school-admin-top"><div><h3><i class="fas ${type==='basic'?'fa-school':'fa-graduation-cap'}" style="color:var(--gold-d)"></i> ${name}</h3><p>Center number: ${code} · ${type==='basic'?'Basic school':'Secondary school'}</p></div><span class="school-status ${cls}">${esc(status)}</span></div>
     <div class="school-admin-meta" style="margin-top:10px">Teacher limit: <b>${teachers}</b> · Administrators: <b>${admins.length}</b> · ${r?.accessExpiresAt?'Expiry: '+fmtS(r.accessExpiresAt):'No subscription expiry set'}</div>
     ${admins.length?`<div class="school-admin-meta" style="margin-top:7px">Login email: ${admins.map(a=>esc(a.email||'')).join(', ')}</div>`:'<div class="school-admin-meta" style="margin-top:7px">No administrator account activated yet.</div>'}
-    <div class="school-admin-actions">${!r?`<button class="btn btn-primary" onclick="openSchoolActivation('${type}','${esc(x.id)}')"><i class="fas fa-key"></i> Activate &amp; create login</button>`:`<button class="btn btn-primary" onclick="openSchoolAccess('${type}','${esc(x.id)}')"><i class="fas fa-credit-card"></i> Subscription</button><button class="btn btn-ghost" onclick="openSchoolLimit('${type}','${esc(x.id)}')"><i class="fas fa-users"></i> Teacher limit</button><button class="btn btn-ghost" onclick="schoolToggleBan('${type}','${esc(x.id)}')"><i class="fas fa-ban"></i> ${r.banned?'Unban':'Ban'}</button>`}</div></article>`;
+    <div class="school-admin-actions">${!r?`<button class="btn btn-primary" onclick="openSchoolActivation('${type}','${esc(x.id)}')"><i class="fas fa-key"></i> Activate</button>`:`<button class="btn btn-primary" onclick="navigate('schoolDetail',{type:'${type}',uid:'${esc(x.id)}'})"><i class="fas fa-folder-open"></i> Open</button><button class="btn btn-ghost" onclick="openSchoolAccess('${type}','${esc(x.id)}')"><i class="fas fa-credit-card"></i> Access</button><button class="btn btn-ghost" onclick="schoolToggleBan('${type}','${esc(x.id)}')"><i class="fas fa-ban"></i> ${r.banned?'Unban':'Ban'}</button>`}</div></article>`;
   }).join('');
 }
 window.renderSchoolManagement=renderSchoolManagement;
@@ -5512,6 +5567,121 @@ document.getElementById('fSchoolLimit').addEventListener('submit',async e=>{
  catch(err){toast('Unable to update teacher limit: '+err.message,'error');}
 });
 
+
+/* ============================================================
+   SCHOOL DETAIL + TEACHER MANAGEMENT
+   School records remain split by school type.
+============================================================ */
+let schoolDetailTab = 'profile';
+function schoolTeacherEntries(type,id){
+  return Object.entries(S.teachers||{}).filter(([uid,t]) =>
+    t && String(t.schoolId||t.schoolUid||'')===String(id) &&
+    (!t.schoolType || t.schoolType===type)
+  ).map(([uid,t])=>({uid,...t}));
+}
+function schoolStructureMarkup(type, reg){
+  const grades=Object.entries(reg?.grades||{});
+  if(!grades.length) return '<div class="empty"><i class="fas fa-layer-group"></i><h3>No structure found</h3><p>Grades, classes and subjects configured in Registration Setup will appear here.</p></div>';
+  return `<div class="structure-box"><h5><i class="fas fa-layer-group"></i> Grades / Forms (${grades.length})</h5>${
+    grades.map(([gid,g])=>{
+      const classes=Object.entries(g?.classes||{});
+      return `<div class="structure-item"><div style="width:100%"><div class="si-title">${esc(g?.name||g?.gradeName||gid)}</div>
+        ${classes.length?classes.map(([cid,c])=>`<div class="structure-item" style="margin:7px 0 0 12px"><div style="width:100%"><b>${esc(c?.name||c?.className||cid)}</b><div class="school-admin-meta">${Object.values(c?.subjects||{}).map(v=>esc(typeof v==='string'?v:(v?.name||''))).filter(Boolean).join(' · ')||'No subjects listed'}</div></div></div>`).join(''):'<div class="school-admin-meta">No classes configured</div>'}
+      </div></div>`;
+    }).join('')
+  }</div>`;
+}
+function renderSchoolDetail(type,id){
+  type=type==='secondary'?'secondary':'basic';
+  const reg=schoolRegistrationMap(type)[id], rec=schoolRecord(type,id), box=document.getElementById('sdBody');
+  if(!box)return;
+  if(!reg || !rec){box.innerHTML=`<div class="empty"><h3>School not found</h3><button class="btn btn-primary" onclick="navigate('schoolManagement',{type:'${type}'})">Back to schools</button></div>`;return;}
+  const teachers=schoolTeacherEntries(type,id), admins=Object.entries(rec.admins||{}).map(([key,a])=>({key,...a}));
+  const status=schoolAccessText(rec), expiry=rec.accessExpiresAt?fmtS(rec.accessExpiresAt):'Not set';
+  const active=schoolIsActive(rec);
+  const tab=schoolDetailTab;
+  const tabs=[['profile','Profile'],['structure','Structure'],['admins','Admins'],['teachers','Teachers'],['access','Access']];
+  let body='';
+  if(tab==='profile') body=`<div class="form-card"><div class="school-admin-meta">School name</div><h2>${esc(reg.name||rec.name||'School')}</h2><p>Center number: <b>${esc(reg.centerNumber||reg.centerCode||rec.centerNumber||'—')}</b></p><div class="school-metrics"><div class="school-metric"><b>${teachers.length}</b><span>Teachers</span></div><div class="school-metric"><b>${admins.length}</b><span>Administrators</span></div><div class="school-metric"><b>${Number(rec.teacherLimit)||0}</b><span>Teacher limit</span></div><div class="school-metric"><b>${esc(status)}</b><span>Subscription</span></div></div><p>Created: ${fmt(rec.createdAt)} · Subscription expiry: ${expiry}</p></div>`;
+  if(tab==='structure') body=schoolStructureMarkup(type,reg);
+  if(tab==='admins') body=admins.length?admins.map(a=>`<div class="admin-row"><div class="info"><div class="nm">${esc(a.name||'School administrator')}</div><div class="mt">${esc(a.email||'')} · ${esc(a.phone||'')}</div><div class="mt">Created ${fmt(a.createdAt)}</div></div><span class="badge-sm">Admin</span></div>`).join(''):'<div class="empty"><h3>No administrators</h3></div>';
+  if(tab==='teachers') body=`<div class="page-head"><div><h3>Teachers (${teachers.length})</h3><p class="page-sub">Teachers assigned to this school.</p></div><button class="btn btn-primary" onclick="navigate('teacherCreate',{type:'${type}',uid:'${id}'})"><i class="fas fa-plus"></i> Add Teacher</button></div>`+(teachers.length?teachers.map(t=>teacherRowHTML(t)).join(''):'<div class="empty"><h3>No teachers assigned</h3></div>');
+  if(tab==='access') body=`<div class="form-card"><h3>Subscription & access</h3><p>Status: <b>${esc(status)}</b></p><p>Paid amount: <b>ZMW ${Number(rec.paidAmount||0).toFixed(2)}</b></p><p>Expiry: <b>${expiry}</b></p><p>Teacher capacity: <b>${teachers.length} / ${Number(rec.teacherLimit)||0}</b></p><div class="action-bar"><button class="btn btn-primary" onclick="openSchoolAccess('${type}','${id}')">Manage subscription</button><button class="btn btn-ghost" onclick="openSchoolLimit('${type}','${id}')">Change teacher limit</button></div></div>`;
+  box.innerHTML=`<div class="page-head"><div><div class="page-title">${esc(reg.name||rec.name||'School')}</div><div class="page-sub">${type==='basic'?'Basic School':'Secondary School'} · ${esc(reg.centerNumber||reg.centerCode||rec.centerNumber||'')}</div></div><div class="action-bar"><button class="btn btn-ghost" onclick="navigate('schoolManagement',{type:'${type}'})"><i class="fas fa-arrow-left"></i> Back</button><button class="btn btn-danger" onclick="schoolToggleBan('${type}','${id}')">${rec.banned?'Restore':'Ban'}</button></div></div><div class="detail-tabs">${tabs.map(([k,v])=>`<button class="tab ${tab===k?'active':''}" onclick="schoolDetailTab='${k}';renderSchoolDetail('${type}','${id}')">${v}</button>`).join('')}</div>${body}`;
+}
+function teacherRowHTML(t){
+  const state=t.banned?'Banned':(t.status||'active');
+  return `<div class="admin-row"><div class="info"><div class="nm">${esc(t.name||t.email||t.uid||'Teacher')}</div><div class="mt">${esc(t.email||'')} · ${esc(t.phone||'')}</div><div class="mt">${esc(t.schoolName||'')} · ${esc(t.schoolType||'')}</div></div><span class="badge-sm">${esc(state)}</span><button class="mini-btn" title="${t.banned?'Restore':'Ban'} teacher" onclick="toggleTeacherBan('${esc(t.uid)}')"><i class="fas fa-${t.banned?'unlock':'ban'}"></i></button></div>`;
+}
+function renderTeachers(){
+  const box=document.getElementById('teacherList');if(!box)return;
+  const q=(document.getElementById('teacherSearch')?.value||'').toLowerCase();
+  const typ=document.getElementById('teacherTypeFilter')?.value||'all',st=document.getElementById('teacherStatusFilter')?.value||'all';
+  let rows=Object.entries(S.teachers||{}).filter(([uid,t])=>t).map(([uid,t])=>({uid,...t}));
+  rows=rows.filter(t=>(typ==='all'||t.schoolType===typ)&&(st==='all'||(st==='banned'?!!t.banned:st==='active'?!t.banned&&(t.status||'active')==='active':(t.status||'active')==='pending'))&&(!q||[t.name,t.email,t.phone,t.schoolName].some(v=>String(v||'').toLowerCase().includes(q))));
+  box.innerHTML=rows.length?rows.map(teacherRowHTML).join(''):'<div class="empty"><i class="fas fa-chalkboard-teacher"></i><h3>No teachers found</h3><p>Teachers created or linked to schools will appear here.</p></div>';
+  const pendingBox=document.getElementById('teacherPendingList');
+  const apps={...(S.pendingTeachers||{}),...(S.teacherApplications||{})};
+  const pending=Object.entries(apps).filter(([uid,a])=>a && (a.status||'pending')==='pending').map(([uid,a])=>({uid,...a}));
+  const count=document.getElementById('teacherPendingCount');if(count)count.textContent=pending.length;
+  if(pendingBox)pendingBox.innerHTML=pending.length?pending.map(a=>`<div class="admin-row"><div class="info"><div class="nm">${esc(a.name||a.fullName||a.email||a.uid)}</div><div class="mt">${esc(a.email||'')} · ${esc(a.phone||'')}</div><div class="mt">${esc(a.schoolName||'School not selected')} · ${esc(a.schoolType||'')}</div></div><button class="btn btn-primary" onclick="reviewTeacherApplication('${esc(a.uid)}','approve')">Approve</button><button class="btn btn-danger" onclick="reviewTeacherApplication('${esc(a.uid)}','reject')">Reject</button></div>`).join(''):'<div class="empty" style="padding:18px">No pending teacher applications.</div>';
+}
+window.reviewTeacherApplication=async function(uid,action){
+  const source=S.teacherApplications?.[uid]? 'teacherApplications':'pendingTeacherApplications';
+  const app=(S[source]||{})[uid];if(!app)return;
+  const ok=await confirmBox(action==='approve'?'✓':'⚠️',action==='approve'?'Approve teacher application?':'Reject teacher application?',`Confirm ${action} for ${esc(app.name||app.email||uid)}.`);
+  if(!ok)return;
+  try{
+    if(action==='approve'){
+      const type=app.schoolType==='secondary'?'secondary':'basic', schoolId=app.schoolId||app.schoolUid||'';
+      const reg=schoolRegistrationMap(type)[schoolId], school=schoolRecord(type,schoolId);
+      if(!reg||!school){toast('The selected school is not activated. Activate it before approving this teacher.','error');return;}
+      if(!schoolIsActive(school)){toast('The school subscription is not active.','error');return;}
+      const count=schoolTeacherEntries(type,schoolId).length,limit=Number(school.teacherLimit)||0;
+      if(limit>0&&count>=limit){toast('The school has reached its teacher limit.','error');return;}
+      await set(ref(db,'teachers/'+uid),{...app,uid,schoolId,schoolType:type,schoolName:reg.name||'',status:'active',banned:false,approvedAt:Date.now(),approvedBy:currentAdmin?.email||'admin'});
+      await update(ref(db,source+'/'+uid),{status:'approved',reviewedAt:Date.now(),reviewedBy:currentAdmin?.email||'admin'});
+    }else await update(ref(db,source+'/'+uid),{status:'rejected',reviewedAt:Date.now(),reviewedBy:currentAdmin?.email||'admin'});
+    toast('Teacher application '+(action==='approve'?'approved':'rejected'),'success');renderTeachers();
+  }catch(e){toast('Unable to review application: '+e.message,'error');}
+};
+function fillTeacherCreate(type='basic',id=''){
+  const typ=document.getElementById('tcType'),sel=document.getElementById('tcSchool');
+  typ.value=type==='secondary'?'secondary':'basic';
+  const populate=()=>{
+    const t=typ.value,records=schoolRegistrationMap(t),activated=schoolAdminMap(t);
+    sel.innerHTML='<option value="">— Select activated school —</option>'+Object.entries(records).filter(([sid])=>!!activated[sid]).map(([sid,r])=>`<option value="${esc(sid)}">${esc(r.name||sid)}</option>`).join('');
+    if(id)sel.value=id;
+  };
+  typ.onchange=populate;populate();
+  ['tcName','tcEmail','tcPhone','tcPassword'].forEach(k=>document.getElementById(k).value='');
+}
+window.toggleTeacherBan=async function(uid){
+  const t=S.teachers?.[uid];if(!t)return;
+  const banned=!t.banned,ok=await confirmBox('⚠️',banned?'Ban teacher?':'Restore teacher?','This changes the teacher account status.');
+  if(!ok)return;
+  try{await update(ref(db,'teachers/'+uid),{banned,bannedAt:banned?Date.now():null,updatedAt:Date.now()});toast(banned?'Teacher banned':'Teacher restored','success');}
+  catch(e){toast('Unable to update teacher: '+e.message,'error');}
+};
+document.getElementById('fTeacherCreate')?.addEventListener('submit',async e=>{
+  e.preventDefault();
+  const type=document.getElementById('tcType').value,id=document.getElementById('tcSchool').value,reg=schoolRegistrationMap(type)[id],school=schoolRecord(type,id);
+  const name=document.getElementById('tcName').value.trim(),email=document.getElementById('tcEmail').value.trim().toLowerCase(),phone=document.getElementById('tcPhone').value.trim(),password=document.getElementById('tcPassword').value;
+  if(!reg||!school){toast('Choose an activated school','error');return;}
+  if(!schoolIsActive(school)){toast('This school subscription is not active','error');return;}
+  const count=schoolTeacherEntries(type,id).length,limit=Number(school.teacherLimit)||0;
+  if(limit>0&&count>=limit){toast('This school has reached its teacher limit','error');return;}
+  let app2=null,uid=null;
+  try{
+    app2=initializeApp(firebaseConfig,'teacher-create-'+Date.now());
+    const cred=await createUserWithEmailAndPassword(getAuth(app2),email,password);uid=cred.user.uid;
+    try{await signOut(getAuth(app2));}catch(_){}
+    await set(ref(db,'teachers/'+uid),{uid,name,email,phone,schoolId:id,schoolType:type,schoolName:reg.name||'',status:'active',banned:false,createdAt:Date.now(),createdBy:currentAdmin?.email||'admin'});
+    try{await deleteApp(app2);}catch(_){}
+    toast('Teacher account created','success');navigate('teachers');
+  }catch(err){if(app2)try{await deleteApp(app2);}catch(_){}toast(err.code==='auth/email-already-in-use'?'Email already exists.':err.message,'error');}
+});
+
 /* ============================================================
    REALTIME
 ============================================================ */
@@ -5532,7 +5702,7 @@ function attachRealtime(){
   onValue(REFS.popups,    snap => { S.popups = snap.val() || {}; updateBadges(); schedule(); });
   onValue(REFS.colleges,  snap => { S.colleges = snap.val() || {}; schedule(); });
   onValue(REFS.registrationBasicSchools, snap => { S.registrationBasicSchools = snap.val() || {}; schedule(); });
-  onValue(REFS.registrationSecondarySchools, snap => { S.registrationSecondarySchools = snap.val() || {}; schedule(); });
+  onValue(REFS.registrationSecondarySchools, snap => { S.registrationSecondarySchools = snap.val() || {}; schedule(); });\n  onValue(REFS.teachers, snap => { S.teachers = snap.val() || {}; schedule(); });\n  onValue(REFS.pendingTeachers, snap => { S.pendingTeachers = snap.val() || {}; schedule(); });\n  onValue(REFS.teacherApplications, snap => { S.teacherApplications = snap.val() || {}; schedule(); });
   onValue(REFS.basicSchools, snap => { S.basicSchools = snap.val() || {}; schedule(); });
   onValue(REFS.secondarySchools, snap => { S.secondarySchools = snap.val() || {}; schedule(); });
   onValue(REFS.registrationColleges, snap => {
