@@ -620,6 +620,27 @@ input[type=checkbox],input[type=radio]{width:16px;height:16px;accent-color:var(-
 .school-status{display:inline-flex;padding:5px 9px;border-radius:20px;font-size:10px;font-weight:800;background:#fff4dd;color:#9a6500}
 .school-status.active{background:#e7f8ee;color:#18834a}.school-status.locked{background:#feecee;color:#b42332}
 @media(max-width:650px){.school-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.school-admin-actions .btn{flex:1 1 42%}}
+
+/* Clean UTOM admin dashboard refresh */
+#homeSection{max-width:1180px;margin:0 auto;width:100%}
+#homeSection .dash-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin:4px 0 20px}
+#homeSection .dash-card{position:relative;min-height:118px;padding:19px 20px;border:1px solid #e7eaf0;border-radius:16px;background:#fff;box-shadow:0 5px 18px rgba(20,32,55,.045);display:grid;grid-template-columns:42px 1fr;grid-template-rows:auto auto;column-gap:13px;align-content:center;transition:transform .18s ease,box-shadow .18s ease}
+#homeSection .dash-card:hover{transform:translateY(-2px);box-shadow:0 10px 24px rgba(20,32,55,.075)}
+#homeSection .dash-icon{grid-row:1/3;width:42px;height:42px;border-radius:12px;background:#fff3e8;color:#e87924;display:grid;place-items:center;font-size:17px}
+#homeSection .dash-number{font-size:27px;line-height:1.15;font-weight:800;color:#172033;letter-spacing:-.7px}
+#homeSection .dash-label{font-size:12px;font-weight:650;color:#778195;margin-top:5px}
+#homeSection>.card{border:1px solid #e7eaf0;border-radius:17px;background:#fff;padding:20px;box-shadow:0 5px 18px rgba(20,32,55,.045)}
+#homeSection .grid-title{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:15px}
+#homeSection .grid-title h3{font-size:16px;font-weight:750;color:#182235;margin:0}
+#homeSection .grid-title h3 i{display:none}
+#homeSection .grid-title .btn{border-radius:9px;padding:8px 12px;font-size:12px}
+#homeSection #recentList .empty{border:1px dashed #dfe4ec;border-radius:13px;background:#fafbfd;padding:28px 16px;text-align:center}
+#homeSection #recentList .empty i{font-size:22px;color:#1b9b68}
+#homeSection #recentList .empty h3{margin:8px 0 4px;font-size:15px}
+#homeSection #recentList .empty p{margin:0;color:#7a8495;font-size:12px}
+@media(max-width:850px){#homeSection .dash-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:520px){#homeSection .dash-grid{gap:9px;margin-bottom:13px}#homeSection .dash-card{min-height:92px;padding:12px;grid-template-columns:34px 1fr;column-gap:9px;border-radius:12px}#homeSection .dash-icon{width:34px;height:34px;font-size:14px;border-radius:10px}#homeSection .dash-number{font-size:22px}#homeSection .dash-label{font-size:10px}#homeSection>.card{padding:14px;border-radius:13px}}
+
 </style>
 </head>
 <body>
@@ -1778,6 +1799,7 @@ const REFS = {
   messages  : ref(db,'lecturerMessages'),
   terms     : ref(db,'system/lecturerTerms'),
   colleges  : ref(db,'colleges'),
+  registrationSetup: ref(db,'system/registrationSetup'),
   registrationColleges: ref(db,'system/registrationSetup/colleges'),
   registrationBasicSchools: ref(db,'system/registrationSetup/schools/basic'),
   registrationSecondarySchools: ref(db,'system/registrationSetup/schools/secondary'),
@@ -5355,6 +5377,27 @@ document.getElementById('fAddColAdmin').addEventListener('submit', async e => {
    Subscription/admin records are stored in separate roots:
    basicSchools/{registrationSchoolId} and secondarySchools/{registrationSchoolId}.
 ============================================================ */
+// Registration Setup is saved as one record at system/registrationSetup.
+// Normalize its school collections so both keyed objects and legacy arrays are readable.
+function normalizeRegisteredSchools(value){
+  if(!value || typeof value!=='object') return {};
+  const out={};
+  for(const [key,raw] of Object.entries(value)){
+    if(!raw || typeof raw!=='object') continue;
+    const id=String(raw.id||key);
+    out[id]={...raw,id};
+  }
+  return out;
+}
+function applyRegistrationSetupSnapshot(data){
+  const root=data && typeof data==='object'?data:{};
+  const schoolRootData=root.schools && typeof root.schools==='object'?root.schools:{};
+  S.registrationColleges=(root.colleges && typeof root.colleges==='object')?root.colleges:{};
+  S.registrationBasicSchools=normalizeRegisteredSchools(schoolRootData.basic || root.basicSchools || {});
+  S.registrationSecondarySchools=normalizeRegisteredSchools(schoolRootData.secondary || root.secondarySchools || {});
+  // Repaint only after all related collections are replaced together.
+  schedule();
+}
 function schoolRegistrationMap(type){return type==='secondary'?S.registrationSecondarySchools:S.registrationBasicSchools;}
 function schoolAdminMap(type){return type==='secondary'?S.secondarySchools:S.basicSchools;}
 function schoolRoot(type){return type==='secondary'?'secondarySchools':'basicSchools';}
@@ -5388,9 +5431,10 @@ function renderSchoolManagement(type){
     const r=x.admin, name=esc(x.reg.name||'Unnamed school'), code=esc(x.reg.centerNumber||x.reg.centerCode||'No center number');
     const status=schoolAccessText(r), cls=schoolIsActive(r)?'active':r?.banned?'locked':'';
     const admins=Object.values(r?.admins||{}).filter(Boolean);
-    const teachers=Number(r?.teacherLimit)||0;
+    const teachers=Object.values(S.teachers||{}).filter(t=>t && t.schoolId===x.id && (t.schoolType||'basic')===type).length;
+    const limit=Number(r?.teacherLimit)||0;
     return `<article class="school-admin-card"><div class="school-admin-top"><div><h3><i class="fas ${type==='basic'?'fa-school':'fa-graduation-cap'}" style="color:var(--gold-d)"></i> ${name}</h3><p>Center number: ${code} · ${type==='basic'?'Basic school':'Secondary school'}</p></div><span class="school-status ${cls}">${esc(status)}</span></div>
-    <div class="school-admin-meta" style="margin-top:10px">Teacher limit: <b>${teachers}</b> · Administrators: <b>${admins.length}</b> · ${r?.accessExpiresAt?'Expiry: '+fmtS(r.accessExpiresAt):'No subscription expiry set'}</div>
+    <div class="school-admin-meta" style="margin-top:10px">Teachers: <b>${teachers}</b>${limit?' / '+limit+' allowed':''} · Administrators: <b>${admins.length}</b> · ${r?.accessExpiresAt?'Expiry: '+fmtS(r.accessExpiresAt):'No subscription expiry set'}</div>
     ${admins.length?`<div class="school-admin-meta" style="margin-top:7px">Login email: ${admins.map(a=>esc(a.email||'')).join(', ')}</div>`:'<div class="school-admin-meta" style="margin-top:7px">No administrator account activated yet.</div>'}
     <div class="school-admin-actions"><button class="btn btn-primary" onclick="navigate('schoolDetail',{type:'${type}',uid:'${esc(x.id)}'})"><i class="fas fa-folder-open"></i> Open school</button>${!r?`<button class="btn btn-ghost" onclick="openSchoolActivation('${type}','${esc(x.id)}')"><i class="fas fa-key"></i> Activate</button>`:''}</div></article>`;
   }).join('');
@@ -5529,6 +5573,9 @@ document.getElementById('fTeacherCreate').addEventListener('submit',async e=>{e.
    REALTIME
 ============================================================ */
 function attachRealtime(){
+  // Subscribe to the exact parent record written by Registration Setup. This avoids
+  // stale/empty child snapshots and keeps schools + colleges in sync as one schema.
+  onValue(REFS.registrationSetup, snap => { applyRegistrationSetupSnapshot(snap.val() || {}); });
   onValue(REFS.lecturers, snap => { S.lecturers = snap.val() || {}; schedule(); });
   onValue(REFS.settings,  snap => { S.settings = Object.assign({}, DEFAULT_SETTINGS, snap.val() || {}); schedule(); });
   onValue(REFS.terms,     snap => { S.terms = Object.assign({}, DEFAULT_TERMS, snap.val() || {}); schedule(); });
@@ -5544,8 +5591,8 @@ function attachRealtime(){
   onValue(REFS.users,     snap => { S.users = snap.val() || {}; schedule(); });
   onValue(REFS.popups,    snap => { S.popups = snap.val() || {}; updateBadges(); schedule(); });
   onValue(REFS.colleges,  snap => { S.colleges = snap.val() || {}; schedule(); });
-  onValue(REFS.registrationBasicSchools, snap => { S.registrationBasicSchools = snap.val() || {}; schedule(); });
-  onValue(REFS.registrationSecondarySchools, snap => { S.registrationSecondarySchools = snap.val() || {}; schedule(); });
+  onValue(REFS.registrationBasicSchools, snap => { S.registrationBasicSchools = normalizeRegisteredSchools(snap.val() || {}); schedule(); });
+  onValue(REFS.registrationSecondarySchools, snap => { S.registrationSecondarySchools = normalizeRegisteredSchools(snap.val() || {}); schedule(); });
   onValue(REFS.basicSchools, snap => { S.basicSchools = snap.val() || {}; schedule(); });
   onValue(REFS.secondarySchools, snap => { S.secondarySchools = snap.val() || {}; schedule(); });
   onValue(REFS.teachers, snap => { S.teachers = snap.val() || {}; schedule(); });
