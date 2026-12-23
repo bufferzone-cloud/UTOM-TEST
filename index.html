@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=yes">
     <meta name="description" content="UTOM — Learn Without Limits. Secure access for students and lecturers.">
     <meta name="theme-color" content="#F5B042">
-    <title>UTOM | Secure Access</title>
+    <title>SMART LEARNING | Secure Access</title>
     <link rel="manifest" href="/utom/manifest.json">
     <link rel="apple-touch-icon" href="/utom/logo.png">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
@@ -1956,7 +1956,7 @@
 
 </style>
 </head>
-<body>
+<body class="welcome-only">
 
 <!-- ==========================================================
      WHITE UNIQUE APP LOADER
@@ -1973,7 +1973,7 @@
                 <span class="loader-logo-fallback" style="display:none;">UTOM</span>
             </div>
         </div>
-        <div class="loader-brand">UTOM</div>
+        <div class="loader-brand">SMART LEARNING</div>
         <div class="loader-tagline">Learn Without Limits</div>
         <div class="loader-status" id="loaderStatus">
             <span class="status-icon spin"></span><span id="loaderStatusText">Initializing UTOM…</span>
@@ -2016,16 +2016,16 @@
      ========================================================== -->
 <section class="utom-welcome" id="utomWelcome" aria-label="UTOM welcome">
   <div class="welcome-card">
-    <div class="welcome-brand-lockup" aria-label="UTOM learning platform">
+    <div class="welcome-brand-lockup" aria-label="SMART LEARNING platform">
       <img class="welcome-logo-image" src="logo.png" alt="UTOM logo"
            onerror="this.style.display='none';">
       <div class="welcome-brand-name">SMART LEARNING</div>
     </div>
     <div class="welcome-eyebrow"><span></span> YOUR LEARNING JOURNEY STARTS HERE <span></span></div>
     <h1>Start Your <strong>Journey</strong><br>Today</h1>
-    <p class="welcome-copy">Learn, teach and manage your school in one place. Access your UTOM workspace securely and keep moving forward.</p>
+    <p class="welcome-copy">Learn, teach and manage your school in one place. Access your SMART LEARNING workspace securely and keep moving forward.</p>
     <button type="button" class="welcome-primary" id="startSignInBtn"><i class="fas fa-arrow-right-to-bracket"></i> Sign In</button>
-    <div class="welcome-foot"><i class="fas fa-shield-halved"></i> Secure access to your UTOM account</div>
+    <div class="welcome-foot"><i class="fas fa-shield-halved"></i> Secure access to your SMART LEARNING account</div>
   </div>
 </section>
 
@@ -2033,7 +2033,7 @@
   <div class="access-shell">
     <button type="button" class="access-back" id="backToWelcome"><i class="fas fa-arrow-left"></i> Back</button>
     <div class="access-heading">
-      <div class="mini-brand"><img src="logo.png" alt="UTOM" onerror="this.style.display='none';"><b>UTOM</b></div>
+      <div class="mini-brand"><img src="logo.png" alt="UTOM" onerror="this.style.display='none';"><b>SMART LEARNING</b></div>
       <h2>How would you like to sign in?</h2>
       <p>Select the account type assigned to you.</p>
     </div>
@@ -2052,7 +2052,7 @@
   <div class="access-shell management-shell">
     <button type="button" class="access-back" id="backToAccess"><i class="fas fa-arrow-left"></i> Back</button>
     <div class="access-heading">
-      <div class="mini-brand"><img src="logo.png" alt="UTOM" onerror="this.style.display='none';"><b>UTOM</b></div>
+      <div class="mini-brand"><img src="logo.png" alt="UTOM" onerror="this.style.display='none';"><b>SMART LEARNING</b></div>
       <h2>Management login</h2>
       <p>Choose the management workspace for your institution.</p>
     </div>
@@ -2069,7 +2069,7 @@
   <div class="access-shell role-notice-shell">
     <button type="button" class="access-back" id="backFromRoleNotice"><i class="fas fa-arrow-left"></i> Back</button>
     <div class="access-heading">
-      <div class="mini-brand"><img src="logo.png" alt="UTOM" onerror="this.style.display='none';"><b>UTOM</b></div>
+      <div class="mini-brand"><img src="logo.png" alt="UTOM" onerror="this.style.display='none';"><b>SMART LEARNING</b></div>
       <div class="role-notice-icon" id="roleNoticeIcon"><i class="fas fa-user"></i></div>
       <h2 id="roleNoticeTitle">Sign in</h2>
       <p id="roleNoticeDescription">Use the email and password registered to your account.</p>
@@ -4863,8 +4863,8 @@
             if (el) el.hidden = true;
         });
         if (screen) screen.hidden = false;
-        document.body.classList.toggle('utom-welcome-active', screen === welcomeScreen);
         closePanels();
+        document.body.classList.toggle('welcome-only', screen === welcomeScreen);
         window.scrollTo(0, 0);
     }
 
@@ -6421,26 +6421,35 @@
 @media(max-width:520px){#utomWelcome .welcome-brand-lockup{top:clamp(28px,7vh,62px)!important;gap:7px!important}#utomWelcome .welcome-logo-image{width:clamp(112px,36vw,150px)!important;height:clamp(112px,36vw,150px)!important}}
 </style>
 
-
-
-<!-- Final correction: the opening screen is a single, non-scrollable page.
-     Account selection is only revealed by the Sign In button. -->
-<style id="utom-smart-learning-welcome-lock">
-html:has(body.utom-welcome-active),
-body.utom-welcome-active {height:100%!important;min-height:100%!important;max-height:100%!important;overflow:hidden!important;overscroll-behavior:none!important;touch-action: none!important}
-body.utom-welcome-active #utomWelcome {position:fixed!important;inset:0!important;z-index:999!important;width:100vw!important;height:100vh!important;height:100dvh!important;min-height:100vh!important;min-height:100dvh!important;max-height:100vh!important;max-height:100dvh!important;overflow:hidden!important;overscroll-behavior:none!important;touch-action:pan-x!important}
-body.utom-welcome-active #utomWelcome .welcome-card {height:100%!important;min-height:100%!important;max-height:100%!important;overflow:hidden!important}
-body.utom-welcome-active #accessScreen,body.utom-welcome-active #managementChoices,body.utom-welcome-active #roleNoticeScreen {display:none!important}
-#utomWelcome .welcome-logo-image {width:clamp(236px,68vw,348px)!important;height:clamp(236px,68vw,348px)!important;max-width:88vw!important;object-fit:contain!important}
-#utomWelcome .welcome-brand-name {max-width:92vw!important;text-align:center!important;white-space:normal!important;font-size:clamp(1.55rem,5.8vw,2.45rem)!important;letter-spacing:.045em!important;color:#17345d!important}
-@media(max-width:520px){#utomWelcome .welcome-logo-image{width:clamp(224px,72vw,300px)!important;height:clamp(224px,72vw,300px)!important;max-width:90vw!important}#utomWelcome .welcome-brand-lockup{top:clamp(18px,3.5vh,32px)!important;gap:5px!important}#utomWelcome .welcome-brand-name{font-size:clamp(1.45rem,6vw,2rem)!important}}
-</style>
-<script id="utom-initial-welcome-scroll-lock">
-document.addEventListener('DOMContentLoaded',function(){
-  var welcome=document.getElementById('utomWelcome');
-  if(welcome && !welcome.hidden){document.body.classList.add('utom-welcome-active');}
-});
-</script>
-
 </body>
 </html>
+
+
+<style id="smart-learning-welcome-no-scroll-final">
+/* The welcome screen is a single fixed viewport. Account choices are a separate
+   screen and are revealed only by activating the Sign In button. */
+html, body { max-width:100%; }
+body.welcome-only {
+  position:fixed !important; inset:0 !important; width:100% !important;
+  height:100% !important; min-height:100% !important; max-height:100% !important;
+  overflow:hidden !important; overscroll-behavior:none !important;
+  touch-action:pan-x !important;
+}
+body.welcome-only #utomWelcome {
+  display:flex !important; position:fixed !important; inset:0 !important;
+  width:100% !important; height:100% !important; min-height:100% !important;
+  max-height:100% !important; overflow:hidden !important;
+}
+body.welcome-only #accessScreen,
+body.welcome-only #managementChoices,
+body.welcome-only #roleNoticeScreen { display:none !important; }
+#utomWelcome[hidden], #accessScreen[hidden],
+#managementChoices[hidden], #roleNoticeScreen[hidden] { display:none !important; }
+@media (max-height:620px) {
+  #utomWelcome .welcome-brand-lockup { top:18px !important; }
+  #utomWelcome .welcome-logo-image { width:clamp(78px,20vh,112px) !important; height:clamp(78px,20vh,112px) !important; }
+  #utomWelcome .welcome-card { padding-bottom:max(18px,env(safe-area-inset-bottom)) !important; }
+  #utomWelcome .welcome-copy { margin-bottom:12px !important; }
+  #utomWelcome .welcome-foot { margin-top:12px !important; }
+}
+</style>
