@@ -2033,7 +2033,7 @@
 
 <section class="access-screen" id="accessScreen" aria-label="Choose account type" hidden>
   <div class="access-shell">
-    <button type="button" class="access-back" id="backToWelcome"><i class="fas fa-arrow-left"></i> Back</button>
+    <button type="button" class="access-back access-back-arrow" id="backToWelcome" aria-label="Go back" title="Go back"><i class="fas fa-arrow-left"></i></button>
     <div class="access-heading">
       <div class="mini-brand"><img src="logo.png" alt="UTOM" onerror="this.style.display='none';"><b>SMART LEARNING</b></div>
       <h2>How would you like to sign in?</h2>
@@ -6625,5 +6625,14 @@ html,body{width:100%;max-width:100%;margin:0!important;}
 </body>
 </html>
 
-
-
+<style id="smart-learning-access-arrow-and-shorter-orange-arc">
+/* Compact arrow on the account-type selection page. */
+#accessScreen .access-shell{position:relative!important;padding-top:clamp(54px,7vw,66px)!important}
+#accessScreen .access-back-arrow{position:absolute!important;top:16px!important;left:16px!important;display:grid!important;place-items:center!important;width:36px!important;height:36px!important;min-width:36px!important;padding:0!important;border:0!important;border-radius:50%!important;background:#fff3df!important;color:#a65b0b!important;font-size:13px!important;box-shadow:0 2px 8px rgba(110,67,12,.10)!important}
+#accessScreen .access-back-arrow:hover{background:#ffe8c3!important;transform:translateX(-2px)!important}
+/* Reduce the curved orange lower panel's vertical height by 20%. */
+#utomWelcome .welcome-card::before{top:48%!important}
+@media(max-width:520px){#utomWelcome .welcome-card::before{top:48.8%!important}}
+@media(min-width:700px){#utomWelcome .welcome-card::before{top:49.6%!important}}
+@media(prefers-color-scheme:dark){#accessScreen .access-back-arrow{background:#293548!important;color:#ffd18a!important}}
+</style>
