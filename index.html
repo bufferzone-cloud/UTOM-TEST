@@ -6431,10 +6431,21 @@
 @media(max-width:520px){#utomWelcome .welcome-brand-lockup{top:clamp(28px,7vh,62px)!important;gap:7px!important}#utomWelcome .welcome-logo-image{width:clamp(112px,36vw,150px)!important;height:clamp(112px,36vw,150px)!important}}
 </style>
 
-</body>
-</html>
-
-
+<style id="smart-learning-access-slide-transition">
+/* Preserve the existing welcome and account-selection layouts. Only animate
+   the account-selection screen when the existing Sign In handler reveals it. */
+#accessScreen.screen-slide-in {
+  animation: smartLearningSlideFromRight .48s cubic-bezier(.22,.8,.22,1) both;
+  will-change: transform, opacity;
+}
+@keyframes smartLearningSlideFromRight {
+  from { transform: translate3d(100%,0,0); opacity: .7; }
+  to   { transform: translate3d(0,0,0); opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #accessScreen.screen-slide-in { animation: none !important; }
+}
+</style>
 <style id="smart-learning-welcome-no-scroll-final">
 /* The welcome screen is a single fixed viewport. Account choices are a separate
    screen and are revealed only by activating the Sign In button. */
@@ -6463,85 +6474,8 @@ body.welcome-only #roleNoticeScreen { display:none !important; }
   #utomWelcome .welcome-foot { margin-top:12px !important; }
 }
 </style>
+</body>
+</html>
 
-<style id="smart-learning-final-alignment-and-access-transition">
-  /* Keep the orange welcome composition balanced and centred on every screen. */
-  #utomWelcome.utom-welcome {
-    position:fixed !important;
-    inset:0 !important;
-    z-index:30 !important;
-    width:100% !important;
-    height:100svh !important;
-    min-height:100svh !important;
-    max-height:100svh !important;
-    margin:0 !important;
-    padding:clamp(18px,4vw,42px) !important;
-    display:flex !important;
-    align-items:center !important;
-    justify-content:center !important;
-    overflow:hidden !important;
-    box-sizing:border-box !important;
-  }
-  #utomWelcome .welcome-card {
-    width:min(100%,650px) !important;
-    min-height:0 !important;
-    max-height:calc(100svh - 36px) !important;
-    margin:0 auto !important;
-    padding:clamp(26px,4.5vw,48px) clamp(22px,5vw,54px) !important;
-    display:flex !important;
-    flex-direction:column !important;
-    align-items:center !important;
-    justify-content:center !important;
-    text-align:center !important;
-    box-sizing:border-box !important;
-  }
-  #utomWelcome .welcome-brand-lockup,
-  #utomWelcome .welcome-eyebrow,
-  #utomWelcome h1,
-  #utomWelcome .welcome-copy,
-  #utomWelcome .welcome-foot {
-    width:100%;
-    margin-left:auto !important;
-    margin-right:auto !important;
-    text-align:center !important;
-    justify-content:center !important;
-  }
-  #utomWelcome .welcome-eyebrow {
-    line-height:1.6;
-    letter-spacing:clamp(1.2px,.18em,2.5px) !important;
-  }
-  #utomWelcome h1 { max-width:560px; }
-  #utomWelcome .welcome-copy { max-width:460px; }
-  #utomWelcome .welcome-primary {
-    width:min(100%,420px) !important;
-    margin:0 auto !important;
-    align-self:center !important;
-  }
-  /* Account selection enters from the right only after Sign In is clicked. */
-  #accessScreen.screen-slide-in {
-    animation:smartLearningSlideFromRight .48s cubic-bezier(.22,.8,.22,1) both;
-    will-change:transform,opacity;
-  }
-  @keyframes smartLearningSlideFromRight {
-    from { transform:translate3d(100%,0,0); opacity:.65; }
-    to   { transform:translate3d(0,0,0); opacity:1; }
-  }
-  @media(max-width:600px) {
-    #utomWelcome.utom-welcome { padding:14px !important; }
-    #utomWelcome .welcome-card {
-      width:100% !important;
-      max-height:calc(100svh - 28px) !important;
-      padding:25px 18px !important;
-      border-radius:25px !important;
-    }
-    #utomWelcome .welcome-logo-wrap { margin-bottom:17px !important; }
-    #utomWelcome .welcome-eyebrow { font-size:.62rem !important; letter-spacing:1.3px !important; }
-    #utomWelcome h1 { font-size:clamp(1.85rem,8vw,2.65rem) !important; }
-    #utomWelcome .welcome-copy { margin-bottom:22px !important; }
-    #utomWelcome .welcome-foot { margin-top:18px !important; font-size:.7rem !important; }
-  }
-  @media(prefers-reduced-motion:reduce) {
-    #accessScreen.screen-slide-in { animation:none !important; }
-  }
-</style>
+
 
