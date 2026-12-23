@@ -608,6 +608,18 @@ input[type=checkbox],input[type=radio]{width:16px;height:16px;accent-color:var(-
   .bubble{max-width:86%;font-size:13px}
   .chat-head{padding:8px 10px}
 }
+
+.school-metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:14px}
+.school-metric{background:#f8f9fc;border:1px solid var(--line);padding:12px;border-radius:13px}
+.school-metric b{display:block;font-size:20px}.school-metric span{font-size:11px;color:var(--sub);font-weight:700}
+.school-admin-card{background:#fff;border:1px solid var(--line);border-radius:17px;padding:17px;margin:0 0 13px;box-shadow:var(--sh-sm)}
+.school-admin-top{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.school-admin-top h3{font-size:16px;margin-bottom:3px}.school-admin-top p,.school-admin-meta{font-size:12px;color:var(--sub)}
+.school-admin-actions{display:flex;gap:7px;flex-wrap:wrap;margin-top:14px}
+.school-admin-actions .btn{font-size:11px;padding:9px 12px}
+.school-status{display:inline-flex;padding:5px 9px;border-radius:20px;font-size:10px;font-weight:800;background:#fff4dd;color:#9a6500}
+.school-status.active{background:#e7f8ee;color:#18834a}.school-status.locked{background:#feecee;color:#b42332}
+@media(max-width:650px){.school-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.school-admin-actions .btn{flex:1 1 42%}}
 </style>
 </head>
 <body>
@@ -1487,6 +1499,16 @@ input[type=checkbox],input[type=radio]{width:16px;height:16px;accent-color:var(-
       </div>
     </div>
 
+    <div class="nav-group" data-group="schools">
+      <button class="nav group-head" type="button">
+        <i class="fas fa-school"></i><span>Schools</span><i class="fas fa-chevron-down caret"></i>
+      </button>
+      <div class="subnav">
+        <button class="nav" data-page="schoolManagement" onclick="navigate('schoolManagement',{type:'basic'})"><i class="fas fa-school"></i><span>Basic Schools</span></button>
+        <button class="nav" data-page="schoolManagement" onclick="navigate('schoolManagement',{type:'secondary'})"><i class="fas fa-graduation-cap"></i><span>Secondary Schools</span></button>
+      </div>
+    </div>
+
     <div class="nav-group" data-group="content">
       <button class="nav group-head" type="button">
         <i class="fas fa-folder-open"></i><span>Content</span><i class="fas fa-chevron-down caret"></i>
@@ -1526,6 +1548,85 @@ input[type=checkbox],input[type=radio]{width:16px;height:16px;accent-color:var(-
     <button class="nav" onclick="location.href='admin.html'"><i class="fas fa-arrow-left"></i><span>Back to Admin</span></button>
   </nav>
 </aside>
+
+
+<!-- BASIC / SECONDARY SCHOOL MANAGEMENT -->
+<section id="schoolManagementSection" class="section">
+  <div class="page-head">
+    <div style="flex:1;min-width:0">
+      <div class="page-title" id="smTitle">Basic Schools</div>
+      <div class="page-sub">Manage school subscriptions, teacher limits and administrator login separately from colleges and the other school type.</div>
+    </div>
+    <button class="btn btn-primary" type="button" onclick="openSchoolActivation()"><i class="fas fa-plus"></i> Activate School</button>
+  </div>
+  <div class="form-card">
+    <div class="row">
+      <select id="smType" onchange="navigate('schoolManagement',{type:this.value})">
+        <option value="basic">Basic Schools</option><option value="secondary">Secondary Schools</option>
+      </select>
+      <input id="smSearch" placeholder="Search school name or center number" oninput="renderSchoolManagement(document.getElementById('smType').value)">
+      <select id="smFilter" onchange="renderSchoolManagement(document.getElementById('smType').value)">
+        <option value="all">All schools</option><option value="active">Active access</option><option value="expired">Expired</option><option value="unpaid">Unpaid</option><option value="not">Not activated</option><option value="banned">Banned</option>
+      </select>
+    </div>
+    <div class="school-metrics" id="smMetrics"></div>
+  </div>
+  <div id="smList"></div>
+</section>
+
+<div class="modal" id="mSchoolActivation">
+ <div class="modal-box" style="max-width:650px">
+  <button class="modal-close" data-close="mSchoolActivation">&times;</button>
+  <div class="brand">UTOM · SCHOOL ACCESS</div>
+  <h3 id="msaTitle">Activate Basic School</h3>
+  <form id="fSchoolActivation">
+   <input type="hidden" id="msaType">
+   <div class="form-card">
+    <h4><i class="fas fa-school"></i> School from Registration Setup</h4>
+    <select id="msaSchool" required></select>
+    <p class="hint">School name and center number are read directly from Registration Setup. Basic and secondary schools use separate management records.</p>
+   </div>
+   <div class="form-card">
+    <h4><i class="fas fa-key"></i> Subscription &amp; teacher limit</h4>
+    <div class="row"><input id="msaFee" type="number" min="0" step=".01" placeholder="Subscription fee (ZMW)" required><input id="msaDuration" type="number" min="1" value="1" placeholder="Duration" required></div>
+    <select id="msaUnit"><option value="days">Days</option><option value="weeks">Weeks</option><option value="months" selected>Months</option><option value="years">Years</option></select>
+    <div class="row one"><label>Maximum teachers allowed</label><input id="msaTeacherLimit" type="number" min="0" value="10" required></div>
+    <select id="msaGrant"><option value="yes">Activate subscription immediately</option><option value="no">Create school as unpaid / locked</option></select>
+   </div>
+   <div class="form-card">
+    <h4><i class="fas fa-user-shield"></i> First school administrator login</h4>
+    <input id="msaAdminName" placeholder="Administrator full name" required>
+    <input id="msaAdminPhone" placeholder="Phone number" required>
+    <input id="msaAdminEmail" type="email" placeholder="Login email address" required>
+    <input id="msaAdminPassword" type="password" minlength="6" placeholder="Login password (minimum 6 characters)" required>
+    <p class="hint">The administrator signs in using this email and password. The account is created in Firebase Authentication.</p>
+   </div>
+   <div class="modal-foot"><button type="button" class="btn btn-ghost" data-close="mSchoolActivation">Cancel</button><button class="btn btn-primary" type="submit">Activate School</button></div>
+  </form>
+ </div>
+</div>
+
+<div class="modal" id="mSchoolAccess">
+ <div class="modal-box" style="max-width:520px">
+  <button class="modal-close" data-close="mSchoolAccess">&times;</button>
+  <div class="brand">UTOM · SUBSCRIPTION</div><h3>Manage School Subscription</h3>
+  <form id="fSchoolAccess">
+   <input type="hidden" id="msaAccessType"><input type="hidden" id="msaAccessId">
+   <select id="msaAccessAction"><option value="grant">Grant / extend subscription</option><option value="set">Set exact expiry date</option><option value="revoke">Revoke access / lock school</option></select>
+   <div id="msaAccessGrant"><input id="msaAccessFee" type="number" min="0" step=".01" placeholder="Fee (ZMW)"><div class="row"><input id="msaAccessDuration" type="number" min="1" value="1"><select id="msaAccessUnit"><option value="days">Days</option><option value="weeks">Weeks</option><option value="months">Months</option><option value="years">Years</option></select></div></div>
+   <div id="msaAccessSet" style="display:none"><input id="msaAccessSetFee" type="number" min="0" step=".01" placeholder="Fee (ZMW)"><input id="msaAccessExpiry" type="datetime-local"></div>
+   <textarea id="msaAccessNote" rows="2" placeholder="Internal note (optional)"></textarea>
+   <div class="modal-foot"><button type="button" class="btn btn-ghost" data-close="mSchoolAccess">Cancel</button><button class="btn btn-primary">Save Subscription</button></div>
+  </form>
+ </div>
+</div>
+
+<div class="modal" id="mSchoolLimit">
+ <div class="modal-box" style="max-width:460px">
+  <button class="modal-close" data-close="mSchoolLimit">&times;</button><div class="brand">UTOM · SCHOOL SETTINGS</div><h3>Teacher Account Limit</h3>
+  <form id="fSchoolLimit"><input type="hidden" id="mslType"><input type="hidden" id="mslId"><label>Maximum teachers this school can create</label><input id="mslLimit" type="number" min="0" required><div class="modal-foot"><button type="button" class="btn btn-ghost" data-close="mSchoolLimit">Cancel</button><button class="btn btn-primary">Save Limit</button></div></form>
+ </div>
+</div>
 
 <!-- MODALS -->
 <div class="modal" id="mConfirm">
@@ -1665,7 +1766,8 @@ const S = {
   videos:{}, docs:{}, subfolders:{}, registers:{}, approved:{},
   payments:{}, users:{}, popups:{}, messages:{}, terms:{},
   colleges:{},
-  registrationColleges:{}
+  registrationColleges:{}, registrationBasicSchools:{}, registrationSecondarySchools:{},
+  basicSchools:{}, secondarySchools:{}
 };
 let currentAdmin = null;
 let currentPage  = { id:'home', params:{} };
@@ -1693,7 +1795,11 @@ const REFS = {
   messages  : ref(db,'lecturerMessages'),
   terms     : ref(db,'system/lecturerTerms'),
   colleges  : ref(db,'colleges'),
-  registrationColleges: ref(db,'system/registrationSetup/colleges')
+  registrationColleges: ref(db,'system/registrationSetup/colleges'),
+  registrationBasicSchools: ref(db,'system/registrationSetup/schools/basic'),
+  registrationSecondarySchools: ref(db,'system/registrationSetup/schools/secondary'),
+  basicSchools: ref(db,'basicSchools'),
+  secondarySchools: ref(db,'secondarySchools')
 };
 
 const DEFAULT_SETTINGS = {
@@ -1890,7 +1996,7 @@ const SECTIONS = [
   'home','applications','lecturers','lecturerDetail','lecturerCreate','lecturerEdit',
   'lecturerAccess','lecturerPassword','pendingContent','contentPreview','postedContent',
   'subPayments','popups','messages','settings',
-  'colleges','collegeCreate','collegeDetail','collegeEdit','collegeAccess'
+  'colleges','collegeCreate','collegeDetail','collegeEdit','collegeAccess','schoolManagement'
 ];
 
 const TITLES = {
@@ -1901,7 +2007,7 @@ const TITLES = {
   postedContent:'Posted Content', subPayments:'Subscription Payments',
   popups:'Popup Notifications', messages:'Support Messages', settings:'Settings & Terms',
   colleges:'All Colleges', collegeCreate:'Activate College', collegeDetail:'College Details',
-  collegeEdit:'Edit College', collegeAccess:'College Access'
+  collegeEdit:'Edit College', collegeAccess:'College Access', schoolManagement:'School Management'
 };
 
 const NAV_MAP = {
@@ -1909,7 +2015,7 @@ const NAV_MAP = {
   lecturerPassword:'lecturers', lecturerCreate:'lecturerCreate',
   contentPreview:'pendingContent', postedContent:null,
   collegeDetail:'colleges', collegeEdit:'colleges', collegeAccess:'colleges',
-  collegeCreate:'collegeCreate'
+  collegeCreate:'collegeCreate', schoolManagement:'schoolManagement'
 };
 
 let _raf = null;
@@ -1975,6 +2081,7 @@ function paint(force){
     case 'collegeDetail':   renderCollegeDetail(params.uid); break;
     case 'collegeEdit':     if(force) fillCollegeEditForm(params.uid); break;
     case 'collegeAccess':   if(force) fillCollegeAccessForm(params.uid, params.mode); break;
+    case 'schoolManagement': renderSchoolManagement(params.type || 'basic'); break;
   }
   updateBadges();
   updateChrome();
@@ -5257,6 +5364,154 @@ document.getElementById('fAddColAdmin').addEventListener('submit', async e => {
   }catch(err){ toast('Error: ' + err.message, 'error'); }
 });
 
+
+/* ============================================================
+   BASIC & SECONDARY SCHOOL MANAGEMENT
+   Registration Setup remains the source of school identity and structure.
+   Subscription/admin records are stored in separate roots:
+   basicSchools/{registrationSchoolId} and secondarySchools/{registrationSchoolId}.
+============================================================ */
+function schoolRegistrationMap(type){return type==='secondary'?S.registrationSecondarySchools:S.registrationBasicSchools;}
+function schoolAdminMap(type){return type==='secondary'?S.secondarySchools:S.basicSchools;}
+function schoolRoot(type){return type==='secondary'?'secondarySchools':'basicSchools';}
+function schoolRecord(type,id){return schoolAdminMap(type)[id]||null;}
+function schoolIsActive(r){return !!r && !r.banned && r.paymentStatus==='paid' && (!r.accessExpiresAt || r.accessExpiresAt>Date.now());}
+function schoolAccessText(r){if(!r)return 'Not activated';if(r.banned)return 'Banned';if(schoolIsActive(r))return 'Active access';if(r.paymentStatus==='paid'&&r.accessExpiresAt&&r.accessExpiresAt<=Date.now())return 'Expired';return 'Unpaid / locked';}
+function renderSchoolManagement(type){
+  type=type==='secondary'?'secondary':'basic';
+  const typeSelect=document.getElementById('smType');if(typeSelect)typeSelect.value=type;
+  const title=document.getElementById('smTitle');if(title)title.textContent=type==='basic'?'Basic Schools':'Secondary Schools';
+  const reg=schoolRegistrationMap(type), admin=schoolAdminMap(type);
+  const q=(document.getElementById('smSearch')?.value||'').trim().toLowerCase();
+  const filter=document.getElementById('smFilter')?.value||'all';
+  const all=Object.entries(reg).filter(([,v])=>v).map(([id,r])=>({id,reg:r,admin:admin[id]||null}));
+  let active=0,unpaid=0,expired=0;
+  all.forEach(x=>{const r=x.admin;if(schoolIsActive(r))active++;else if(!r){}else if(r.accessExpiresAt&&r.accessExpiresAt<=Date.now())expired++;else unpaid++;});
+  const metrics=document.getElementById('smMetrics');
+  if(metrics)metrics.innerHTML=`<div class="school-metric"><b>${all.length}</b><span>Registered schools</span></div><div class="school-metric"><b>${active}</b><span>Active subscriptions</span></div><div class="school-metric"><b>${expired}</b><span>Expired</span></div><div class="school-metric"><b>${unpaid}</b><span>Unpaid / locked</span></div>`;
+  let rows=all.filter(x=>{
+    const r=x.admin, st=schoolAccessText(r).toLowerCase();
+    if(filter==='active'&&!schoolIsActive(r))return false;
+    if(filter==='expired'&&!(r&&r.accessExpiresAt&&r.accessExpiresAt<=Date.now()))return false;
+    if(filter==='unpaid'&&!(r&&r.paymentStatus!=='paid'))return false;
+    if(filter==='not'&&r)return false;
+    if(filter==='banned'&&!(r&&r.banned))return false;
+    return !q||String(x.reg.name||'').toLowerCase().includes(q)||String(x.reg.centerNumber||'').toLowerCase().includes(q)||String(x.reg.centerCode||'').toLowerCase().includes(q);
+  }).sort((a,b)=>String(a.reg.name||'').localeCompare(String(b.reg.name||'')));
+  const box=document.getElementById('smList');if(!box)return;
+  if(!rows.length){box.innerHTML=`<div class="empty"><i class="fas fa-school"></i><h3>No ${type} schools found</h3><p>Create the school in Registration Setup first, then activate its account here.</p></div>`;return;}
+  box.innerHTML=rows.map(x=>{
+    const r=x.admin, name=esc(x.reg.name||'Unnamed school'), code=esc(x.reg.centerNumber||x.reg.centerCode||'No center number');
+    const status=schoolAccessText(r), cls=schoolIsActive(r)?'active':r?.banned?'locked':'';
+    const admins=Object.values(r?.admins||{}).filter(Boolean);
+    const teachers=Number(r?.teacherLimit)||0;
+    return `<article class="school-admin-card"><div class="school-admin-top"><div><h3><i class="fas ${type==='basic'?'fa-school':'fa-graduation-cap'}" style="color:var(--gold-d)"></i> ${name}</h3><p>Center number: ${code} · ${type==='basic'?'Basic school':'Secondary school'}</p></div><span class="school-status ${cls}">${esc(status)}</span></div>
+    <div class="school-admin-meta" style="margin-top:10px">Teacher limit: <b>${teachers}</b> · Administrators: <b>${admins.length}</b> · ${r?.accessExpiresAt?'Expiry: '+fmtS(r.accessExpiresAt):'No subscription expiry set'}</div>
+    ${admins.length?`<div class="school-admin-meta" style="margin-top:7px">Login email: ${admins.map(a=>esc(a.email||'')).join(', ')}</div>`:'<div class="school-admin-meta" style="margin-top:7px">No administrator account activated yet.</div>'}
+    <div class="school-admin-actions">${!r?`<button class="btn btn-primary" onclick="openSchoolActivation('${type}','${esc(x.id)}')"><i class="fas fa-key"></i> Activate &amp; create login</button>`:`<button class="btn btn-primary" onclick="openSchoolAccess('${type}','${esc(x.id)}')"><i class="fas fa-credit-card"></i> Subscription</button><button class="btn btn-ghost" onclick="openSchoolLimit('${type}','${esc(x.id)}')"><i class="fas fa-users"></i> Teacher limit</button><button class="btn btn-ghost" onclick="schoolToggleBan('${type}','${esc(x.id)}')"><i class="fas fa-ban"></i> ${r.banned?'Unban':'Ban'}</button>`}</div></article>`;
+  }).join('');
+}
+window.renderSchoolManagement=renderSchoolManagement;
+window.openSchoolActivation=function(type='basic',preselect=''){
+  type=type==='secondary'?'secondary':'basic';
+  const sel=document.getElementById('msaSchool'), records=schoolRegistrationMap(type), existing=schoolAdminMap(type);
+  const entries=Object.entries(records).filter(([id])=>!existing[id]);
+  document.getElementById('msaType').value=type;
+  document.getElementById('msaTitle').textContent='Activate '+(type==='basic'?'Basic':'Secondary')+' School';
+  sel.innerHTML='<option value="">— Select a school from Registration Setup —</option>'+entries.map(([id,r])=>`<option value="${esc(id)}">${esc(r.name||id)}${r.centerNumber?' · '+esc(r.centerNumber):''}</option>`).join('');
+  sel.value=preselect||'';
+  document.getElementById('msaFee').value=S.settings.schoolFee||150;
+  document.getElementById('msaDuration').value=S.settings.schoolDurationValue||1;
+  document.getElementById('msaUnit').value=S.settings.schoolDurationType||'months';
+  document.getElementById('msaTeacherLimit').value=S.settings.schoolTeacherLimit||10;
+  document.getElementById('msaGrant').value='yes';
+  ['msaAdminName','msaAdminPhone','msaAdminEmail','msaAdminPassword'].forEach(id=>document.getElementById(id).value='');
+  openModal('mSchoolActivation');
+};
+window.openSchoolAccess=function(type,id){
+  const r=schoolRecord(type,id);if(!r)return;
+  document.getElementById('msaAccessType').value=type;document.getElementById('msaAccessId').value=id;
+  document.getElementById('msaAccessFee').value=S.settings.schoolFee||150;
+  document.getElementById('msaAccessDuration').value=1;document.getElementById('msaAccessUnit').value='months';
+  document.getElementById('msaAccessSetFee').value=S.settings.schoolFee||150;
+  document.getElementById('msaAccessExpiry').value='';document.getElementById('msaAccessNote').value='';
+  document.getElementById('msaAccessAction').value='grant';applySchoolAccessMode();openModal('mSchoolAccess');
+};
+function applySchoolAccessMode(){
+ const a=document.getElementById('msaAccessAction').value;
+ document.getElementById('msaAccessGrant').style.display=a==='grant'?'block':'none';
+ document.getElementById('msaAccessSet').style.display=a==='set'?'block':'none';
+}
+document.getElementById('msaAccessAction').addEventListener('change',applySchoolAccessMode);
+window.openSchoolLimit=function(type,id){
+ const r=schoolRecord(type,id);if(!r)return;
+ document.getElementById('mslType').value=type;document.getElementById('mslId').value=id;
+ document.getElementById('mslLimit').value=r.teacherLimit||0;openModal('mSchoolLimit');
+};
+window.schoolToggleBan=async function(type,id){
+ const r=schoolRecord(type,id);if(!r)return;
+ const ban=!r.banned;
+ const ok=await confirmBox(ban?'⚠️':'✓',ban?'Ban this school?':'Restore this school?','This will '+(ban?'block':'restore')+' the school administrator access.');
+ if(!ok)return;
+ try{await update(ref(db,`${schoolRoot(type)}/${id}`),{banned:ban,bannedAt:ban?Date.now():null,bannedBy:currentAdmin?.email||'admin'});toast(ban?'School banned':'School restored','success');}
+ catch(e){toast('Error: '+e.message,'error');}
+};
+document.getElementById('fSchoolActivation').addEventListener('submit',async e=>{
+ e.preventDefault();
+ const type=document.getElementById('msaType').value,id=document.getElementById('msaSchool').value;
+ const rc=schoolRegistrationMap(type)[id];if(!id||!rc){toast('Select a registered school first','error');return;}
+ if(schoolRecord(type,id)){toast('This school is already activated','error');return;}
+ const fee=Number(document.getElementById('msaFee').value)||0,duration=Math.max(1,parseInt(document.getElementById('msaDuration').value)||1),unit=document.getElementById('msaUnit').value;
+ const limit=Math.max(0,parseInt(document.getElementById('msaTeacherLimit').value)||0),grant=document.getElementById('msaGrant').value==='yes';
+ const name=document.getElementById('msaAdminName').value.trim(),phone=document.getElementById('msaAdminPhone').value.trim(),email=document.getElementById('msaAdminEmail').value.trim().toLowerCase(),password=document.getElementById('msaAdminPassword').value;
+ if(!name||!phone||!email||password.length<6){toast('Enter administrator details and a password of at least 6 characters','error');return;}
+ const now=Date.now(),mult={days:86400000,weeks:604800000,months:2592000000,years:31536000000};
+ let secondaryApp=null,authUid=null;
+ try{
+   secondaryApp=initializeApp(firebaseConfig,'school-admin-'+type+'-'+now);
+   const secondaryAuth=getAuth(secondaryApp);
+   const credential=await createUserWithEmailAndPassword(secondaryAuth,email,password);
+   authUid=credential.user.uid;try{await signOut(secondaryAuth);}catch(_){}
+ }catch(err){
+   toast(err.code==='auth/email-already-in-use'?'This email is already registered.':err.code==='auth/weak-password'?'Password must contain at least 6 characters.':'Authentication error: '+err.message,'error');return;
+ }finally{if(secondaryApp){try{await deleteApp(secondaryApp);}catch(_){}}}
+ try{
+   const key='admin_'+now,expiry=grant?now+duration*(mult[unit]||mult.months):null;
+   await set(ref(db,`${schoolRoot(type)}/${id}`),{
+     schoolType:type,schoolId:id,name:rc.name||'',centerNumber:rc.centerNumber||rc.centerCode||'',
+     teacherLimit:limit,admins:{[key]:{uid:authUid,name,phone,email,password,createdAt:now,createdBy:currentAdmin?.email||'admin'}},
+     status:grant?'approved':'pending',paymentStatus:grant?'paid':'unpaid',accessExpiresAt:expiry,
+     paidAmount:grant?fee:0,paidAt:grant?now:null,accessDurationType:unit,accessDurationValue:duration,
+     banned:false,createdAt:now,createdBy:currentAdmin?.email||'admin'
+   });
+   closeModal('mSchoolActivation');toast((type==='basic'?'Basic':'Secondary')+' school activated and admin login created','success');renderSchoolManagement(type);
+ }catch(err){toast('School record save failed: '+err.message,'error');}
+});
+document.getElementById('fSchoolAccess').addEventListener('submit',async e=>{
+ e.preventDefault();const type=document.getElementById('msaAccessType').value,id=document.getElementById('msaAccessId').value,action=document.getElementById('msaAccessAction').value;
+ const path=`${schoolRoot(type)}/${id}`,r=schoolRecord(type,id),note=document.getElementById('msaAccessNote').value.trim();if(!r)return;
+ try{
+  if(action==='revoke'){
+   const ok=await confirmBox('⚠️','Revoke school access?','The school and its administrators will be locked out until access is restored.');if(!ok)return;
+   await update(ref(db,path),{paymentStatus:'unpaid',accessExpiresAt:Date.now()-1000,accessNote:note||'Revoked by admin',revokedAt:Date.now(),revokedBy:currentAdmin?.email||'admin'});
+  }else if(action==='set'){
+   const dt=document.getElementById('msaAccessExpiry').value;if(!dt){toast('Choose an expiry date','error');return;}
+   const fee=Number(document.getElementById('msaAccessSetFee').value)||0;
+   await update(ref(db,path),{paymentStatus:'paid',paidAmount:(r.paidAmount||0)+fee,paidAt:Date.now(),accessExpiresAt:new Date(dt).getTime(),accessDurationType:'custom',accessDurationValue:0,accessNote:note});
+  }else{
+   const fee=Number(document.getElementById('msaAccessFee').value)||0,duration=Math.max(1,parseInt(document.getElementById('msaAccessDuration').value)||1),unit=document.getElementById('msaAccessUnit').value,mult={days:86400000,weeks:604800000,months:2592000000,years:31536000000};
+   const base=r.accessExpiresAt>Date.now()?r.accessExpiresAt:Date.now();
+   await update(ref(db,path),{paymentStatus:'paid',paidAmount:(r.paidAmount||0)+fee,paidAt:Date.now(),accessExpiresAt:base+duration*(mult[unit]||mult.months),accessDurationType:unit,accessDurationValue:duration,accessNote:note,revokedAt:null});
+  }
+  closeModal('mSchoolAccess');toast('School subscription updated','success');renderSchoolManagement(type);
+ }catch(err){toast('Subscription update failed: '+err.message,'error');}
+});
+document.getElementById('fSchoolLimit').addEventListener('submit',async e=>{
+ e.preventDefault();const type=document.getElementById('mslType').value,id=document.getElementById('mslId').value,limit=Math.max(0,parseInt(document.getElementById('mslLimit').value)||0);
+ try{await update(ref(db,`${schoolRoot(type)}/${id}`),{teacherLimit:limit,updatedAt:Date.now(),updatedBy:currentAdmin?.email||'admin'});closeModal('mSchoolLimit');toast('Teacher limit updated','success');renderSchoolManagement(type);}
+ catch(err){toast('Unable to update teacher limit: '+err.message,'error');}
+});
+
 /* ============================================================
    REALTIME
 ============================================================ */
@@ -5276,6 +5531,10 @@ function attachRealtime(){
   onValue(REFS.users,     snap => { S.users = snap.val() || {}; schedule(); });
   onValue(REFS.popups,    snap => { S.popups = snap.val() || {}; updateBadges(); schedule(); });
   onValue(REFS.colleges,  snap => { S.colleges = snap.val() || {}; schedule(); });
+  onValue(REFS.registrationBasicSchools, snap => { S.registrationBasicSchools = snap.val() || {}; schedule(); });
+  onValue(REFS.registrationSecondarySchools, snap => { S.registrationSecondarySchools = snap.val() || {}; schedule(); });
+  onValue(REFS.basicSchools, snap => { S.basicSchools = snap.val() || {}; schedule(); });
+  onValue(REFS.secondarySchools, snap => { S.secondarySchools = snap.val() || {}; schedule(); });
   onValue(REFS.registrationColleges, snap => {
     S.registrationColleges = snap.val() || {};
     populateCollegeDropdowns();
@@ -5313,7 +5572,7 @@ onAuthStateChanged(auth, user => {
   navigate(start, {}, false);
 });
 
-console.log('✅ UTOM Lectures Admin — colleges now linked to Registration Setup (source of truth).');
+console.log('✅ UTOM Lectures Admin — colleges, basic schools and secondary schools linked to Registration Setup.');
 </script>
 </body>
 </html>
