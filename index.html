@@ -2016,17 +2016,19 @@
      ========================================================== -->
 <section class="utom-welcome" id="utomWelcome" aria-label="UTOM welcome">
   <div class="welcome-card">
-    <div class="welcome-logo-wrap">
-      <img src="logo.png" alt="UTOM logo" class="welcome-logo"
-           onerror="this.style.display='none';this.nextElementSibling.style.display='grid';">
-      <span class="welcome-logo-fallback">U</span>
+    <div class="welcome-brand-lockup" aria-label="UTOM learning platform">
+      <svg class="welcome-white-mark" viewBox="0 0 120 100" role="img" aria-label="Graduation cap and open book">
+        <path d="M60 8 5 28 60 48 115 28Z" fill="currentColor"/>
+        <path d="M20 39v25c18 2 29 10 40 20 11-10 22-18 40-20V39L60 54Z" fill="none" stroke="currentColor" stroke-width="7" stroke-linejoin="round"/>
+        <path d="M60 55v29M12 31v17M108 31v17" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round"/>
+      </svg>
+      <div class="welcome-brand-name">UTOM</div>
+      <div class="welcome-brand-tag">LEARN WITHOUT LIMITS</div>
     </div>
-    <div class="welcome-eyebrow"><span></span> LEARN WITHOUT LIMITS <span></span></div>
-    <h1>Welcome to <strong>UTOM</strong></h1>
-    <p class="welcome-copy">One platform for learning, teaching and school management. Sign in to continue to your workspace.</p>
-    <button type="button" class="welcome-primary" id="startSignInBtn">
-      <i class="fas fa-arrow-right-to-bracket"></i> Sign in to get started
-    </button>
+    <div class="welcome-eyebrow"><span></span> YOUR LEARNING JOURNEY STARTS HERE <span></span></div>
+    <h1>Start Your <strong>Journey</strong><br>Today</h1>
+    <p class="welcome-copy">Learn, teach and manage your school in one place. Access your UTOM workspace securely and keep moving forward.</p>
+    <button type="button" class="welcome-primary" id="startSignInBtn"><i class="fas fa-arrow-right-to-bracket"></i> Sign In</button>
     <div class="welcome-foot"><i class="fas fa-shield-halved"></i> Secure access to your UTOM account</div>
   </div>
 </section>
@@ -6069,18 +6071,23 @@
    return '<div><label>'+esc(f.label)+(f.required?' *':'')+'</label>'+input+'</div>';
  }).join('');}
  function renderSchoolChoices(){
-  pageHeader();const fields=state.config?.[state.role]?.fields||{};
-  const schools=key(schoolData());
-  step.innerHTML='<div class="sa-grid"><div><label>School type *</label><select id="saType"><option value="">Select school type</option><option value="basic">Basic school</option><option value="secondary">Secondary school</option></select></div><div><label>School *</label><select id="saSchool" disabled><option value="">Select school</option></select></div><div><label>Grade / Form *</label><select id="saGrade" disabled><option value="">Select grade / form</option></select></div><div><label>Class *</label><select id="saClass" disabled><option value="">Select class</option></select></div></div><div id="saSubjectArea"></div><div class="sa-grid" style="margin-top:14px">'+fieldMarkup(fields)+'<div><label>Email address *</label><input id="saEmail" type="email" autocomplete="email" required></div><div><label>Password *</label><input id="saPassword" type="password" autocomplete="new-password" required></div><div><label>Confirm password *</label><input id="saConfirm" type="password" autocomplete="new-password" required></div></div><div class="sa-actions"><button class="sa-btn" id="saCreate">Create account</button><button class="sa-btn secondary" id="saSwitch">Already registered? Sign in</button></div>';
-  $('saType').addEventListener('change',e=>{state.type=e.target.value;state.school=state.grade=state.cls='';const list=key(schoolData());setOptions('saSchool',list,'Select school');$('saSchool').disabled=!state.type;$('saGrade').disabled=true;$('saClass').disabled=true;$('saSubjectArea').innerHTML='';});
-  $('saSchool').addEventListener('change',e=>{state.school=e.target.value;state.grade=state.cls='';setOptions('saGrade',key(school().grades),'Select grade / form');$('saGrade').disabled=false;$('saClass').disabled=true;$('saSubjectArea').innerHTML='';});
-  $('saGrade').addEventListener('change',e=>{state.grade=e.target.value;state.cls='';setOptions('saClass',key(grade().classes),'Select class');$('saClass').disabled=false;$('saSubjectArea').innerHTML='';});
-  $('saClass').addEventListener('change',e=>{state.cls=e.target.value;const subs=key(cls().subjects);state.subjects=subs.map(([,v])=>v.name||'');$('saSubjectArea').innerHTML='<h3 style="margin-top:20px">Subjects in this class</h3><p class="sa-muted">Please review the subjects configured by your school before creating your account.</p><div class="sa-subjects">'+(state.subjects.length?state.subjects.map(x=>'<span class="sa-chip">'+esc(x)+'</span>').join(''):'<span class="sa-muted">No subjects have been configured for this class.</span>')+'</div>';});
-  $('saSwitch').onclick=()=>{state.mode='login';renderLogin();};
-  $('saCreate').onclick=createSchoolAccount;
+  pageHeader();const fields=state.config?.[state.role]?.fields||{};const teacher=state.role==='teacher';
+  const schoolFields='<div class="sa-grid"><div><label>School type *</label><select id="saType"><option value="">Select school type</option><option value="basic">Basic school</option><option value="secondary">Secondary school</option></select></div><div><label>School *</label><select id="saSchool" disabled><option value="">Select school</option></select></div></div>';
+  const pupilFields='<div class="sa-grid"><div><label>Grade / Form *</label><select id="saGrade" disabled><option value="">Select grade / form</option></select></div><div><label>Class *</label><select id="saClass" disabled><option value="">Select class</option></select></div></div><div id="saSubjectArea"></div>';
+  step.innerHTML=schoolFields+(teacher?'':pupilFields)+'<div class="sa-grid" style="margin-top:14px">'+fieldMarkup(fields)+'<div><label>Email address *</label><input id="saEmail" type="email" autocomplete="email" required></div><div><label>Password *</label><input id="saPassword" type="password" autocomplete="new-password" required></div><div><label>Confirm password *</label><input id="saConfirm" type="password" autocomplete="new-password" required></div></div><div class="sa-actions"><button class="sa-btn" id="saCreate">Create account</button><button class="sa-btn secondary" id="saSwitch">Already registered? Sign in</button></div>';
+  $('saType').addEventListener('change',e=>{state.type=e.target.value;state.school=state.grade=state.cls='';setOptions('saSchool',key(schoolData()),'Select school');$('saSchool').disabled=!state.type;if(!teacher){$('saGrade').disabled=true;$('saClass').disabled=true;$('saSubjectArea').innerHTML='';}});
+  $('saSchool').addEventListener('change',e=>{state.school=e.target.value;state.grade=state.cls='';if(!teacher){setOptions('saGrade',key(school().grades),'Select grade / form');$('saGrade').disabled=false;$('saClass').disabled=true;$('saSubjectArea').innerHTML='';}});
+  if(!teacher){
+   $('saGrade').addEventListener('change',e=>{state.grade=e.target.value;state.cls='';setOptions('saClass',key(grade().classes),'Select class');$('saClass').disabled=false;$('saSubjectArea').innerHTML='';});
+   $('saClass').addEventListener('change',e=>{state.cls=e.target.value;const subs=key(cls().subjects);state.subjects=subs.map(([,v])=>v.name||'');$('saSubjectArea').innerHTML='<h3 style="margin-top:20px">Subjects in this class</h3><p class="sa-muted">Please review the subjects configured by your school before creating your account.</p><div class="sa-subjects">'+(state.subjects.length?state.subjects.map(x=>'<span class="sa-chip">'+esc(x)+'</span>').join(''):'<span class="sa-muted">No subjects have been configured for this class.</span>')+'</div>';});
+  }else{state.grade='';state.cls='';state.subjects=[];}
+  $('saSwitch').onclick=()=>{state.mode='login';renderLogin();};$('saCreate').onclick=createSchoolAccount;
  }
  function renderLogin(){
-  pageHeader();step.innerHTML='<div class="sa-grid"><div><label>Email address</label><input id="saLoginEmail" type="email" autocomplete="username" required></div><div><label>Password</label><input id="saLoginPassword" type="password" autocomplete="current-password" required></div></div><div class="sa-actions"><button class="sa-btn" id="saLogin">Sign in</button><button class="sa-btn secondary" id="saSwitch">Create account</button></div>';
+  pageHeader();const teacher=state.role==='teacher';
+  const schoolPick=teacher?'<div class="sa-grid"><div><label>School type *</label><select id="saLoginType"><option value="">Select school type</option><option value="basic">Basic school</option><option value="secondary">Secondary school</option></select></div><div><label>School *</label><select id="saLoginSchool" disabled><option value="">Select school</option></select></div></div>':'';
+  step.innerHTML=schoolPick+'<div class="sa-grid" style="margin-top:12px"><div><label>Email address</label><input id="saLoginEmail" type="email" autocomplete="username" required></div><div><label>Password</label><input id="saLoginPassword" type="password" autocomplete="current-password" required></div></div><div class="sa-actions"><button class="sa-btn" id="saLogin">Sign in</button><button class="sa-btn secondary" id="saSwitch">Create account</button></div>';
+  if(teacher){$('saLoginType').addEventListener('change',e=>{state.type=e.target.value;state.school='';setOptions('saLoginSchool',key(schoolData()),'Select school');$('saLoginSchool').disabled=!state.type;});$('saLoginSchool').addEventListener('change',e=>state.school=e.target.value);}
   $('saSwitch').onclick=()=>{state.mode='register';renderSchoolChoices();};$('saLogin').onclick=loginSchoolAccount;
  }
  async function start(role){
@@ -6090,8 +6097,9 @@
  async function createSchoolAccount(){
   error.textContent='';
   try{
-   if(!state.type||!state.school||!state.grade||!state.cls)throw Error('Select school type, school, grade/form and class.');
-   if(!state.subjects.length)throw Error('This class has no configured subjects. Please contact the school administrator.');
+   if(!state.type||!state.school)throw Error('Select your school type and school.');
+   if(state.role==='pupil'&&(!state.grade||!state.cls))throw Error('Select your grade/form and class.');
+   if(state.role==='pupil'&&!state.subjects.length)throw Error('This class has no configured subjects. Please contact the school administrator.');
    const email=$('saEmail').value.trim().toLowerCase(),pass=$('saPassword').value,confirm=$('saConfirm').value;
    if(!email||!pass||!confirm)throw Error('Email, password and password confirmation are required.');
    if(pass!==confirm)throw Error('Passwords do not match.');
@@ -6100,7 +6108,8 @@
    const conf=state.config?.[state.role]?.fields||{};
    for(const f of Object.values(conf)){if(f?.enabled!==false&&f?.required&&!['password','confirmPassword'].includes(f.id)&&!fields[f.id])throw Error('Please complete '+(f.label||f.id)+'.');}
    const cred=await createUserWithEmailAndPassword(auth,email,pass),uid=cred.user.uid;
-   const payload={uid,email,role:state.role,schoolType:state.type,schoolId:state.school,schoolName:school().name||'',gradeId:state.grade,gradeName:grade().name||'',classId:state.cls,className:cls().name||'',subjects:state.subjects,customFields:fields,createdAt:Date.now(),status:state.role==='teacher'?'pending':'active'};
+   const pupil=state.role==='pupil';
+   const payload={uid,email,role:state.role,schoolType:state.type,schoolId:state.school,schoolName:school().name||'',gradeId:pupil?state.grade:'',gradeName:pupil?(grade().name||''):'',classId:pupil?state.cls:'',className:pupil?(cls().name||''):'',subjects:pupil?state.subjects:[],customFields:fields,createdAt:Date.now(),status:state.role==='teacher'?'pending':'active'};
    await set(ref(database,(state.role==='pupil'?'pupils/':'teachers/')+uid),payload);
    await signOut(auth);
    error.style.color='#18794e';error.textContent=state.role==='teacher'?'Teacher application submitted. Await administrator approval.':'Pupil account created successfully. You can now sign in.';
@@ -6111,11 +6120,13 @@
   error.textContent='';
   try{
    const email=$('saLoginEmail').value.trim().toLowerCase(),password=$('saLoginPassword').value;
+   if(state.role==='teacher'&&(!state.type||!state.school))throw Error('Select your school type and school.');
    if(!email||!password)throw Error('Enter email and password.');
    const cred=await signInWithEmailAndPassword(auth,email,password);
    const path=(state.role==='pupil'?'pupils/':'teachers/')+cred.user.uid;
    const snap=await get(ref(database,path)),data=snap.val();
    if(!data||data.role!==state.role){await signOut(auth);throw Error('This account is not registered as a '+state.role+'.');}
+   if(state.role==='teacher'&&(data.schoolType!==state.type||data.schoolId!==state.school)){await signOut(auth);throw Error('The selected school does not match this teacher account.');}
    if(state.role==='teacher'&&data.status!=='approved'){await signOut(auth);throw Error('Your teacher account is awaiting administrator approval.');}
    // Route to the existing role dashboard convention.
    saveSession(cred.user,data,state.role);
@@ -6364,6 +6375,40 @@
     });
 })();
 </script>
+
+
+
+<!-- UTOM welcome page: white upper area and curved orange lower panel. -->
+<style id="utom-reference-welcome-final">
+#utomWelcome.utom-welcome{position:relative!important;isolation:isolate!important;display:flex!important;align-items:stretch!important;justify-content:center!important;min-height:100svh!important;padding:0!important;overflow:hidden!important;background:#fff!important}
+#utomWelcome::before,#utomWelcome::after{display:none!important}
+#utomWelcome .welcome-card{position:relative!important;isolation:isolate!important;display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:flex-end!important;width:100%!important;max-width:720px!important;min-height:100svh!important;margin:0 auto!important;padding:0 25px max(38px,env(safe-area-inset-bottom))!important;border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;backdrop-filter:none!important;text-align:center!important;overflow:hidden!important}
+#utomWelcome .welcome-card::before{content:"";position:absolute;z-index:-1;left:-13%;right:-13%;top:35%;bottom:-12%;border-radius:48% 48% 0 0/13% 13% 0 0;background:linear-gradient(150deg,#f6a51b 0%,#f28a12 52%,#df6d08 100%);box-shadow:0 -8px 28px rgba(225,132,14,.12),inset 0 2px 0 rgba(255,255,255,.24)}
+#utomWelcome .welcome-brand-lockup{position:absolute;z-index:2;top:clamp(38px,10vh,92px);left:0;right:0;display:flex;flex-direction:column;align-items:center;gap:7px;color:#fff}
+#utomWelcome .welcome-brand-lockup::before{content:"";position:absolute;z-index:-1;top:-34px;width:clamp(178px,45vw,224px);height:clamp(178px,45vw,224px);border-radius:50%;background:linear-gradient(145deg,#f7a91e,#e8780c);box-shadow:0 12px 28px rgba(179,94,7,.16),inset 0 2px 0 rgba(255,255,255,.2)}
+#utomWelcome .welcome-white-mark{display:block;width:clamp(76px,19vw,112px);height:auto;filter:drop-shadow(0 5px 8px rgba(112,57,0,.13))}
+#utomWelcome .welcome-brand-name{font-size:clamp(2rem,7vw,2.8rem);font-weight:950;letter-spacing:.045em;line-height:1;color:#fff;text-shadow:0 3px 9px rgba(112,57,0,.12)}
+#utomWelcome .welcome-brand-tag{font-size:.66rem;font-weight:800;letter-spacing:.23em;color:rgba(255,255,255,.9)}
+#utomWelcome .welcome-eyebrow{position:relative;z-index:1;display:flex;align-items:center;justify-content:center;gap:8px;margin:0 0 14px;color:#fff;font-size:clamp(.58rem,2vw,.7rem);font-weight:850;letter-spacing:.13em;line-height:1.5}
+#utomWelcome .welcome-eyebrow span{width:16px;height:2px;background:rgba(255,255,255,.85);border-radius:4px}
+#utomWelcome .welcome-card h1{position:relative;z-index:1;margin:0 0 13px;color:#fff;font-size:clamp(1.8rem,6.2vw,2.65rem);font-weight:850;line-height:1.12;letter-spacing:-.035em}
+#utomWelcome .welcome-card h1 strong{color:#fff4d7;background:none;-webkit-text-fill-color:initial}
+#utomWelcome .welcome-copy{position:relative;z-index:1;max-width:420px;margin:0 auto 26px;color:rgba(255,255,255,.94);font-size:clamp(.84rem,2.5vw,.98rem);line-height:1.6}
+#utomWelcome .welcome-primary{position:relative;z-index:2;isolation:isolate;display:flex;align-items:center;justify-content:center;gap:10px;width:min(100%,420px);min-height:62px;margin:0 auto!important;padding:17px 26px;overflow:hidden;border:1px solid rgba(255,255,255,.96);border-radius:999px;color:#a95105;background:linear-gradient(180deg,#fff 0%,#fffdf7 65%,#f8f1e5 100%);box-shadow:0 7px 0 rgba(154,73,5,.24),0 14px 25px rgba(120,55,0,.2),inset 0 2px 3px #fff;font:850 1.04rem Inter,Arial,sans-serif;letter-spacing:.01em;cursor:pointer;transition:transform .18s ease,box-shadow .18s ease}
+#utomWelcome .welcome-primary::before{content:"";position:absolute;z-index:-1;left:8%;right:8%;top:3px;height:42%;border-radius:999px;background:linear-gradient(180deg,rgba(255,255,255,.95),rgba(255,255,255,0));pointer-events:none}
+#utomWelcome .welcome-primary::after{content:"";position:absolute;top:-80%;left:-35%;width:23%;height:260%;transform:rotate(23deg);background:rgba(255,255,255,.7);transition:left .55s ease;pointer-events:none}
+#utomWelcome .welcome-primary:hover{transform:translateY(-2px);box-shadow:0 9px 0 rgba(154,73,5,.24),0 18px 29px rgba(120,55,0,.23),inset 0 2px 3px #fff}
+#utomWelcome .welcome-primary:hover::after{left:120%}
+#utomWelcome .welcome-primary:active{transform:translateY(4px);box-shadow:0 3px 0 rgba(154,73,5,.24),0 7px 14px rgba(120,55,0,.18)}
+#utomWelcome .welcome-primary i{position:relative;z-index:1}
+#utomWelcome .welcome-foot{position:relative;z-index:1;margin:22px auto 0;color:rgba(255,255,255,.88);font-size:.72rem;font-weight:650}
+#utomWelcome .welcome-foot i{color:#fff;margin-right:5px}
+#schoolAuthPage .sa-btn{background:linear-gradient(110deg,#f8b52f,#ed8610);color:#fff;box-shadow:0 5px 13px rgba(226,137,17,.18)}
+#schoolAuthPage .sa-btn.secondary{background:#f3f4f6;color:#424957;box-shadow:none}
+@media(max-width:520px){#utomWelcome .welcome-card{padding-left:22px!important;padding-right:22px!important;padding-bottom:max(38px,env(safe-area-inset-bottom))!important}#utomWelcome .welcome-card::before{top:36%;left:-20%;right:-20%;border-radius:48% 48% 0 0/10% 10% 0 0}#utomWelcome .welcome-brand-lockup{top:clamp(40px,11vh,76px)}#utomWelcome .welcome-copy{margin-bottom:23px;max-width:340px}#utomWelcome .welcome-primary{min-height:58px;width:min(100%,390px)}}
+@media(min-width:700px){#utomWelcome .welcome-card::before{top:37%;left:-5%;right:-5%;border-radius:48% 48% 0 0/16% 16% 0 0}}
+@media(prefers-reduced-motion:reduce){#utomWelcome .welcome-primary,#utomWelcome .welcome-primary::after{transition:none!important}}
+</style>
 
 </body>
 </html>
