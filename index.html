@@ -4920,8 +4920,14 @@
 
     document.querySelectorAll('[data-management]').forEach(function(button) {
         button.addEventListener('click', function() {
-            try { sessionStorage.setItem('utom-management-type', button.dataset.management); } catch (e) {}
+            const managementType = button.dataset.management;
+            try {
+                sessionStorage.setItem('utom-management-type', managementType);
+                sessionStorage.setItem('utom-management-dashboard', managementType === 'basic' ? 'basic.html' : managementType === 'secondary' ? 'secondary.html' : 'management.html');
+            } catch (e) {}
             showGlobalLoading('Opening management…', 'Continue with your management account');
+            // Keep the existing management authentication page in front of the dashboard.
+            // management.html can read utom-management-dashboard after successful login.
             setTimeout(function() { window.location.href = 'management.html'; }, 250);
         });
     });
@@ -6152,6 +6158,212 @@
   </div>
  </div>
 </section>
+
+
+<!-- =============================================================
+     UTOM WELCOME PAGE VISUAL ENHANCEMENTS
+     Additive overrides: existing authentication and database logic
+     remain unchanged.
+     ============================================================= -->
+<style id="utom-welcome-orange-gold-enhancement">
+    #utomWelcome.utom-welcome {
+        position: relative;
+        isolation: isolate;
+        min-height: 100svh;
+        padding: clamp(22px, 5vw, 64px) 18px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        overflow: hidden;
+        background:
+            radial-gradient(ellipse at 14% 12%, rgba(255,255,255,.48), transparent 34%),
+            radial-gradient(ellipse at 88% 86%, rgba(255,236,173,.72), transparent 38%),
+            linear-gradient(135deg, #f28a16 0%, #ffad24 36%, #ffd45a 72%, #ffedaa 100%);
+    }
+    #utomWelcome::before,
+    #utomWelcome::after {
+        content: "";
+        position: absolute;
+        z-index: -1;
+        border-radius: 50%;
+        pointer-events: none;
+        filter: blur(1px);
+    }
+    #utomWelcome::before {
+        width: min(72vw, 650px);
+        aspect-ratio: 1;
+        top: -34%; left: -18%;
+        border: 1px solid rgba(255,255,255,.38);
+        box-shadow: 0 0 0 34px rgba(255,255,255,.07), 0 0 0 78px rgba(255,255,255,.045);
+    }
+    #utomWelcome::after {
+        width: min(65vw, 560px);
+        aspect-ratio: 1;
+        right: -22%; bottom: -38%;
+        background: rgba(255,255,255,.13);
+        box-shadow: 0 0 0 35px rgba(255,255,255,.07), 0 0 0 80px rgba(255,255,255,.045);
+    }
+    #utomWelcome .welcome-card {
+        width: min(100%, 650px);
+        position: relative;
+        z-index: 1;
+        text-align: center;
+        padding: clamp(30px, 6vw, 62px) clamp(22px, 6vw, 66px);
+        border: 1px solid rgba(255,255,255,.72);
+        border-radius: clamp(24px, 4vw, 36px);
+        background: linear-gradient(145deg, rgba(255,255,255,.94), rgba(255,250,237,.88));
+        box-shadow: 0 28px 80px rgba(126,65,0,.22), 0 8px 22px rgba(126,65,0,.12), inset 0 1px 0 #fff;
+        backdrop-filter: blur(16px);
+        -webkit-backdrop-filter: blur(16px);
+        animation: utomWelcomeRise .7s cubic-bezier(.2,.8,.2,1) both;
+    }
+    @keyframes utomWelcomeRise {
+        from { opacity: 0; transform: translateY(18px) scale(.985); }
+        to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    #utomWelcome .welcome-logo-wrap {
+        width: clamp(94px, 15vw, 124px);
+        height: clamp(94px, 15vw, 124px);
+        margin: 0 auto 23px;
+        padding: 9px;
+        border-radius: 30px;
+        background: linear-gradient(145deg, #fff, #ffe4a3);
+        box-shadow: 0 12px 28px rgba(177,105,10,.18), inset 0 2px 5px rgba(255,255,255,.95);
+    }
+    #utomWelcome .welcome-logo {
+        width: 100%; height: 100%; object-fit: contain;
+        border-radius: 23px;
+    }
+    #utomWelcome .welcome-logo-fallback {
+        display: none;
+        width: 100%; height: 100%; place-items: center;
+        border-radius: 23px;
+        color: #fff; font-size: 3rem; font-weight: 900;
+        background: linear-gradient(145deg, #f28a16, #ffd45a);
+    }
+    #utomWelcome .welcome-eyebrow {
+        color: #b66a0b;
+        font-size: .72rem;
+        font-weight: 850;
+        letter-spacing: .22em;
+        margin: 0 auto 15px;
+    }
+    #utomWelcome .welcome-eyebrow span {
+        display: inline-block; width: 23px; height: 2px;
+        margin: 0 8px 4px; border-radius: 4px;
+        background: linear-gradient(90deg, #e88916, #ffc94f);
+    }
+    #utomWelcome h1 {
+        color: #29231a;
+        font-size: clamp(2rem, 5.5vw, 3.35rem);
+        line-height: 1.12;
+        letter-spacing: -.055em;
+        margin: 0 0 16px;
+        font-weight: 800;
+    }
+    #utomWelcome h1 strong {
+        color: #e18412;
+        background: linear-gradient(100deg, #d96c08, #f5a51d 55%, #c77808);
+        -webkit-background-clip: text; background-clip: text; color: transparent;
+    }
+    #utomWelcome .welcome-copy {
+        max-width: 470px;
+        margin: 0 auto 29px;
+        color: #706453;
+        font-size: clamp(.94rem, 2vw, 1.08rem);
+        line-height: 1.75;
+    }
+    #utomWelcome .welcome-primary {
+        position: relative;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 13px;
+        width: min(100%, 390px);
+        min-height: 70px;
+        padding: 18px 28px;
+        overflow: hidden;
+        border: 1px solid rgba(255,255,255,.78);
+        border-radius: 18px;
+        color: #4b2a00;
+        background: linear-gradient(180deg, #fff2b8 0%, #ffd45a 20%, #ffad24 58%, #e9820e 100%);
+        box-shadow: 0 12px 0 #bd6508, 0 17px 30px rgba(191,105,8,.28), inset 0 3px 2px rgba(255,255,255,.9), inset 0 -4px 8px rgba(167,78,0,.18);
+        font-size: clamp(1.02rem, 2.4vw, 1.2rem);
+        font-weight: 850;
+        letter-spacing: -.01em;
+        cursor: pointer;
+        transition: transform .2s ease, box-shadow .2s ease, filter .2s ease;
+    }
+    #utomWelcome .welcome-primary::before {
+        content: "";
+        position: absolute;
+        top: 3px; left: 7%; right: 7%; height: 43%;
+        border-radius: 13px 13px 50% 50%;
+        background: linear-gradient(180deg, rgba(255,255,255,.72), rgba(255,255,255,.04));
+        pointer-events: none;
+    }
+    #utomWelcome .welcome-primary::after {
+        content: "";
+        position: absolute;
+        top: -70%; left: -35%; width: 24%; height: 240%;
+        transform: rotate(24deg);
+        background: rgba(255,255,255,.38);
+        transition: left .55s ease;
+        pointer-events: none;
+    }
+    #utomWelcome .welcome-primary:hover {
+        transform: translateY(-3px);
+        filter: saturate(1.08) brightness(1.03);
+        box-shadow: 0 15px 0 #bd6508, 0 22px 35px rgba(191,105,8,.32), inset 0 3px 2px rgba(255,255,255,.9);
+    }
+    #utomWelcome .welcome-primary:hover::after { left: 115%; }
+    #utomWelcome .welcome-primary:active {
+        transform: translateY(7px);
+        box-shadow: 0 5px 0 #bd6508, 0 9px 18px rgba(191,105,8,.22), inset 0 2px 5px rgba(167,78,0,.18);
+    }
+    #utomWelcome .welcome-primary i { position: relative; z-index: 1; font-size: 1.15em; }
+    #utomWelcome .welcome-primary { isolation: isolate; }
+    #utomWelcome .welcome-foot {
+        margin-top: 31px;
+        color: #8c795e;
+        font-size: .82rem;
+        font-weight: 650;
+    }
+    #utomWelcome .welcome-foot i { color: #d88a19; margin-right: 7px; }
+    @media (max-width: 560px) {
+        #utomWelcome.utom-welcome { min-height: 100svh; padding: 20px 14px; }
+        #utomWelcome .welcome-card { border-radius: 25px; padding: 34px 21px 39px; }
+        #utomWelcome .welcome-primary { min-height: 66px; border-radius: 16px; }
+        #utomWelcome .welcome-foot { margin-top: 27px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+        #utomWelcome .welcome-card { animation: none; }
+        #utomWelcome .welcome-primary, #utomWelcome .welcome-primary::after { transition: none; }
+    }
+</style>
+
+<script id="utom-management-dashboard-routing">
+/*
+ * Management authentication remains on management.html. The selected school
+ * management destination is stored before navigation so management.html can
+ * redirect only after it has verified the credentials successfully:
+ * basic -> basic.html, secondary -> secondary.html.
+ */
+(function () {
+    'use strict';
+    document.querySelectorAll('[data-management="basic"], [data-management="secondary"]').forEach(function (choice) {
+        choice.addEventListener('click', function () {
+            var type = choice.getAttribute('data-management');
+            try {
+                sessionStorage.setItem('utom-management-type', type);
+                sessionStorage.setItem('utom-management-dashboard', type === 'basic' ? 'basic.html' : 'secondary.html');
+            } catch (error) {
+                console.warn('Could not store management destination.', error);
+            }
+        }, true);
+    });
+})();
+</script>
 
 </body>
 </html>
