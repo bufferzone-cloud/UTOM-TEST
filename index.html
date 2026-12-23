@@ -4862,6 +4862,7 @@
 
     function openStudentPanel() {
         studentPanel.classList.add('active');
+        studentPanel.classList.remove('sl-panel-enter'); void studentPanel.offsetWidth; studentPanel.classList.add('sl-panel-enter');
         lecturerPanel.classList.remove('active');
         document.body.classList.add('panel-open');
         document.body.style.overflow = 'auto';
@@ -4870,6 +4871,7 @@
 
     function openLecturerPanel() {
         lecturerPanel.classList.add('active');
+        lecturerPanel.classList.remove('sl-panel-enter'); void lecturerPanel.offsetWidth; lecturerPanel.classList.add('sl-panel-enter');
         studentPanel.classList.remove('active');
         document.body.classList.add('panel-open');
         document.body.style.overflow = 'auto';
@@ -4905,11 +4907,9 @@
         });
         if (screen) {
             screen.hidden = false;
-            if (screen === accessScreen) {
-                // Replay the right-to-left entrance every time Sign In is opened.
-                void screen.offsetWidth;
-                screen.classList.add('screen-slide-in');
-            }
+            // Every top-level page enters from the right, not only account selection.
+            void screen.offsetWidth;
+            screen.classList.add('screen-slide-in', 'sl-page-enter');
         }
         closePanels();
         document.body.classList.toggle('welcome-only', screen === welcomeScreen);
@@ -6135,7 +6135,7 @@
  const $=id=>document.getElementById(id);
  const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  const key=obj=>Object.entries(obj||{}).filter(([,v])=>v&&typeof v==='object');
- function show(){page.classList.add('active');document.querySelectorAll('.utom-welcome,.access-screen,#studentPanel,#lecturerPanel,.slide-panel.active').forEach(e=>{if(e!==page)e.hidden=true;});page.hidden=false;window.scrollTo(0,0);}
+ function show(){page.classList.add('active');document.querySelectorAll('.utom-welcome,.access-screen,#studentPanel,#lecturerPanel,.slide-panel.active').forEach(e=>{if(e!==page)e.hidden=true;});page.hidden=false;page.classList.remove('sl-page-enter');void page.offsetWidth;page.classList.add('sl-page-enter');window.scrollTo(0,0);}
  function hide(){page.classList.remove('active');page.hidden=true;}
  function schoolData(){return state.config?.schools?.[state.type]||{};}
  function school(){return schoolData()[state.school]||{};}
@@ -6526,6 +6526,71 @@ body.welcome-only #roleNoticeScreen { display:none !important; }
   #utomWelcome .welcome-foot { margin-top:12px !important; }
 }
 </style>
+
+
+<style id="smart-learning-fullscreen-motion-theme">
+/* Full-viewport responsive layout across phones, tablets and desktop. */
+html,body{width:100%;max-width:100%;margin:0!important;}
+.utom-welcome,.access-screen,#schoolAuthPage,#studentPanel,#lecturerPanel,.slide-panel.active{
+  box-sizing:border-box!important;width:100vw!important;max-width:none!important;min-height:100vh!important;min-height:100dvh!important;
+}
+.utom-welcome,.access-screen{padding:clamp(16px,3vw,44px)!important;}
+.welcome-card,.access-shell{
+  box-sizing:border-box!important;width:100%!important;max-width:none!important;min-height:calc(100dvh - 2 * clamp(16px,3vw,44px))!important;
+  margin:0!important;border-radius:0!important;display:flex;flex-direction:column;justify-content:center;
+}
+.access-shell{padding:clamp(22px,4vw,64px)!important;}
+.access-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:clamp(12px,1.8vw,22px)!important;}
+.access-choice,.management-entry,.management-choice{min-height:clamp(72px,10vh,108px)!important;padding:clamp(16px,2vw,26px)!important;}
+.management-list{gap:clamp(12px,1.8vw,22px)!important;}
+.slide-panel.active,#schoolAuthPage.active{width:100vw!important;max-width:none!important;min-height:100dvh!important;}
+.slide-panel-inner,#schoolAuthPage .slide-panel-inner{box-sizing:border-box!important;width:100%!important;max-width:none!important;min-height:100dvh!important;margin:0!important;padding:clamp(18px,3vw,48px)!important;}
+#schoolAuthPage .form-area{width:100%!important;max-width:none!important;}
+/* Page-to-page movement. */
+.sl-page-enter{animation:slPageEnter .48s cubic-bezier(.2,.78,.2,1) both!important;will-change:transform,opacity;}
+.sl-panel-enter{animation:slPanelEnter .48s cubic-bezier(.2,.78,.2,1) both!important;will-change:transform,opacity;}
+@keyframes slPageEnter{from{transform:translate3d(7%,0,0);opacity:.45}to{transform:translate3d(0,0,0);opacity:1}}
+@keyframes slPanelEnter{from{transform:translate3d(8%,0,0);opacity:.45}to{transform:translate3d(0,0,0);opacity:1}}
+/* Stagger the account-type buttons as a list when the selector page appears. */
+#accessScreen.screen-slide-in .access-choice,
+#accessScreen.screen-slide-in .management-entry{animation:slListReveal .42s cubic-bezier(.2,.75,.2,1) both;}
+#accessScreen.screen-slide-in .access-choice:nth-child(1){animation-delay:.08s}
+#accessScreen.screen-slide-in .access-choice:nth-child(2){animation-delay:.15s}
+#accessScreen.screen-slide-in .access-choice:nth-child(3){animation-delay:.22s}
+#accessScreen.screen-slide-in .access-choice:nth-child(4){animation-delay:.29s}
+#accessScreen.screen-slide-in .management-entry{animation-delay:.36s}
+@keyframes slListReveal{from{opacity:0;transform:translate3d(0,18px,0)}to{opacity:1;transform:translate3d(0,0,0)}}
+/* Let the operating system choose the initial palette automatically. */
+@media(prefers-color-scheme:dark){
+  :root{color-scheme:dark;}
+  body{background:#101722!important;color:#edf2f8!important;}
+  .utom-welcome,.access-screen,#schoolAuthPage{background:linear-gradient(145deg,#101722 0%,#151e2b 55%,#202a38 100%)!important;color:#edf2f8!important;}
+  .welcome-card,.access-shell{background:rgba(24,34,48,.96)!important;color:#edf2f8!important;border-color:#354255!important;box-shadow:0 24px 80px rgba(0,0,0,.28)!important;}
+  .welcome-card h1,.access-heading h2,.mini-brand,.access-choice b,.management-choice b{color:#f1f5f9!important;}
+  .welcome-copy,.access-heading p,.access-choice small,.management-choice small,.access-note{color:#aebaca!important;}
+  .access-choice,.management-choice{background:#1b2736!important;border-color:#354255!important;color:#edf2f8!important;}
+  .access-choice:hover,.management-choice:hover{background:#263548!important;border-color:#d99a2c!important;}
+  .access-back{background:#293548!important;color:#f3c36c!important;}
+  .management-entry{background:linear-gradient(110deg,#2a3442,#202b39)!important;border-color:#4b5665!important;}
+  .management-entry b{color:#f3d49a!important}.management-entry small{color:#b8c3d0!important;}
+  .role-notice-card{background:#202b39!important;border-color:#465366!important;}
+  .role-notice-card p{color:#c5cfdb!important;}
+  #schoolAuthPage .panel-topbar,#schoolAuthPage .form-area{background:#1b2736!important;color:#edf2f8!important;border-color:#354255!important;box-shadow:0 12px 36px rgba(0,0,0,.22)!important;}
+  #schoolAuthPage input,#schoolAuthPage select,#schoolAuthPage textarea{background:#111c2a!important;color:#edf2f8!important;border-color:#465366!important;}
+  #schoolAuthPage label{color:#d8e0e9!important;}
+  .slide-panel,.slide-panel-inner{background:#101722!important;color:#edf2f8!important;}
+  .slide-panel .form-area,.slide-panel .auth-card,.slide-panel .login-card,.slide-panel .signup-card{background:#1b2736!important;color:#edf2f8!important;border-color:#354255!important;}
+  .slide-panel input,.slide-panel select,.slide-panel textarea{background:#111c2a!important;color:#edf2f8!important;border-color:#465366!important;}
+}
+@media(max-width:700px){
+  .access-grid{grid-template-columns:1fr!important;}
+  .welcome-card,.access-shell{min-height:calc(100dvh - 32px)!important;padding:clamp(18px,5vw,28px)!important;}
+  .slide-panel-inner,#schoolAuthPage .slide-panel-inner{padding:16px 14px calc(30px + env(safe-area-inset-bottom))!important;}
+}
+@media(min-width:701px) and (max-width:1100px){.access-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}.access-shell{padding:clamp(28px,4vw,48px)!important}}
+@media(prefers-reduced-motion:reduce){.sl-page-enter,.sl-panel-enter,#accessScreen.screen-slide-in .access-choice,#accessScreen.screen-slide-in .management-entry{animation:none!important;}}
+</style>
+
 </body>
 </html>
 
