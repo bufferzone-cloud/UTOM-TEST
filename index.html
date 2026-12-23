@@ -2019,7 +2019,7 @@
     <div class="welcome-brand-lockup" aria-label="UTOM learning platform">
       <img class="welcome-logo-image" src="logo.png" alt="UTOM logo"
            onerror="this.style.display='none';">
-      <div class="welcome-brand-name">UTOM</div>
+      <div class="welcome-brand-name">SMART LEARNING</div>
     </div>
     <div class="welcome-eyebrow"><span></span> YOUR LEARNING JOURNEY STARTS HERE <span></span></div>
     <h1>Start Your <strong>Journey</strong><br>Today</h1>
@@ -4863,6 +4863,7 @@
             if (el) el.hidden = true;
         });
         if (screen) screen.hidden = false;
+        document.body.classList.toggle('utom-welcome-active', screen === welcomeScreen);
         closePanels();
         window.scrollTo(0, 0);
     }
@@ -6419,6 +6420,27 @@
 #utomWelcome .welcome-white-mark{display:none!important}
 @media(max-width:520px){#utomWelcome .welcome-brand-lockup{top:clamp(28px,7vh,62px)!important;gap:7px!important}#utomWelcome .welcome-logo-image{width:clamp(112px,36vw,150px)!important;height:clamp(112px,36vw,150px)!important}}
 </style>
+
+
+
+<!-- Final correction: the opening screen is a single, non-scrollable page.
+     Account selection is only revealed by the Sign In button. -->
+<style id="utom-smart-learning-welcome-lock">
+html:has(body.utom-welcome-active),
+body.utom-welcome-active {height:100%!important;min-height:100%!important;max-height:100%!important;overflow:hidden!important;overscroll-behavior:none!important;touch-action: none!important}
+body.utom-welcome-active #utomWelcome {position:fixed!important;inset:0!important;z-index:999!important;width:100vw!important;height:100vh!important;height:100dvh!important;min-height:100vh!important;min-height:100dvh!important;max-height:100vh!important;max-height:100dvh!important;overflow:hidden!important;overscroll-behavior:none!important;touch-action:pan-x!important}
+body.utom-welcome-active #utomWelcome .welcome-card {height:100%!important;min-height:100%!important;max-height:100%!important;overflow:hidden!important}
+body.utom-welcome-active #accessScreen,body.utom-welcome-active #managementChoices,body.utom-welcome-active #roleNoticeScreen {display:none!important}
+#utomWelcome .welcome-logo-image {width:clamp(236px,68vw,348px)!important;height:clamp(236px,68vw,348px)!important;max-width:88vw!important;object-fit:contain!important}
+#utomWelcome .welcome-brand-name {max-width:92vw!important;text-align:center!important;white-space:normal!important;font-size:clamp(1.55rem,5.8vw,2.45rem)!important;letter-spacing:.045em!important;color:#17345d!important}
+@media(max-width:520px){#utomWelcome .welcome-logo-image{width:clamp(224px,72vw,300px)!important;height:clamp(224px,72vw,300px)!important;max-width:90vw!important}#utomWelcome .welcome-brand-lockup{top:clamp(18px,3.5vh,32px)!important;gap:5px!important}#utomWelcome .welcome-brand-name{font-size:clamp(1.45rem,6vw,2rem)!important}}
+</style>
+<script id="utom-initial-welcome-scroll-lock">
+document.addEventListener('DOMContentLoaded',function(){
+  var welcome=document.getElementById('utomWelcome');
+  if(welcome && !welcome.hidden){document.body.classList.add('utom-welcome-active');}
+});
+</script>
 
 </body>
 </html>
