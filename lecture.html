@@ -1851,10 +1851,12 @@ const REFS = {
   terms     : ref(db,'system/lecturerTerms'),
   colleges  : ref(db,'colleges'),
   registrationColleges: ref(db,'system/registrationSetup/colleges'),
-  registrationBasicSchools: ref(db,'system/registrationSetup/schools/basic'),
-  registrationSecondarySchools: ref(db,'system/registrationSetup/schools/secondary'),
+  registrationSetup: ref(db,'system/registrationSetup'),
   basicSchools: ref(db,'basicSchools'),
-  secondarySchools: ref(db,'secondarySchools'),\n  teachers: ref(db,'teachers'),\n  pendingTeachers: ref(db,'pendingTeacherApplications'),\n  teacherApplications: ref(db,'teacherApplications')
+  secondarySchools: ref(db,'secondarySchools'),
+  teachers: ref(db,'teachers'),
+  pendingTeachers: ref(db,'pendingTeacherApplications'),
+  teacherApplications: ref(db,'teacherApplications')
 };
 
 const DEFAULT_SETTINGS = {
@@ -5534,7 +5536,7 @@ document.getElementById('fSchoolActivation').addEventListener('submit',async e=>
    const key='admin_'+now,expiry=grant?now+duration*(mult[unit]||mult.months):null;
    await set(ref(db,`${schoolRoot(type)}/${id}`),{
      schoolType:type,schoolId:id,name:rc.name||'',centerNumber:rc.centerNumber||rc.centerCode||'',
-     teacherLimit:limit,admins:{[key]:{uid:authUid,name,phone,email,password,createdAt:now,createdBy:currentAdmin?.email||'admin'}},
+     teacherLimit:limit,admins:{[key]:{uid:authUid,name,phone,email,createdAt:now,createdBy:currentAdmin?.email||'admin'}},
      status:grant?'approved':'pending',paymentStatus:grant?'paid':'unpaid',accessExpiresAt:expiry,
      paidAmount:grant?fee:0,paidAt:grant?now:null,accessDurationType:unit,accessDurationValue:duration,
      banned:false,createdAt:now,createdBy:currentAdmin?.email||'admin'
@@ -5701,8 +5703,10 @@ function attachRealtime(){
   onValue(REFS.users,     snap => { S.users = snap.val() || {}; schedule(); });
   onValue(REFS.popups,    snap => { S.popups = snap.val() || {}; updateBadges(); schedule(); });
   onValue(REFS.colleges,  snap => { S.colleges = snap.val() || {}; schedule(); });
-  onValue(REFS.registrationBasicSchools, snap => { S.registrationBasicSchools = snap.val() || {}; schedule(); });
-  onValue(REFS.registrationSecondarySchools, snap => { S.registrationSecondarySchools = snap.val() || {}; schedule(); });\n  onValue(REFS.teachers, snap => { S.teachers = snap.val() || {}; schedule(); });\n  onValue(REFS.pendingTeachers, snap => { S.pendingTeachers = snap.val() || {}; schedule(); });\n  onValue(REFS.teacherApplications, snap => { S.teacherApplications = snap.val() || {}; schedule(); });
+  onValue(REFS.registrationSetup, snap => { const setup = snap.val() || {}; const schools = setup.schools || {}; S.registrationBasicSchools = schools.basic || {}; S.registrationSecondarySchools = schools.secondary || {}; schedule(); });
+  onValue(REFS.teachers, snap => { S.teachers = snap.val() || {}; schedule(); });
+  onValue(REFS.pendingTeachers, snap => { S.pendingTeachers = snap.val() || {}; schedule(); });
+  onValue(REFS.teacherApplications, snap => { S.teacherApplications = snap.val() || {}; schedule(); });
   onValue(REFS.basicSchools, snap => { S.basicSchools = snap.val() || {}; schedule(); });
   onValue(REFS.secondarySchools, snap => { S.secondarySchools = snap.val() || {}; schedule(); });
   onValue(REFS.registrationColleges, snap => {
