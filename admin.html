@@ -18133,6 +18133,7 @@ function renderPromotionsList() {
             : scope === 'students' || scope === 'selected' ? `🎯 ${(p.targetUserIds || []).length} selected student(s)`
             : scope === 'register' ? `📚 ${registers.find(r=>r.id===(p.targetScopeId||(p.targetRegisterIds||[])[0]))?.name || (p.targetRegisterIds||[]).length+' register(s)'}`
             : scope === 'qualification' ? `🎓 Qualification: ${p.targetQualification || p.targetScopeId || 'Selected'}`
+            : scope === 'college' ? `🏛️ College: ${registrationSetup?.colleges?.[p.targetCollegeId || p.targetScopeId]?.name || registrationSetup?.colleges?.[p.targetCollegeId || p.targetScopeId]?.collegeName || 'Selected college'}`
             : scope === 'program' ? `📘 Program: ${programs.find(x=>x.id===(p.targetProgramId||p.targetScopeId))?.name || 'Selected'}`
             : scope === 'course' ? `📖 Course: ${courses.find(x=>x.id===(p.targetCourseId||p.targetScopeId))?.name || 'Selected'}`
             : scope === 'subfolder' ? `📂 Topic: ${subfolders.find(x=>x.id===(p.targetSubfolderId||p.targetScopeId))?.name || 'Selected'}`
@@ -18509,6 +18510,7 @@ document.getElementById('promoForm').addEventListener('submit', async (e) => {
         targetProgramId: document.getElementById('promoAudienceType')?.value==='program' ? document.getElementById('promoProgramTarget').value : '',
         targetCourseId: document.getElementById('promoAudienceType')?.value==='course' ? document.getElementById('promoCourseTarget').value : '',
         targetSubfolderId: document.getElementById('promoAudienceType')?.value==='subfolder' ? document.getElementById('promoSubfolderTarget').value : '',
+        targetCollegeId: document.getElementById('promoAudienceType')?.value==='college' ? document.getElementById('promoCollegeTarget').value : '',
         targetUserIds: (() => { try { return JSON.parse(document.getElementById('promoTargetUsers').value||'[]'); } catch { return []; } })(),
         targetRegisterIds: (() => { try { return JSON.parse(document.getElementById('promoTargetRegisters').value||'[]'); } catch { return []; } })(),
         createdBy: currentAdmin?.email || 'admin'
@@ -23722,6 +23724,10 @@ function openBulkMarksModal(assId) {
             <body>
                 ${allPagesHtml}
             
+
+
+
+
 
 
 
@@ -29687,7 +29693,316 @@ body.dark-mode .payment-settings-status{background:#39281e!important;border-colo
         window.utomAdminExtraFilter = window.utomAdminExtraFilter || (() => true);
         window.renderUsers = renderUsers;
 
-    </script>
+    
+/* UTOM promotion page-by-page enhancement */
+
+(function(){
+'use strict';
+const byId=id=>document.getElementById(id);
+const safeText=value=>String(value??'').trim();
+const asArray=value=>Array.isArray(value)?value:[];
+function getCollegeRows(){
+    const source=(typeof registrationSetup!=='undefined'&&registrationSetup)||window.registrationSetup||{};
+    const map=source.colleges||{};
+    return Object.entries(map).map(([id,item])=>({id,...(item||{})}))
+        .filter(item=>safeText(item.name||item.collegeName||item.title));
+}
+function accountCollegeId(user){
+    return safeText(user?.collegeId||user?.institutionId||user?.college?.id||
+        user?.institution?.id||user?.college||user?.institution);
+}
+function accountUid(user){
+    return safeText(user?.uid||user?.userId||user?.id||user?.key);
+}
+function accountsForCollege(collegeId){
+    const source=(typeof users!=='undefined'&&Array.isArray(users))?users:asArray(window.users);
+    return source.filter(user=>accountCollegeId(user)===String(collegeId)&&accountUid(user));
+}
+function setPromoStep(step){
+    const total=5;
+    for(let i=1;i<=total;i++){
+        const page=byId('utomPromoPage'+i);
+        if(page)page.classList.toggle('active',i===step);
+        const button=byId('utomPromoProgress'+i);
+        if(button){
+            button.classList.toggle('active',i===step);
+            button.classList.toggle('done',i<step);
+            button.setAttribute('aria-current',i===step?'step':'false');
+        }
+    }
+    const old1=byId('promoWizardStep1'),old2=byId('promoWizardStep2'),old3=byId('promoWizardStep3');
+    if(old1)old1.style.display='none';
+    if(old2)old2.style.display='none';
+    if(old3)old3.style.display='none';
+    const form=byId('promoForm');
+    if(form)form.dataset.utomPage=String(step);
+    if(step===5&&typeof buildPromoPreview==='function')buildPromoPreview();
+}
+function fillCollegeSelect(preserve){
+    const select=byId('promoCollegeTarget');
+    if(!select)return;
+    const old=preserve||select.value;
+    const rows=getCollegeRows();
+    select.innerHTML='<option value="">Choose a college</option>'+rows.map(c=>
+        `<option value="${String(c.id).replace(/&/g,'&amp;').replace(/"/g,'&quot;')}">${String(c.name||c.collegeName||c.title).replace(/[&<>"]/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[ch]))}</option>`
+    ).join('');
+    if(old&&rows.some(c=>String(c.id)===String(old)))select.value=old;
+    updateCollegeSelection();
+}
+function updateCollegeSelection(){
+    const select=byId('promoCollegeTarget');
+    const count=byId('promoCollegeAccountCount');
+    const detail=byId('promoCollegeAccountNames');
+    if(!select)return;
+    const id=select.value;
+    const college=getCollegeRows().find(c=>String(c.id)===String(id));
+    const accounts=id?accountsForCollege(id):[];
+    if(count)count.textContent=id?`${accounts.length} account(s) will be included automatically`:'Choose a college to load its accounts.';
+    if(detail){
+        const names=accounts.slice(0,8).map(u=>`${safeText(u.firstName)} ${safeText(u.lastName)}`.trim()||safeText(u.email)||safeText(u.phone)||'Account');
+        detail.textContent=names.length?names.join(' · ')+(accounts.length>8?` · +${accounts.length-8} more`:''):'';
+    }
+    const name=byId('promoCollegeSelectedName');
+    if(name)name.textContent=college?(college.name||college.collegeName||college.title):'No college selected';
+}
+function ensureCollegeAudience(){
+    const type=byId('promoAudienceType');
+    if(!type||type.querySelector('option[value="college"]'))return;
+    const option=document.createElement('option');
+    option.value='college';option.textContent='Specific college (all accounts)';
+    const before=type.querySelector('option[value="qualification"]');
+    type.insertBefore(option,before||null);
+    const row=document.createElement('div');
+    row.className='form-row';row.id='promoAudienceCollegeRow';row.style.display='none';
+    row.innerHTML=`<label style="font-weight:700;font-size:12px;min-width:120px">College</label>
+      <select id="promoCollegeTarget" style="flex:1"><option value="">Choose a college</option></select>
+      <div class="utom-promo-college-card" style="width:100%">
+        <strong id="promoCollegeSelectedName">No college selected</strong>
+        <div id="promoCollegeAccountCount" class="utom-promo-college-count" style="margin-top:5px">Choose a college to load its accounts.</div>
+        <small id="promoCollegeAccountNames" style="display:block;color:#7b8798;margin-top:5px;line-height:1.5"></small>
+      </div>`;
+    const studentRow=byId('promoAudienceStudentsRow');
+    if(studentRow?.parentNode)studentRow.parentNode.insertBefore(row,studentRow.nextSibling);
+    else byId('promoAudienceType').parentNode.appendChild(row);
+    byId('promoCollegeTarget').addEventListener('change',updateCollegeSelection);
+    fillCollegeSelect();
+}
+function patchAudienceLogic(){
+    const originalData=promoAudienceData;
+    promoAudienceData=function(){
+        const data=originalData();
+        const type=byId('promoAudienceType')?.value;
+        if(type==='college'){
+            const id=byId('promoCollegeTarget')?.value||'';
+            const college=getCollegeRows().find(c=>String(c.id)===String(id));
+            const accounts=accountsForCollege(id);
+            data.targetScopeType='college';
+            data.targetScopeId=id;
+            data.targetType='selected';
+            data.targetCollegeId=id;
+            data.targetUserIds=accounts.map(accountUid);
+            data.targetRegisterIds=[];
+            data.targetCollegeName=college?.name||college?.collegeName||college?.title||'';
+        }
+        return data;
+    };
+    window.promoAudienceData=promoAudienceData;
+    const originalError=promoAudienceError;
+    promoAudienceError=function(){
+        const data=promoAudienceData();
+        if(data.targetScopeType==='college'){
+            if(!data.targetScopeId)return 'Select a college.';
+            if(!data.targetUserIds.length)return 'No accounts were found under the selected college.';
+            return '';
+        }
+        return originalError();
+    };
+    window.promoAudienceError=promoAudienceError;
+    const originalDescription=promoAudienceDescription;
+    promoAudienceDescription=function(data){
+        if(data?.targetScopeType==='college'){
+            const college=getCollegeRows().find(c=>String(c.id)===String(data.targetScopeId));
+            return `${college?.name||college?.collegeName||data.targetCollegeName||'Selected college'} · ${data.targetUserIds.length} account(s)`;
+        }
+        return originalDescription(data);
+    };
+    window.promoAudienceDescription=promoAudienceDescription;
+}
+function addPageMarkup(){
+    const form=byId('promoForm');
+    const step1=byId('promoWizardStep1'),step2=byId('promoWizardStep2'),step3=byId('promoWizardStep3');
+    if(!form||!step1||!step2||!step3||byId('utomPromoPage1'))return;
+    const oldTags=form.querySelectorAll('.promo-step-tag');
+    oldTags.forEach(tag=>tag.remove());
+    const head=document.createElement('div');
+    head.className='utom-promo-heading';
+    head.innerHTML='<div class="utom-promo-mark"><i class="fas fa-tags"></i></div><div><h3>Build a promotion</h3><p>Complete one page at a time. Your existing promotion settings and records are retained.</p></div>';
+    const progress=document.createElement('div');
+    progress.className='utom-promo-progress';
+    const labels=['Audience','Offer','Content','Schedule','Preview'];
+    progress.innerHTML=labels.map((label,i)=>`<button type="button" id="utomPromoProgress${i+1}"><span>${i+1}</span>${label}</button>`).join('');
+    const pages=[];
+    for(let i=1;i<=5;i++){
+        const page=document.createElement('section');
+        page.className='utom-promo-page'+(i===1?' active':'');
+        page.id='utomPromoPage'+i;
+        pages.push(page);
+    }
+    // Page 1: existing audience selector and its target controls.
+    pages[0].appendChild(step1);
+    // Page 2: promotion name, type and discount amount.
+    const name=byId('promoName')?.closest('.form-row');
+    const type=byId('promoType')?.closest('.form-row');
+    const discount=byId('promoDiscountFields');
+    if(name)pages[1].appendChild(name);
+    if(type)pages[1].appendChild(type);
+    if(discount)pages[1].appendChild(discount);
+    // Page 3: what learning material the offer covers.
+    ['promoLearningScopeRow','promoSpecificProgramRow','promoSpecificCourseRow','promoSpecificSubfolderRow'].forEach(id=>{
+        const el=byId(id);if(el)pages[2].appendChild(el);
+    });
+    // Page 4: code, validity and usage.
+    ['promoCode','promoStartDate','promoEndDate','promoMaxUsers','promoUsageLimitPerUser'].forEach(id=>{
+        const el=byId(id);
+        const row=el?.closest('.form-row');
+        if(row)pages[3].appendChild(row);
+    });
+    // Page 5: existing preview and submit controls.
+    pages[4].appendChild(step3);
+    const next1=document.createElement('div');next1.className='utom-promo-nav';
+    next1.innerHTML='<span class="utom-promo-hint">Choose who receives this promotion.</span><button type="button" class="btn-primary" id="utomPromoNext1">Continue <i class="fas fa-arrow-right"></i></button>';
+    pages[0].appendChild(next1);
+    const nav2=document.createElement('div');nav2.className='utom-promo-nav';
+    nav2.innerHTML='<button type="button" class="btn-outline" id="utomPromoBack2">Back</button><button type="button" class="btn-primary" id="utomPromoNext2">Continue <i class="fas fa-arrow-right"></i></button>';
+    pages[1].appendChild(nav2);
+    const nav3=document.createElement('div');nav3.className='utom-promo-nav';
+    nav3.innerHTML='<button type="button" class="btn-outline" id="utomPromoBack3">Back</button><button type="button" class="btn-primary" id="utomPromoNext3">Continue <i class="fas fa-arrow-right"></i></button>';
+    pages[2].appendChild(nav3);
+    const nav4=document.createElement('div');nav4.className='utom-promo-nav';
+    nav4.innerHTML='<button type="button" class="btn-outline" id="utomPromoBack4">Back</button><button type="button" class="btn-primary" id="utomPromoNext4">Review promotion <i class="fas fa-eye"></i></button>';
+    pages[3].appendChild(nav4);
+    // Remove legacy navigation controls; the new page navigation owns the flow.
+    ['promoWizardNext1','promoWizardBack2','promoWizardNext2','promoWizardBack3'].forEach(id=>{
+        const el=byId(id);if(el)el.remove();
+    });
+    // Place the new page stack inside the form, retaining hidden fields and all IDs.
+    const hidden=Array.from(form.children).filter(el=>el.tagName==='INPUT'&&el.type==='hidden');
+    form.innerHTML='';
+    hidden.forEach(el=>form.appendChild(el));
+    form.appendChild(head);form.appendChild(progress);
+    pages.forEach(page=>form.appendChild(page));
+    progress.querySelectorAll('button').forEach(button=>button.addEventListener('click',()=>{
+        const target=Number(button.id.replace('utomPromoProgress',''));
+        if(target===1||target<Number(form.dataset.utomPage||1))setPromoStep(target);
+    }));
+    byId('utomPromoNext1').addEventListener('click',()=>{
+        const error=promoAudienceError();
+        if(error){showToast(error,'error');return;}
+        const a=promoAudienceData();
+        byId('promoTargetType').value=a.targetType;
+        byId('promoTargetUsers').value=JSON.stringify(a.targetUserIds||[]);
+        byId('promoTargetRegisters').value=JSON.stringify(a.targetRegisterIds||[]);
+        byId('promoScopeType').value=a.targetScopeType;
+        byId('promoScopeId').value=a.targetScopeId||'';
+        setPromoStep(2);
+    });
+    byId('utomPromoBack2').addEventListener('click',()=>setPromoStep(1));
+    byId('utomPromoNext2').addEventListener('click',()=>{
+        if(!safeText(byId('promoName')?.value))return showToast('Enter a promotion name.','error');
+        if(byId('promoType').value==='discount'&&Number(byId('promoDiscountValue').value)<=0)return showToast('Enter a valid discount value.','error');
+        setPromoStep(3);
+    });
+    byId('utomPromoBack3').addEventListener('click',()=>setPromoStep(2));
+    byId('utomPromoNext3').addEventListener('click',()=>{
+        const applies=byId('promoApplicableTo').value;
+        if(applies==='specific-program'&&!byId('promoSpecificProgramId').value)return showToast('Please select a program.','error');
+        if(applies==='specific-course'&&!byId('promoSpecificCourseId').value)return showToast('Please select a course.','error');
+        if(applies==='specific-subfolder'&&!byId('promoSpecificSubfolderId').value)return showToast('Please select a topic.','error');
+        setPromoStep(4);
+    });
+    byId('utomPromoBack4').addEventListener('click',()=>setPromoStep(3));
+    byId('utomPromoNext4').addEventListener('click',()=>{
+        const start=byId('promoStartDate').value,end=byId('promoEndDate').value;
+        if(start&&end&&new Date(end)<=new Date(start))return showToast('End date must be after start date.','error');
+        setPromoStep(5);
+    });
+    // The preview page uses the existing preview builder and original submit listener.
+    const originalReset=resetPromoFlow;
+    resetPromoFlow=function(){
+        originalReset();
+        if(byId('promoAudienceType'))byId('promoAudienceType').value='all';
+        if(byId('promoCollegeTarget'))byId('promoCollegeTarget').value='';
+        updateCollegeSelection();
+        setPromoStep(1);
+    };
+    const originalOpen=openPromoForm;
+    openPromoForm=function(editId=null,preserve=false){
+        originalOpen(editId,preserve);
+        fillCollegeSelect();
+        if(editId){
+            const promoRows=(typeof promotions!=='undefined'&&Array.isArray(promotions))?promotions:asArray(window.promotions);
+            const record=promoRows.find(p=>p.id===editId);
+            if(record&&record.targetScopeType==='college'){
+                byId('promoAudienceType').value='college';
+                byId('promoCollegeTarget').value=record.targetCollegeId||record.targetScopeId||'';
+                updateCollegeSelection();
+            }
+        }
+        const type=byId('promoAudienceType');
+        if(type)type.dispatchEvent(new Event('change',{bubbles:true}));
+        setPromoStep(1);
+    };
+    // The audience selector may have been bound by the original script already.
+    const audience=byId('promoAudienceType');
+    if(audience){
+        audience.addEventListener('change',()=>{
+            const row=byId('promoAudienceCollegeRow');
+            if(row)row.style.display=audience.value==='college'?'flex':'none';
+            updateCollegeSelection();
+        });
+    }
+    const oldFill=fillPromoTargetLists;
+    if(typeof oldFill==='function'){
+        fillPromoTargetLists=function(){
+            oldFill();
+            fillCollegeSelect(byId('promoCollegeTarget')?.value);
+        };
+    }
+    ensureCollegeAudience();
+    patchAudienceLogic();
+    setPromoStep(1);
+    // Make the college option available after original target-list population too.
+    if(audience)audience.dispatchEvent(new Event('change',{bubbles:true}));
+}
+function boot(){
+    if(!byId('promoForm'))return;
+    ensureCollegeAudience();
+    addPageMarkup();
+    patchAudienceLogic();
+    const originalFill=fillPromoTargetLists;
+    if(typeof originalFill==='function'&&!originalFill.__utomWrapped){
+        const wrapped=function(){originalFill();fillCollegeSelect(byId('promoCollegeTarget')?.value);};
+        wrapped.__utomWrapped=true;fillPromoTargetLists=wrapped;
+    }
+    fillCollegeSelect();
+    window.addEventListener('utom:institution-data',()=>fillCollegeSelect(byId('promoCollegeTarget')?.value));
+    const audience=byId('promoAudienceType');
+    if(audience&&!audience.dataset.utomCollegeBound){
+        audience.dataset.utomCollegeBound='1';
+        audience.addEventListener('change',()=>{
+            const row=byId('promoAudienceCollegeRow');
+            if(row)row.style.display=audience.value==='college'?'flex':'none';
+            updateCollegeSelection();
+        });
+    }
+    // The app's Firebase listeners call fillPromoTargetLists when institution
+    // data and accounts arrive; the wrapper above refreshes this college list.
+}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot,{once:true});
+else boot();
+})();
+
+</script>
 
 <script id="utom-ca-styled-selectors">
 (function(){
@@ -33217,85 +33532,31 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 @media(max-width:760px){.utom-video-grid,.utom-history-filters{grid-template-columns:1fr}.utom-video-grid .wide,.utom-history-filters .wide{grid-column:auto}.utom-class-modal-filters{grid-template-columns:repeat(2,minmax(0,1fr))}.utom-class-modal-filters .wide{grid-column:span 2}.utom-shared-class-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.utom-feature-hero{padding:16px}.utom-feature-hero>i{font-size:28px}.utom-pupil-video-row{align-items:flex-start;flex-direction:column}}
 @media print{.utom-feature-hero{background:#173b69!important;color:#fff!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}.utom-history-actions,.utom-video-form-actions,.utom-class-modal{display:none!important}}
 </style>
-
-
-
-<!-- UTOM PROMOTION PAGE-BY-PAGE + COLLEGE AUTO-SELECT PATCH -->
-<style id="utom-promo-pages-polish">
-#promoComposeWrap{max-width:980px;margin:14px auto!important;padding:clamp(14px,2.5vw,26px)!important;border:1px solid #e6ebf2!important;border-radius:20px!important;background:linear-gradient(180deg,#fff 0%,#fbfcfe 100%)!important;box-shadow:0 12px 35px rgba(24,45,75,.07)!important}
-#promoComposeWrap>div:first-child{padding-bottom:12px;border-bottom:1px solid #edf0f5}
-#promoComposeWrap .promo-step-tag{display:inline-flex;align-items:center;justify-content:center;min-height:34px;padding:7px 13px;border-radius:30px;background:#f0f3f7;color:#78869a;font-size:10px;font-weight:800;border:1px solid #e3e8ef}
-#promoComposeWrap .promo-step-tag.active{background:#203b5e;color:#fff;border-color:#203b5e;box-shadow:0 4px 12px rgba(32,59,94,.16)}
-#promoComposeWrap .utom-promo-page{min-height:300px;padding:clamp(14px,2.2vw,24px);border:1px solid #e8edf3;border-radius:16px;background:#fff;box-shadow:0 5px 18px rgba(28,48,75,.035)}
-#promoComposeWrap .utom-promo-page h4{margin:0 0 14px;color:#203b5e;font-size:16px;font-weight:850}
-#promoComposeWrap .utom-promo-page-note{margin:-6px 0 16px;color:#8491a3;font-size:11px;line-height:1.5}
-#promoComposeWrap .utom-promo-page-nav{display:flex;justify-content:space-between;gap:10px;margin-top:18px;padding-top:14px;border-top:1px solid #edf0f5}
-#promoComposeWrap .utom-promo-page-nav button{min-width:112px;border-radius:11px!important;padding:10px 17px!important;font-weight:800!important}
-#promoWizardStep1,#promoWizardStep2,#promoWizardStep3{animation:utomPromoIn .2s ease}
-@keyframes utomPromoIn{from{opacity:.35;transform:translateY(5px)}to{opacity:1;transform:none}}
-#promoComposeWrap .utom-promo-page .form-row{margin:12px 0}
-#promoComposeWrap select,#promoComposeWrap input{border-radius:11px!important;min-height:42px}
-#promoComposeWrap .utom-promo-page-nav .btn-primary{background:linear-gradient(135deg,#203b5e,#315d8b)!important;color:#fff!important}
-@media(max-width:640px){#promoComposeWrap{padding:12px!important;border-radius:14px!important}#promoComposeWrap .utom-promo-page{min-height:0;padding:13px}#promoComposeWrap .utom-promo-page-nav button{flex:1;min-width:0}}
+<style id="utom-promo-pages-style">
+#promoComposeWrap.utom-promo-workspace{border:1px solid #e6eaf0;border-radius:20px;background:#fff;box-shadow:0 12px 34px rgba(25,42,70,.07);padding:clamp(14px,2.4vw,26px)}
+.utom-promo-heading{display:flex;align-items:center;gap:12px;margin:0 0 18px}
+.utom-promo-heading .utom-promo-mark{width:42px;height:42px;display:grid;place-items:center;border-radius:14px;background:#fff5e5;color:#b7791f;font-size:17px;flex:none}
+.utom-promo-heading h3{font-size:16px;font-weight:850;color:#172033;margin:0}
+.utom-promo-heading p{font-size:11px;color:#7c8798;margin:4px 0 0}
+.utom-promo-progress{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:7px;margin:0 0 20px}
+.utom-promo-progress button{border:0;background:#f1f4f8;color:#7b8798;border-radius:11px;padding:10px 5px;font-size:10px;font-weight:800;cursor:pointer;min-width:0}
+.utom-promo-progress button span{display:block;margin:0 auto 5px;width:22px;height:22px;border-radius:50%;background:#fff;line-height:22px;font-size:10px}
+.utom-promo-progress button.active{background:#fff3df;color:#9a6418;box-shadow:inset 0 0 0 1px #f1d6a8}
+.utom-promo-progress button.done{background:#edf7f1;color:#26734a}
+.utom-promo-page{display:none;min-height:270px;animation:utomPromoIn .18s ease}
+.utom-promo-page.active{display:block}
+.utom-promo-page h4{font-size:15px;font-weight:850;color:#1b2638;margin:0 0 6px}
+.utom-promo-page .utom-promo-hint{font-size:11px;color:#7b8798;margin:0 0 16px;line-height:1.55}
+.utom-promo-page .form-row{margin:12px 0}
+.utom-promo-page input,.utom-promo-page select{min-height:43px;border-radius:12px}
+.utom-promo-college-card{border:1px solid #e4e9f0;border-radius:15px;padding:14px;background:#fbfcfe;margin-top:12px}
+.utom-promo-college-count{font-size:12px;font-weight:800;color:#26734a}
+.utom-promo-nav{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:20px;padding-top:14px;border-top:1px solid #edf0f4}
+.utom-promo-nav button{min-width:110px}
+.utom-promo-audience-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin:14px 0}
+.utom-promo-audience-grid label{display:flex;align-items:center;gap:9px;padding:12px;border:1px solid #e3e8ef;border-radius:12px;background:#fff;font-size:12px;font-weight:700;cursor:pointer}
+.utom-promo-audience-grid label:has(input:checked){border-color:#d7a34d;background:#fff9ef;color:#875b17}
+.utom-promo-audience-grid input{min-height:auto;width:auto}
+@keyframes utomPromoIn{from{opacity:.55;transform:translateY(4px)}to{opacity:1;transform:translateY(0)}}
+@media(max-width:560px){.utom-promo-progress{gap:4px}.utom-promo-progress button{font-size:9px;padding:8px 2px}.utom-promo-progress button span{width:19px;height:19px;line-height:19px}.utom-promo-audience-grid{grid-template-columns:1fr}.utom-promo-nav button{min-width:0;flex:1}}
 </style>
-<script id="utom-promo-pages-college-select">
-(function(){
-'use strict';
-const $=id=>document.getElementById(id);
-function buildDetailPages(){
- const step=$('promoWizardStep2'); if(!step||step.dataset.pagesBuilt==='1')return;
- const ids=['promoName','promoType','promoDiscountFields','promoLearningScopeRow','promoSpecificProgramRow','promoSpecificCourseRow','promoSpecificSubfolderRow','promoCode','promoStartDate','promoEndDate','promoMaxUsers','promoUsageLimitPerUser'];
- const nodes=ids.map(id=>$(id)).filter(Boolean); if(!nodes.length)return;
- const pages=[
-  {title:'Promotion basics',note:'Give your promotion a name and choose the offer type.',ids:['promoName','promoType','promoDiscountFields']},
-  {title:'Learning content',note:'Choose which programmes, courses or topics this promotion covers.',ids:['promoLearningScopeRow','promoSpecificProgramRow','promoSpecificCourseRow','promoSpecificSubfolderRow']},
-  {title:'Code and schedule',note:'Set an optional promo code, validity dates and usage limits.',ids:['promoCode','promoStartDate','promoEndDate','promoMaxUsers','promoUsageLimitPerUser']}
- ];
- const originalBack=$('promoWizardBack2'),originalNext=$('promoWizardNext2');
- const header=step.querySelector('[data-promo-step="1"]')?.parentElement;
- const pageHost=document.createElement('div');pageHost.id='utomPromoDetailPages';
- pages.forEach((pg,i)=>{const panel=document.createElement('section');panel.className='utom-promo-page';panel.dataset.detailPage=String(i);panel.hidden=i!==0;panel.innerHTML=`<h4>${pg.title}</h4><p class="utom-promo-page-note">${pg.note}</p>`;pg.ids.forEach(id=>{const el=$(id);if(el){const row=el.closest('.form-row')||el;panel.appendChild(row);}});pageHost.appendChild(panel);});
- const nav=document.createElement('div');nav.className='utom-promo-page-nav';nav.innerHTML='<button type="button" class="btn-outline" id="utomPromoDetailBack">Back</button><span id="utomPromoDetailCount" style="align-self:center;color:#8793a4;font-size:11px;font-weight:800">Page 1 of 3</span><button type="button" class="btn-primary" id="utomPromoDetailNext">Next <i class="fas fa-arrow-right"></i></button>';
- // Remove old step-2 navigation; the new page navigation replaces it.
- originalBack?.remove();originalNext?.remove();
- step.appendChild(pageHost);step.appendChild(nav);step.dataset.pagesBuilt='1';
- let current=0;
- function show(n){current=Math.max(0,Math.min(2,n));pageHost.querySelectorAll('[data-detail-page]').forEach((el,i)=>el.hidden=i!==current);$('utomPromoDetailCount').textContent=`Page ${current+1} of 3`;$('utomPromoDetailBack').textContent=current===0?'Back to audience':'Back';$('utomPromoDetailNext').innerHTML=current===2?'Preview <i class="fas fa-eye"></i>':'Next <i class="fas fa-arrow-right"></i>';}
- $('utomPromoDetailBack').addEventListener('click',()=>{if(current>0)show(current-1);else if(typeof window.promoWizardGo==='function')window.promoWizardGo(1);else{$('promoWizardStep2').style.display='none';$('promoWizardStep1').style.display='block';}});
- $('utomPromoDetailNext').addEventListener('click',()=>{
-  if(current===0){if(!$('promoName').value.trim())return window.showToast?.('Enter a promotion name.','error');if($('promoType').value==='discount'&&Number($('promoDiscountValue').value)<=0)return window.showToast?.('Enter a valid discount value.','error');show(1);return;}
-  if(current===1){const kind=$('promoApplicableTo')?.value||'all';if(kind==='specific-program'&&!$('promoSpecificProgramId')?.value)return window.showToast?.('Select a programme.','error');if(kind==='specific-course'&&!$('promoSpecificCourseId')?.value)return window.showToast?.('Select a course.','error');if(kind==='specific-subfolder'&&!$('promoSpecificSubfolderId')?.value)return window.showToast?.('Select a topic.','error');show(2);return;}
-  const st=$('promoStartDate')?.value,en=$('promoEndDate')?.value;if(st&&en&&new Date(en)<=new Date(st))return window.showToast?.('End date must be after start date.','error');
-  if(typeof window.buildPromoPreview==='function')window.buildPromoPreview();
-  if(typeof window.promoWizardGo==='function')window.promoWizardGo(3);else{$('promoWizardStep2').style.display='none';$('promoWizardStep3').style.display='block';}
- });
- // Make the original wizard's step navigation reset to the first detail page.
- const oldGo=window.promoWizardGo;
- if(typeof oldGo==='function'&&!oldGo.__utomWrapped){const wrapped=function(n){oldGo(n);if(n===2)show(0);};wrapped.__utomWrapped=true;window.promoWizardGo=wrapped;}
- show(0);
-}
-function autoSelectCollegeAccounts(){
- const inst=$('utomAudienceInstitution');if(!inst||inst.dataset.collegeAuto==='1')return;inst.dataset.collegeAuto='1';
- inst.addEventListener('change',()=>{
-  // The institution dropdown is populated for the current audience role.
-  if($('utomAudienceRole')?.value!=='college')return;
-  const selected=inst.value;
-  const role=$('utomAudienceRole');
-  if(!selected)return;
-  // Select every currently registered student and lecturer belonging to this college.
-  const bridge=window.utomAdminBridge;if(!bridge)return;
-  const users=(bridge.users||[]).filter(p=>String(p.role||'').toLowerCase()==='student');
-  const lecturers=bridge.lecturers||[];
-  const all=[...users,...lecturers];
-  const ids=all.filter(p=>String(p.customFields?.collegeId||p.collegeId||'')===String(selected)).map(p=>String(p.uid||p.id||'')).filter(Boolean);
-  // The modal script owns the Set in its closure; selecting the rendered rows updates it reliably.
-  const results=$('utomAudienceResults');if(results){results.querySelectorAll('input[data-audience-uid]').forEach(cb=>{cb.checked=ids.includes(String(cb.dataset.audienceUid));cb.dispatchEvent(new Event('change',{bubbles:true}));});}
-  const count=$('utomAudienceCount');if(count)count.textContent=`${ids.length} selected`;
- });
-}
-function boot(){buildDetailPages();autoSelectCollegeAccounts();}
-if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',()=>setTimeout(boot,250));else setTimeout(boot,250);
-const observer=new MutationObserver(()=>{buildDetailPages();autoSelectCollegeAccounts();});
-if(document.documentElement)observer.observe(document.documentElement,{childList:true,subtree:true});
-})();
-</script>
