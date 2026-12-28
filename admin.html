@@ -12891,7 +12891,8 @@ function buildStudentProfileRows(user){
             const filtered = usersWithBan.filter(u => {
                 const haystack = [u.firstName,u.middleName,u.lastName,u.email,u.phone,u.uid,...Object.values(u.customFields||{}).filter(v=>typeof v!=='object')].join(' ').toLowerCase();
                 return !search || haystack.includes(search);
-            }).filter(u=>(!qFilter||userQualification(u)===qFilter)&&(!cFilter||userCollege(u)===cFilter));
+            }).filter(u=>(!qFilter||userQualification(u)===qFilter)&&(!cFilter||userCollege(u)===cFilter))
+                .filter(u=>{ try { return typeof window.utomAdminExtraFilter !== 'function' || window.utomAdminExtraFilter(u); } catch(error) { console.warn('UTOM extra user filter:',error); return true; } });
             container.innerHTML = filtered.map(u => {
                 const name = `${u.firstName || ''} ${u.lastName || ''}`.trim() || 'User';
                 const email = u.email || 'No email';
@@ -19060,6 +19061,8 @@ updateCourseSelects = function () {
 
             onValue(registrationSetupRef, (snap) => {
     registrationSetup = snap.val() || {};
+    utomExtensionSetupReady = true;
+    window.dispatchEvent(new CustomEvent('utom:institution-data', { detail:{ source:'registrationSetup' } }));
     refreshUserFilterOptions();
     renderUsers();
     renderProgramsList();
@@ -19124,6 +19127,8 @@ onValue(classNotesRef, (snap) => {
                 scheduleRender('settings');
                 scheduleRender('home');
                 scheduleRender('account');
+                utomExtensionUsersReady = true;
+                window.dispatchEvent(new CustomEvent('utom:institution-data', { detail:{ source:'users' } }));
                 if (document.getElementById('popupSection')?.classList.contains('active')) {
                     resetPopupFlow();
                     renderPopupUserList();
@@ -19358,6 +19363,8 @@ onValue(classNotesRef, (snap) => {
                 try {
                     const data = snap.val();
                     registers = data ? Object.entries(data).map(([id, d]) => ({ id, ...d })) : [];
+                    utomExtensionRegistersReady = true;
+                    window.dispatchEvent(new CustomEvent('utom:institution-data', { detail:{ source:'registers' } }));
                     fillPromoTargetLists();
                     scheduleRender('testExams');
                     scheduleRender('registers');
@@ -24150,7 +24157,7 @@ function renderOngoingList() {
             const container = document.getElementById('registersListContainer');
             if (!container) return;
             const search = (document.getElementById('registersSearch')?.value || '').toLowerCase();
-            let filtered = registers;
+            let filtered = registers.filter(register => register.isDerivedClass !== true);
             if (search) {
                 filtered = filtered.filter(r =>
                     (r.name || '').toLowerCase().includes(search) ||
@@ -29555,6 +29562,76 @@ body.dark-mode .payment-settings-status{background:#39281e!important;border-colo
             showPage('home');
         })();
 
+
+        // =====================================================================
+        // UTOM ADMIN EXTENSION BRIDGE
+        // Gives the separately loaded institutional workspace a safe, read-only
+        // view of the existing module state and narrowly scoped database actions.
+        // The original database paths and records remain the source of truth.
+        // =====================================================================
+        let utomExtensionPupils = [];
+        let utomExtensionTeachers = [];
+        let utomExtensionUsersReady = false;
+        let utomExtensionPupilsReady = false;
+        let utomExtensionTeachersReady = false;
+        let utomExtensionSetupReady = false;
+        let utomExtensionRegistersReady = false;
+        const utomExtensionPupilsRef = ref(db, 'pupils');
+        const utomExtensionTeachersRef = ref(db, 'teachers');
+        onValue(utomExtensionPupilsRef, snap => {
+            const value = snap.val() || {};
+            utomExtensionPupils = Object.entries(value).map(([id, row]) => ({ uid:id, id, ...(row || {}) }));
+            utomExtensionPupilsReady = true;
+            window.dispatchEvent(new CustomEvent('utom:institution-data', { detail:{ source:'pupils' } }));
+        }, err => console.warn('UTOM pupils extension listener:', err));
+        onValue(utomExtensionTeachersRef, snap => {
+            const value = snap.val() || {};
+            utomExtensionTeachers = Object.entries(value).map(([id, row]) => ({ uid:id, id, ...(row || {}) }));
+            utomExtensionTeachersReady = true;
+            window.dispatchEvent(new CustomEvent('utom:institution-data', { detail:{ source:'teachers' } }));
+        }, err => console.warn('UTOM teachers extension listener:', err));
+
+        window.utomAdminBridge = {
+            get users(){ return users.slice(); },
+            get pupils(){ return utomExtensionPupils.slice(); },
+            get teachers(){ return utomExtensionTeachers.slice(); },
+            get programs(){ return programs.slice(); },
+            get registers(){ return registers.slice(); },
+            get assessments(){ return assessments.slice(); },
+            get registrationSetup(){ return registrationSetup || {}; },
+            get currentAdmin(){ return currentAdmin; },
+            get ready(){ return utomExtensionUsersReady && utomExtensionPupilsReady && utomExtensionTeachersReady && utomExtensionSetupReady && utomExtensionRegistersReady; },
+            refreshUsers(){ try { renderUsers(); } catch(error) { console.warn('UTOM users refresh:', error); } },
+            refreshAssessmentSelectors(){
+                try {
+                    updateTestExamsDropdowns();
+                    ['test','quiz','exam','assignment'].forEach(type => {
+                        const picker = window._multiRegisterSelects && window._multiRegisterSelects[type];
+                        if (picker && typeof picker.renderRegisterOptions === 'function') picker.renderRegisterOptions();
+                    });
+                    fillPromoTargetLists();
+                } catch(error) { console.warn('UTOM assessment selector refresh:', error); }
+            },
+            async saveDerivedRegister(id, payload){
+                if(!id || !payload || payload.isDerivedClass !== true) throw new Error('Invalid generated class register.');
+                await set(ref(db, 'registers/' + id), payload);
+                return id;
+            },
+            async removeDerivedRegister(id){
+                if(!id) return false;
+                await remove(ref(db, 'registers/' + id));
+                return true;
+            },
+            async readPath(path){
+                const snap = await get(ref(db, path));
+                return snap.exists() ? snap.val() : null;
+            }
+        };
+        // Extra user filters are evaluated inside the original renderUsers pipeline.
+        // The extension never replaces the original user renderer or card actions.
+        window.utomAdminExtraFilter = window.utomAdminExtraFilter || (() => true);
+        window.renderUsers = renderUsers;
+
     </script>
 
 <script id="utom-ca-styled-selectors">
@@ -31117,227 +31194,1763 @@ body.dark-mode .tx-relative-time{color:#ffd18a!important}
   .utom-command-status{max-width:100%!important;white-space:normal!important}
   .utom-welcome-title{font-size:clamp(23px,7vw,34px)!important;letter-spacing:-.5px!important}
 }
+</style>\n\n<!-- ===================================================================== -->
+<!-- UTOM ADVANCED INSTITUTIONAL ADMINISTRATION SUITE                       -->
+<!-- Generated classes, institution explorer, user filters and UI system.   -->
+<!-- Existing Firebase schema and original Admin Studio workflows retained. -->
+<!-- ===================================================================== -->
+<style id="utom-advanced-admin-design-system">
+:root {
+    --utom-ink: #172033;
+    --utom-muted: #718096;
+    --utom-line: #e5eaf1;
+    --utom-surface: #ffffff;
+    --utom-surface-soft: #f7f9fc;
+    --utom-accent: #c47f1a;
+    --utom-accent-strong: #a7650c;
+    --utom-accent-soft: #fff5e5;
+    --utom-success: #16845b;
+    --utom-danger: #c53b4a;
+    --utom-focus: rgba(196,127,26,.18);
+    --utom-control-height: 42px;
+    --utom-control-radius: 12px;
+    --utom-panel-radius: 17px;
+    --utom-motion: 220ms cubic-bezier(.2,.75,.25,1);
+}
+
+/* Universal sizing and predictable text wrapping. */
+#usersSection,
+#institutionOverviewSection,
+#utomClassDirectorySection {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    overflow: visible;
+}
+
+#usersSection *,
+#institutionOverviewSection *,
+#utomClassDirectorySection * {
+    box-sizing: border-box;
+}
+
+#usersSection .form-card,
+#institutionOverviewSection .form-card,
+#utomClassDirectorySection .form-card {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    overflow: visible;
+}
+
+#usersSection h2,
+#usersSection h3,
+#institutionOverviewSection h1,
+#institutionOverviewSection h2,
+#institutionOverviewSection h3,
+#utomClassDirectorySection h2,
+#utomClassDirectorySection h3 {
+    max-width: 100%;
+    line-height: 1.35;
+    overflow-wrap: anywhere;
+    word-break: normal;
+}
+
+#usersSection p,
+#institutionOverviewSection p,
+#utomClassDirectorySection p,
+#usersSection small,
+#institutionOverviewSection small,
+#utomClassDirectorySection small {
+    max-width: 100%;
+    line-height: 1.55;
+    overflow-wrap: anywhere;
+}
+
+/* Advanced native selector styling across all existing admin pages. */
+.app-root select,
+.app-root input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
+.app-root textarea,
+.modal-overlay select,
+.modal-overlay input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
+.modal-overlay textarea {
+    min-width: 0;
+    max-width: 100%;
+    min-height: var(--utom-control-height);
+    border: 1px solid #dce3ed;
+    border-radius: var(--utom-control-radius);
+    background-color: #fff;
+    color: var(--utom-ink);
+    font-family: Inter, -apple-system, BlinkMacSystemFont, sans-serif;
+    font-size: 12px;
+    font-weight: 550;
+    line-height: 1.45;
+    letter-spacing: 0;
+    box-shadow: 0 2px 8px rgba(20,34,55,.035);
+    transition: border-color var(--utom-motion), box-shadow var(--utom-motion), background-color var(--utom-motion), transform var(--utom-motion);
+}
+
+.app-root select,
+.modal-overlay select {
+    appearance: none;
+    -webkit-appearance: none;
+    padding: 10px 39px 10px 13px;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%236c788b' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 13px center;
+    background-size: 15px;
+    cursor: pointer;
+    text-overflow: ellipsis;
+}
+
+.app-root select:hover,
+.modal-overlay select:hover {
+    border-color: #c99a50;
+    background-color: #fffdfa;
+    box-shadow: 0 4px 12px rgba(30,43,65,.07);
+}
+
+.app-root select:focus,
+.app-root input:focus,
+.app-root textarea:focus,
+.modal-overlay select:focus,
+.modal-overlay input:focus,
+.modal-overlay textarea:focus {
+    outline: none;
+    border-color: var(--utom-accent);
+    box-shadow: 0 0 0 3px var(--utom-focus), 0 3px 10px rgba(20,34,55,.045);
+}
+
+.app-root select:disabled,
+.app-root input:disabled,
+.app-root textarea:disabled,
+.modal-overlay select:disabled,
+.modal-overlay input:disabled,
+.modal-overlay textarea:disabled {
+    opacity: .62;
+    cursor: not-allowed;
+    background-color: #f2f4f7;
+}
+
+.app-root select option,
+.modal-overlay select option {
+    padding: 10px;
+    color: #1c2739;
+    background: #fff;
+    font-size: 12px;
+}
+
+.app-root input::placeholder,
+.app-root textarea::placeholder,
+.modal-overlay input::placeholder,
+.modal-overlay textarea::placeholder {
+    color: #98a2b2;
+    opacity: 1;
+    font-weight: 450;
+}
+
+.app-root input[type="checkbox"],
+.app-root input[type="radio"],
+.modal-overlay input[type="checkbox"],
+.modal-overlay input[type="radio"] {
+    accent-color: var(--utom-accent);
+    width: 16px;
+    height: 16px;
+    min-width: 16px;
+    min-height: 16px;
+    cursor: pointer;
+}
+
+.app-root input[type="file"],
+.modal-overlay input[type="file"] {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    font-size: 11px;
+    color: var(--utom-muted);
+}
+
+.app-root button,
+.modal-overlay button {
+    max-width: 100%;
+    min-width: 0;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    line-height: 1.4;
+    transition: transform var(--utom-motion), box-shadow var(--utom-motion), border-color var(--utom-motion), background-color var(--utom-motion);
+}
+
+.app-root button:focus-visible,
+.modal-overlay button:focus-visible,
+.app-root a:focus-visible,
+.modal-overlay a:focus-visible {
+    outline: 3px solid var(--utom-focus);
+    outline-offset: 2px;
+}
+
+/* Selector rows and filter controls. */
+.utom-advanced-filter-panel {
+    display: grid;
+    grid-template-columns: minmax(180px,1.3fr) repeat(5,minmax(135px,1fr));
+    gap: 9px;
+    width: 100%;
+    margin: 13px 0 12px;
+    padding: 13px;
+    border: 1px solid var(--utom-line);
+    border-radius: 15px;
+    background: linear-gradient(145deg,#fff,#fafbfd);
+    box-shadow: 0 4px 16px rgba(24,38,60,.035);
+}
+
+.utom-advanced-filter-panel .utom-filter-field {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    min-width: 0;
+}
+
+.utom-filter-field label {
+    color: #758196;
+    font-size: 9px;
+    font-weight: 850;
+    letter-spacing: .65px;
+    text-transform: uppercase;
+    overflow-wrap: anywhere;
+}
+
+.utom-advanced-filter-panel select,
+.utom-advanced-filter-panel input {
+    width: 100%;
+    min-width: 0;
+    height: 40px;
+    min-height: 40px;
+}
+
+.utom-filter-actions {
+    display: flex;
+    align-items: flex-end;
+    gap: 7px;
+    min-width: 0;
+}
+
+.utom-filter-actions button {
+    min-height: 40px;
+    flex: 1 1 auto;
+}
+
+.utom-filter-count {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    width: 100%;
+    padding: 8px 11px;
+    border: 1px solid #e9edf3;
+    border-radius: 10px;
+    background: #fafbfd;
+    color: #6e7a8e;
+    font-size: 10px;
+    font-weight: 650;
+}
+
+.utom-filter-count strong {
+    color: #9a620f;
+    font-size: 12px;
+    font-weight: 900;
+}
+
+/* New institution workspace. */
+.utom-institution-hero {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 18px;
+    width: 100%;
+    min-width: 0;
+    margin-bottom: 14px;
+    padding: 18px 19px;
+    border: 1px solid #f0dfc4;
+    border-radius: 17px;
+    background: linear-gradient(120deg,#fffaf2,#fff 72%);
+}
+
+.utom-institution-hero-copy {
+    min-width: 0;
+    flex: 1 1 auto;
+}
+
+.utom-institution-eyebrow {
+    display: block;
+    margin-bottom: 5px;
+    color: #a56a17;
+    font-size: 9px;
+    font-weight: 900;
+    letter-spacing: 1.2px;
+    text-transform: uppercase;
+}
+
+.utom-institution-hero h2 {
+    margin: 0 0 4px;
+    color: #202b3d;
+    font-size: 19px;
+    font-weight: 850;
+    letter-spacing: -.35px;
+}
+
+.utom-institution-hero p {
+    margin: 0;
+    color: #778397;
+    font-size: 11px;
+}
+
+.utom-institution-hero-icon {
+    display: grid;
+    place-items: center;
+    flex: 0 0 48px;
+    width: 48px;
+    height: 48px;
+    border: 1px solid #f0dfc4;
+    border-radius: 15px;
+    background: #fff;
+    color: #b97719;
+    font-size: 20px;
+}
+
+.utom-institution-metrics {
+    display: grid;
+    grid-template-columns: repeat(7,minmax(0,1fr));
+    gap: 9px;
+    width: 100%;
+    margin: 12px 0 15px;
+}
+
+.utom-institution-metric {
+    min-width: 0;
+    padding: 12px;
+    border: 1px solid #e9edf3;
+    border-radius: 13px;
+    background: #fff;
+    box-shadow: 0 3px 12px rgba(20,34,55,.03);
+}
+
+.utom-institution-metric strong {
+    display: block;
+    margin-bottom: 3px;
+    color: #a76b17;
+    font-size: 22px;
+    font-weight: 900;
+    line-height: 1.2;
+    font-variant-numeric: tabular-nums;
+}
+
+.utom-institution-metric span {
+    display: block;
+    color: #758196;
+    font-size: 9px;
+    font-weight: 800;
+    letter-spacing: .25px;
+    line-height: 1.4;
+    overflow-wrap: anywhere;
+}
+
+.utom-institution-toolbar {
+    display: grid;
+    grid-template-columns: minmax(190px,1fr) minmax(150px,.65fr) auto;
+    gap: 9px;
+    width: 100%;
+    margin: 0 0 12px;
+}
+
+.utom-institution-toolbar input,
+.utom-institution-toolbar select {
+    width: 100%;
+    min-width: 0;
+}
+
+.utom-institution-tabs {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    width: 100%;
+    margin: 0 0 12px;
+    padding: 5px;
+    border: 1px solid #e9edf3;
+    border-radius: 12px;
+    background: #f8fafc;
+    overflow-x: auto;
+    scrollbar-width: thin;
+}
+
+.utom-institution-tab {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    min-height: 34px;
+    padding: 8px 12px;
+    border: 1px solid transparent;
+    border-radius: 9px;
+    background: transparent;
+    color: #718096;
+    font-size: 10px;
+    font-weight: 800;
+    white-space: nowrap;
+    cursor: pointer;
+}
+
+.utom-institution-tab:hover {
+    border-color: #ead8bb;
+    background: #fff;
+    color: #8e5c13;
+}
+
+.utom-institution-tab.active {
+    border-color: #eed9b6;
+    background: #fff;
+    color: #9c6414;
+    box-shadow: 0 2px 7px rgba(30,40,55,.045);
+}
+
+.utom-institution-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fit,minmax(min(100%,330px),1fr));
+    gap: 10px;
+    width: 100%;
+}
+
+.utom-institution-card {
+    min-width: 0;
+    padding: 14px;
+    border: 1px solid #e7ebf1;
+    border-radius: 15px;
+    background: #fff;
+    box-shadow: 0 4px 14px rgba(20,34,55,.035);
+    transition: transform var(--utom-motion), box-shadow var(--utom-motion), border-color var(--utom-motion);
+}
+
+.utom-institution-card:hover {
+    transform: translateY(-2px);
+    border-color: #e4cfad;
+    box-shadow: 0 8px 20px rgba(20,34,55,.07);
+}
+
+.utom-institution-card-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 10px;
+    min-width: 0;
+    margin-bottom: 11px;
+}
+
+.utom-institution-card-title {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    min-width: 0;
+}
+
+.utom-institution-card-icon {
+    display: grid;
+    place-items: center;
+    flex: 0 0 35px;
+    width: 35px;
+    height: 35px;
+    border-radius: 11px;
+    background: #fff5e6;
+    color: #a96c17;
+    font-size: 14px;
+}
+
+.utom-institution-card-title h3 {
+    margin: 0 0 3px;
+    color: #273247;
+    font-size: 12px;
+    font-weight: 850;
+}
+
+.utom-institution-card-title p {
+    margin: 0;
+    color: #8a95a5;
+    font-size: 9px;
+}
+
+.utom-institution-kind {
+    display: inline-flex;
+    align-items: center;
+    flex: 0 0 auto;
+    max-width: 120px;
+    padding: 5px 8px;
+    border: 1px solid #f0e2cd;
+    border-radius: 8px;
+    background: #fffaf2;
+    color: #996216;
+    font-size: 8px;
+    font-weight: 900;
+    letter-spacing: .35px;
+    text-transform: uppercase;
+    overflow-wrap: anywhere;
+}
+
+.utom-institution-card-stats {
+    display: grid;
+    grid-template-columns: repeat(3,minmax(0,1fr));
+    gap: 6px;
+    margin: 10px 0;
+}
+
+.utom-institution-card-stat {
+    min-width: 0;
+    padding: 8px;
+    border-radius: 9px;
+    background: #f7f9fc;
+}
+
+.utom-institution-card-stat strong {
+    display: block;
+    color: #26344a;
+    font-size: 15px;
+    font-weight: 900;
+    line-height: 1.2;
+}
+
+.utom-institution-card-stat span {
+    display: block;
+    margin-top: 3px;
+    color: #8792a2;
+    font-size: 8px;
+    font-weight: 800;
+    text-transform: uppercase;
+}
+
+.utom-institution-structure {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+    margin-top: 8px;
+}
+
+.utom-structure-chip {
+    display: inline-flex;
+    align-items: center;
+    max-width: 100%;
+    padding: 5px 8px;
+    border: 1px solid #e8edf3;
+    border-radius: 7px;
+    background: #fafbfd;
+    color: #647187;
+    font-size: 9px;
+    font-weight: 700;
+    overflow-wrap: anywhere;
+}
+
+.utom-institution-card-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 6px;
+    margin-top: 11px;
+    padding-top: 10px;
+    border-top: 1px solid #edf0f4;
+}
+
+.utom-institution-card-actions button {
+    min-height: 31px;
+    padding: 7px 10px;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    background: #fff;
+    color: #5c6a7f;
+    font-size: 9px;
+    font-weight: 800;
+    cursor: pointer;
+}
+
+.utom-institution-card-actions button:hover {
+    border-color: #d8b77f;
+    background: #fffaf2;
+    color: #94600f;
+}
+
+/* Class directory deliberately does not render student names or membership. */
+.utom-class-directory-note {
+    display: flex;
+    align-items: flex-start;
+    gap: 9px;
+    margin: 10px 0 13px;
+    padding: 11px 12px;
+    border: 1px solid #dcebe5;
+    border-radius: 11px;
+    background: #f5fbf8;
+    color: #47715f;
+    font-size: 10px;
+    line-height: 1.5;
+}
+
+.utom-class-directory-note i {
+    flex: 0 0 auto;
+    margin-top: 1px;
+    color: #16845b;
+}
+
+.utom-class-directory-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit,minmax(min(100%,300px),1fr));
+    gap: 9px;
+}
+
+.utom-class-directory-card {
+    min-width: 0;
+    padding: 13px;
+    border: 1px solid #e7ebf1;
+    border-radius: 13px;
+    background: #fff;
+}
+
+.utom-class-directory-card h3 {
+    margin: 0 0 7px;
+    color: #263349;
+    font-size: 12px;
+    font-weight: 850;
+}
+
+.utom-class-directory-card .class-directory-label {
+    display: block;
+    color: #9c6414;
+    font-size: 10px;
+    font-weight: 850;
+    overflow-wrap: anywhere;
+}
+
+.utom-class-directory-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 9px;
+}
+
+.utom-class-directory-meta span {
+    display: inline-flex;
+    padding: 5px 7px;
+    border-radius: 7px;
+    background: #f5f7fa;
+    color: #718096;
+    font-size: 8px;
+    font-weight: 800;
+}
+
+.utom-class-directory-count {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    margin-top: 10px;
+    color: #738096;
+    font-size: 9px;
+    font-weight: 750;
+}
+
+/* Page motion: horizontal slide with reduced-motion accessibility. */
+.app-content .section.active {
+    animation: utomAdminPageEnter 300ms cubic-bezier(.2,.72,.25,1) both;
+    transform-origin: top center;
+}
+
+@keyframes utomAdminPageEnter {
+    0% { opacity: 0; transform: translate3d(18px,0,0); }
+    100% { opacity: 1; transform: translate3d(0,0,0); }
+}
+
+.utom-institution-card,
+.utom-class-directory-card,
+.utom-institution-metric {
+    animation: utomAdminCardEnter 280ms ease both;
+}
+
+@keyframes utomAdminCardEnter {
+    from { opacity: .25; transform: translateY(7px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .app-content .section.active,
+    .utom-institution-card,
+    .utom-class-directory-card,
+    .utom-institution-metric {
+        animation: none !important;
+        transition: none !important;
+    }
+}
+
+/* Laptop and tablet breakpoints. */
+@media (max-width: 1180px) {
+    .utom-advanced-filter-panel {
+        grid-template-columns: repeat(3,minmax(0,1fr));
+    }
+    .utom-institution-metrics {
+        grid-template-columns: repeat(4,minmax(0,1fr));
+    }
+}
+
+@media (max-width: 780px) {
+    .utom-advanced-filter-panel {
+        grid-template-columns: repeat(2,minmax(0,1fr));
+        padding: 10px;
+    }
+    .utom-institution-metrics {
+        grid-template-columns: repeat(3,minmax(0,1fr));
+    }
+    .utom-institution-toolbar {
+        grid-template-columns: minmax(0,1fr) minmax(0,1fr);
+    }
+    .utom-institution-toolbar input {
+        grid-column: 1 / -1;
+    }
+}
+
+@media (max-width: 560px) {
+    .app-root select,
+    .app-root input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
+    .app-root textarea,
+    .modal-overlay select,
+    .modal-overlay input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
+    .modal-overlay textarea {
+        font-size: 11px;
+    }
+    .utom-advanced-filter-panel {
+        grid-template-columns: minmax(0,1fr);
+        gap: 8px;
+    }
+    .utom-institution-hero {
+        align-items: flex-start;
+        padding: 13px;
+    }
+    .utom-institution-hero h2 {
+        font-size: 16px;
+    }
+    .utom-institution-hero-icon {
+        width: 39px;
+        height: 39px;
+        flex-basis: 39px;
+        font-size: 16px;
+    }
+    .utom-institution-metrics {
+        grid-template-columns: repeat(2,minmax(0,1fr));
+        gap: 7px;
+    }
+    .utom-institution-metric {
+        padding: 10px;
+    }
+    .utom-institution-metric strong {
+        font-size: 19px;
+    }
+    .utom-institution-toolbar {
+        grid-template-columns: minmax(0,1fr);
+    }
+    .utom-institution-toolbar input {
+        grid-column: auto;
+    }
+    .utom-institution-list,
+    .utom-class-directory-grid {
+        grid-template-columns: minmax(0,1fr);
+    }
+    .utom-institution-card {
+        padding: 11px;
+    }
+    .utom-institution-card-actions {
+        justify-content: stretch;
+    }
+    .utom-institution-card-actions button {
+        flex: 1 1 0;
+    }
+}
+
+@media (max-width: 360px) {
+    .utom-institution-card-stats {
+        grid-template-columns: minmax(0,1fr);
+    }
+    .utom-institution-tabs {
+        gap: 4px;
+    }
+    .utom-institution-tab {
+        padding: 7px 9px;
+    }
+}
 </style>
 
+<script id="utom-advanced-institutional-admin">
+(function () {
+    'use strict';
 
-<!-- UTOM ADMIN EXTENSION: class-aware administration, institution overview and responsive polish -->
-<style id="utom-admin-final-polish">
-:root{--utom-ui-text:12px}
-html,body{max-width:100%;overflow-x:hidden}
-.app-root,.app-content,.section{min-width:0;max-width:100%}
-.app-content{scroll-behavior:smooth}
-.app-content .section.active{animation:utomPageSlide .28s cubic-bezier(.2,.7,.2,1) both}
-@keyframes utomPageSlide{from{opacity:.25;transform:translate3d(0,12px,0)}to{opacity:1;transform:translate3d(0,0,0)}}
-.app-content input,.app-content select,.app-content textarea,.modal-overlay input,.modal-overlay select,.modal-overlay textarea{
- max-width:100%;min-width:0;font-size:12px!important;line-height:1.4;overflow-wrap:anywhere
-}
-.app-content select,.modal-overlay select,select{
- appearance:none!important;-webkit-appearance:none!important;
- background-color:#fff!important;
- background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%23707886' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E")!important;
- background-repeat:no-repeat!important;background-position:right 13px center!important;
- padding:10px 36px 10px 13px!important;border:1px solid #dce1e8!important;border-radius:12px!important;
- box-shadow:0 2px 7px rgba(25,35,55,.035);transition:border-color .18s,box-shadow .18s
-}
-.app-content select:focus,.app-content input:focus,.app-content textarea:focus{
- outline:none!important;border-color:#d99a32!important;box-shadow:0 0 0 3px rgba(245,176,66,.14)!important
-}
-.app-content button{max-width:100%;overflow-wrap:anywhere}
-.app-content .form-card,.app-content .card,.app-content .user-card{min-width:0;max-width:100%}
-.utom-admin-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,205px),1fr));gap:11px;width:100%}
-.utom-admin-tile{background:#fff;border:1px solid #e9edf2;border-radius:15px;padding:14px;min-width:0;box-shadow:0 4px 15px rgba(20,30,50,.035)}
-.utom-admin-tile h4{font-size:12px;margin:0 0 5px;overflow-wrap:anywhere}
-.utom-admin-tile p{font-size:11px;color:#778092;line-height:1.5;overflow-wrap:anywhere}
-.utom-admin-kpi{font-size:23px;font-weight:800;color:#b8791c;line-height:1.2}
-.utom-filter-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),1fr));gap:8px;margin:10px 0}
-.utom-filter-grid>*{width:100%;min-width:0}
-.utom-table-wrap{width:100%;overflow-x:auto;border:1px solid #edf0f4;border-radius:13px;background:#fff}
-.utom-table-wrap table{width:100%;border-collapse:collapse;min-width:540px;font-size:11px}
-.utom-table-wrap th,.utom-table-wrap td{padding:10px 12px;text-align:left;border-bottom:1px solid #edf0f4;overflow-wrap:anywhere}
-.utom-table-wrap th{background:#f7f8fa;color:#5f6878;font-weight:700}
-.utom-class-label{display:inline-flex;max-width:100%;padding:5px 9px;border-radius:8px;background:#fff6e8;color:#98600d;font-size:10px;font-weight:750;overflow-wrap:anywhere}
-.utom-muted{color:#87909e;font-size:10px}
-@media(max-width:650px){
- .app-content{padding-left:10px!important;padding-right:10px!important}
- .app-content .form-card{padding:13px!important}
- .app-content h1{font-size:19px!important}.app-content h2{font-size:17px!important}.app-content h3{font-size:14px!important}
- .app-content .form-row{gap:7px!important}
- .utom-admin-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
- .utom-admin-tile{padding:11px}.utom-admin-kpi{font-size:20px}
-}
-@media(max-width:390px){.utom-admin-grid{grid-template-columns:1fr}}
-</style>
-<script id="utom-class-admin-extension">
-(function(){
-'use strict';
-const $=id=>document.getElementById(id);
-const esc=v=>typeof escapeHtml==='function'?escapeHtml(String(v??'')):String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const objEntries=o=>Object.entries(o&&typeof o==='object'?o:{});
-const norm=s=>String(s??'').trim().toLowerCase();
-function field(u,keys){const cf=u?.customFields||u?.profile||{};for(const k of keys){const v=cf[k]??u?.[k];if(v!==undefined&&v!==null&&String(v).trim()!=='')return v;}return ''}
-function accountType(u){return norm(field(u,['accountType','userType','role','type','portalType']))}
-function isPupil(u){const t=accountType(u);return /pupil/.test(t)||!!field(u,['schoolId','gradeId','schoolType'])}
-function isStudent(u){const t=accountType(u);return /student|learner/.test(t)||(!isPupil(u)&&!!field(u,['programId','collegeId']))}
-function isCompleted(u){
- const cf=u?.customFields||u?.profile||{};
- const explicit=field(u,['registrationComplete','profileCompleted','isProfileComplete','registrationCompleted','status']);
- if(explicit===true||['complete','completed','approved','active'].includes(norm(explicit)))return true;
- if(explicit===false||['incomplete','pending','draft'].includes(norm(explicit)))return false;
- const setup=(typeof registrationSetup!=='undefined'?registrationSetup:{});
- const fieldGroups=isPupil(u)?[setup.pupil?.fields,setup.teacher?.fields]:[setup.student?.fields,setup.lecturer?.fields];
- let required=[];
- fieldGroups.forEach(g=>objEntries(g).forEach(([k,v])=>{if(v&&v.enabled!==false&&v.required)required.push(k)}));
- const hasVal=k=>{const v=cf[k]??u?.[k];return v!==undefined&&v!==null&&String(v).trim()!==''};
- if(required.length&&required.some(k=>!hasVal(k)))return false;
- if(isPupil(u))return !!(field(u,['schoolId','basicSchoolId','secondarySchoolId'])&&field(u,['gradeId','grade','formId'])&&field(u,['classId','className','class']));
- return !!(field(u,['collegeId'])&&field(u,['programId'])&&field(u,['category','classId','classCategory']));
-}
-function setupCollegesSafe(){try{return typeof setupColleges==='function'?setupColleges():objEntries(registrationSetup?.colleges).map(([id,v])=>({id,...v}))}catch(e){return []}}
-function classIdentity(u){
- const cf=u?.customFields||u?.profile||{};
- if(isPupil(u)){
-  const type=norm(field(u,['schoolType']))|| (field(u,['basicSchoolId'])?'basic':'secondary');
-  const schools=type==='basic'?(registrationSetup?.basicSchools||registrationSetup?.schools?.basic||{}):(registrationSetup?.secondarySchools||registrationSetup?.schools?.secondary||{});
-  const sid=field(u,['schoolId','basicSchoolId','secondarySchoolId','institutionId']);
-  const school=schools?.[sid]||{};
-  const gradeId=field(u,['gradeId','formId','grade']);
-  const grade=school?.grades?.[gradeId]||{};
-  const classId=field(u,['classId','className','class']);
-  const klass=grade?.classes?.[classId]||{};
-  const gradeName=grade.name||grade.title||field(u,['gradeName','grade','formName','form'])||'Grade';
-  const category=klass.name||klass.title||field(u,['className','classCategory','category'])||'Class';
-  const intake=field(u,['intakeName','intake','intakeId','year','academicYear'])||'Intake';
-  return {key:['pupil',type,sid,gradeId,classId,intake].join('|'),label:`${gradeName}/${category} - ${intake}`,kind:'pupil',institution:school.name||school.schoolName||'School',institutionId:sid,grade:gradeName,year:String(field(u,['year','academicYear'])||'')};
- }
- const a=typeof getUserAcademicProfile==='function'?getUserAcademicProfile(u):{};
- const code=a.programCode||field(u,['programCode','classCode'])||'CLASS';
- const category=a.classCategory||field(u,['category','classId','classCategory'])||'Category';
- const intake=a.intakeName||field(u,['intakeName','intake','intakeId'])||'Intake';
- return {key:['student',a.collegeId||field(u,['collegeId']),a.programId||field(u,['programId']),category,a.intakeId||field(u,['intakeId'])].join('|'),label:`${code}/${category} - ${intake}`,kind:'student',institution:a.collegeName||'College',institutionId:a.collegeId||'',grade:'',year:String(a.year||field(u,['year','academicYear'])||'')};
-}
-function deriveClasses(){
- const map=new Map();
- (typeof users!=='undefined'?users:[]).forEach(u=>{
-  if(!isStudent(u)&&!isPupil(u))return;
-  if(!isCompleted(u))return;
-  const c=classIdentity(u);if(!c.key||c.label.includes('undefined'))return;
-  if(!map.has(c.key))map.set(c.key,{...c,members:[],memberDetails:[],name:c.label,lecture:'',isDerivedClass:true});
-  const group=map.get(c.key);if(u.uid)group.members.push(u.uid);
- });
- return [...map.values()].filter(c=>c.members.length).sort((a,b)=>a.label.localeCompare(b.label));
-}
-let derivedClassRegisters=[];
-const classWriteCache=new Map();
-function syncDerivedClasses(){
- if(typeof registers==='undefined'||!Array.isArray(registers))return;
- registers=registers.filter(r=>!r?.isDerivedClass);
- derivedClassRegisters=deriveClasses();
- registers.push(...derivedClassRegisters.map(c=>({...c,id:'utom_class_'+encodeURIComponent(c.key)})));
- // Publish generated class-register records through the existing register database path.
- // They are derived from completed registrations; no manual class creation is introduced.
- if(typeof db!=='undefined'&&typeof ref==='function'&&typeof set==='function'){
-  const liveIds=new Set();
-  derivedClassRegisters.forEach(c=>{
-   const id='utom_class_'+encodeURIComponent(c.key);liveIds.add(id);
-   const signature=JSON.stringify({name:c.label,members:c.members});
-   if(classWriteCache.get(id)!==signature){
-    classWriteCache.set(id,signature);
-    set(ref(db,'registers/'+id),{name:c.label,lecture:'System generated class',members:c.members,memberDetails:[],isDerivedClass:true,classKey:c.key,updatedAt:Date.now()}).catch(()=>classWriteCache.delete(id));
-   }
-  });
- }
- refreshClassFilters();
-}
-function optionsFor(id,items,allLabel){
- const el=$(id);if(!el)return;
- const old=el.value;el.innerHTML=`<option value="">${esc(allLabel)}</option>`+items.map(x=>`<option value="${esc(x.value)}">${esc(x.label)}</option>`).join('');
- if([...el.options].some(o=>o.value===old))el.value=old;
-}
-function refreshClassFilters(){
- const classes=derivedClassRegisters.map(c=>({value:c.id,label:c.label}));
- ['usersClassFilter','usersGradeFilter'].forEach(id=>{const el=$(id);if(el){const old=el.value;const vals=id==='usersGradeFilter'?[...new Set(derivedClassRegisters.map(c=>c.grade).filter(Boolean))].map(x=>({value:x,label:x})):classes;optionsFor(id,vals,id==='usersGradeFilter'?'All grades':'All registered classes');if([...el.options].some(o=>o.value===old))el.value=old;}});
-}
-function addUsersFilters(){
- const row=$('usersCollegeFilter')?.parentElement;if(!row||$('usersClassFilter'))return;
- const make=(id,label)=>{const x=document.createElement('select');x.id=id;x.setAttribute('aria-label',label);return x};
- const school=make('usersSchoolTypeFilter','School type');school.innerHTML='<option value="">All institutions</option><option value="college">Colleges</option><option value="basic">Basic schools</option><option value="secondary">Secondary schools</option>';
- const cls=make('usersClassFilter','Class');const grade=make('usersGradeFilter','Grade / year');
- row.insertBefore(school,$('usersClearFilters'));row.insertBefore(grade,$('usersClearFilters'));row.insertBefore(cls,$('usersClearFilters'));
- optionsFor('usersClassFilter',[],'All registered classes');optionsFor('usersGradeFilter',[],'All grades');
- [school,cls,grade].forEach(el=>el.addEventListener('change',()=>{try{renderUsers()}catch(e){}}));
-}
-function addInstitutionPage(){
- if($('institutionOverviewSection'))return;
- const nav=document.querySelector('.nav-link[data-section="users"]');
- const navBtn=document.createElement('button');navBtn.className='nav-link';navBtn.dataset.section='institutionOverview';navBtn.innerHTML='<i class="fas fa-sitemap"></i><span class="nav-label">Institution Overview</span>';
- if(nav)nav.insertAdjacentElement('afterend',navBtn);
- const host=document.querySelector('.app-content');if(!host)return;
- const section=document.createElement('div');section.id='institutionOverviewSection';section.className='section';
- section.innerHTML=`<div class="form-card"><div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:space-between"><div><h2 style="font-size:18px">Institution Overview</h2><p class="utom-muted">A consolidated view of institutions, registrations and academic structure.</p></div><button class="btn-outline" id="utomInstitutionRefresh"><i class="fas fa-rotate"></i> Refresh</button></div><div class="utom-admin-grid" id="utomInstitutionStats" style="margin:14px 0"></div><div class="utom-filter-grid"><select id="utomInstitutionType"><option value="">All institution types</option><option value="college">Colleges</option><option value="basic">Basic schools</option><option value="secondary">Secondary schools</option></select><input id="utomInstitutionSearch" placeholder="Search institution, programme or subject"></div><div id="utomInstitutionContent"></div></div>`;
- host.appendChild(section);
- $('utomInstitutionRefresh').addEventListener('click',renderInstitutionOverview);
- $('utomInstitutionType').addEventListener('change',renderInstitutionOverview);
- $('utomInstitutionSearch').addEventListener('input',renderInstitutionOverview);
- navBtn.addEventListener('click',()=>{if(typeof showSection==='function')showSection('institutionOverview');renderInstitutionOverview()});
-}
-function renderInstitutionOverview(){
- const stats=$('utomInstitutionStats'),content=$('utomInstitutionContent');if(!stats||!content)return;
- const setup=(typeof registrationSetup!=='undefined'?registrationSetup:{}),colleges=setupCollegesSafe();
- const basic=setup.basicSchools||setup.schools?.basic||{},secondary=setup.secondarySchools||setup.schools?.secondary||{};
- const allUsers=typeof users!=='undefined'?users:[],count=t=>allUsers.filter(u=>accountType(u).includes(t)).length;
- stats.innerHTML=[['Colleges',colleges.length],['Basic schools',objEntries(basic).length],['Secondary schools',objEntries(secondary).length],['Students',allUsers.filter(isStudent).length],['Pupils',allUsers.filter(isPupil).length],['Teachers',count('teacher')],['Lecturers',count('lecturer')]].map(([l,n])=>`<div class="utom-admin-tile"><div class="utom-admin-kpi">${n}</div><h4>${l}</h4></div>`).join('');
- const type=$('utomInstitutionType').value,query=norm($('utomInstitutionSearch').value),cards=[];
- colleges.forEach(c=>{const programs=objEntries(c.programs).map(([id,p])=>({id,...(typeof p==='string'?{name:p}:p)}));cards.push({type:'college',name:c.name||c.title||'College',id:c.id,programs,subjects:[],learners:allUsers.filter(u=>isStudent(u)&&field(u,['collegeId'])===c.id).length})});
- [['basic',basic],['secondary',secondary]].forEach(([kind,source])=>objEntries(source).forEach(([id,school])=>{const grades=objEntries(school.grades).map(([gid,g])=>({id:gid,...g}));cards.push({type:kind,name:school.name||school.schoolName||'School',id,programs:grades,subjects:grades.flatMap(g=>objEntries(g.classes).flatMap(([cid,c])=>objEntries(c.subjects).map(([sid,s])=>typeof s==='string'?s:s.name||s.title||'Subject'))),learners:allUsers.filter(u=>isPupil(u)&&field(u,['schoolId','basicSchoolId','secondarySchoolId'])===id).length})}));
- const shown=cards.filter(c=>(!type||c.type===type)&&(!query||norm(c.name+' '+c.programs.map(p=>p.name||p.title||'').join(' ')+' '+c.subjects.join(' ')).includes(query)));
- content.innerHTML=shown.map(c=>`<article class="utom-admin-tile" style="margin:0 0 10px"><div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap"><div><h4>${esc(c.name)}</h4><span class="utom-class-label">${esc(c.type)}</span></div><div class="utom-muted">${c.learners} registered learners</div></div><div style="margin-top:10px"><b style="font-size:11px">${c.type==='college'?'Programmes':'Grades / Forms'}</b><div class="utom-muted">${c.programs.length?c.programs.map(p=>esc(p.name||p.title||p.programName||'Unnamed')).join(' · '):'No structure configured'}</div>${c.subjects.length?`<div class="utom-muted" style="margin-top:6px"><b>Subjects:</b> ${c.subjects.map(esc).join(' · ')}</div>`:''}</div></article>`).join('')||'<p class="utom-muted">No matching institutions found.</p>';
-}
-function installAssessmentClassOptions(){
- // Existing assessment audience selectors use the registers collection. Derived class entries
- // are added as read-only virtual registers, so existing assessment delivery continues to use
- // the established register/member ID pathway without creating editable class records.
- const selectIds=['testRegistersSelect','quizRegistersSelect','examRegistersSelect','assignmentRegistersSelect','assessmentRegisterSelect'];
- selectIds.forEach(id=>{const el=$(id);if(!el||el.dataset.utomClassOptions)return;el.dataset.utomClassOptions='1';});
-}
-function refreshUsersUI(){
- addUsersFilters();syncDerivedClasses();installAssessmentClassOptions();
- const cls=$('usersClassFilter')?.value||'',grade=$('usersGradeFilter')?.value||'',school=$('usersSchoolTypeFilter')?.value||'';
- const original=window.renderUsers;
- if(typeof original==='function'&&!original.__utomWrapped){
-  const wrapped=function(){
-   const q=$('usersSearchInput')?.value||'',qf=$('usersQualificationFilter')?.value||'',cf=$('usersCollegeFilter')?.value||'';
-   const filtered=(typeof users!=='undefined'?users:[]).filter(u=>{
-    const c=classIdentity(u),kind=isPupil(u)?(norm(field(u,['schoolType']))|| (field(u,['basicSchoolId'])?'basic':'secondary')):'college';
-    return (!cls||('utom_class_'+encodeURIComponent(c.key)===cls))&&(!grade||c.grade===grade)&&(!school||kind===school);
-   });
-   const backup=users;users=filtered;
-   try{return original.apply(this,arguments)}finally{users=backup}
-  };
-  wrapped.__utomWrapped=true;window.renderUsers=wrapped;
- }
- if(typeof window.renderUsers==='function')window.renderUsers();
-}
-function boot(){
- addInstitutionPage();addUsersFilters();syncDerivedClasses();
- const oldRender=window.renderUsers;
- if(typeof oldRender==='function'&&!oldRender.__utomWrapped){
-  window.renderUsers=function(){
-   syncDerivedClasses();
-   const originalUsers=users;
-   const cls=$('usersClassFilter')?.value||'',grade=$('usersGradeFilter')?.value||'',school=$('usersSchoolTypeFilter')?.value||'';
-   if(cls||grade||school) users=originalUsers.filter(u=>{const c=classIdentity(u);const kind=isPupil(u)?(norm(field(u,['schoolType']))||(field(u,['basicSchoolId'])?'basic':'secondary')):'college';return (!cls||('utom_class_'+encodeURIComponent(c.key)===cls))&&(!grade||c.grade===grade)&&(!school||kind===school)});
-   try{return oldRender.apply(this,arguments)}finally{users=originalUsers}
-  };
-  window.renderUsers.__utomWrapped=true;
- }
- const filters=['usersClassFilter','usersGradeFilter','usersSchoolTypeFilter'];
- filters.forEach(id=>$(id)?.addEventListener('change',()=>{const original=window.renderUsers;if(original)original()}));
- document.addEventListener('click',e=>{const b=e.target.closest('.nav-link[data-section="institutionOverview"]');if(b)renderInstitutionOverview()});
- renderInstitutionOverview();
- // Existing Firebase listeners update these shared arrays; refresh derived read-only classes
- // after those updates. This never writes or edits registration records.
- setInterval(()=>{try{syncDerivedClasses();}catch(e){}},1800);
-}
-if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot);else boot();
+    /* ------------------------------------------------------------------ */
+    /* Safe access helpers and state                                      */
+    /* ------------------------------------------------------------------ */
+    const byId = id => document.getElementById(id);
+    const safeText = value => String(value === undefined || value === null ? '' : value);
+    const normal = value => safeText(value).trim().toLowerCase();
+    const entries = value => Object.entries(value && typeof value === 'object' ? value : {});
+    const values = value => Object.values(value && typeof value === 'object' ? value : {});
+    const html = value => safeText(value).replace(/[&<>"']/g, character => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+    }[character]));
+    const unique = array => [...new Set(array.filter(value => value !== '' && value !== null && value !== undefined))];
+    const textField = (record, keys) => {
+        const custom = record && record.customFields && typeof record.customFields === 'object' ? record.customFields : {};
+        const profile = record && record.profile && typeof record.profile === 'object' ? record.profile : {};
+        for (const key of keys) {
+            const candidate = custom[key] ?? profile[key] ?? record?.[key];
+            if (candidate !== undefined && candidate !== null && String(candidate).trim() !== '') return candidate;
+        }
+        return '';
+    };
+
+    let bridge = null;
+    let booted = false;
+    let derivedClasses = [];
+    let derivedRegisterIds = new Set();
+    let pendingRegisterWrites = new Map();
+    let activeInstitutionTab = 'all';
+    let lastDataSignature = '';
+    let refreshQueued = false;
+    let classFilterState = {
+        institution: '',
+        grade: '',
+        year: '',
+        category: '',
+        classId: ''
+    };
+
+    const accountRole = record => {
+        const role = normal(textField(record, ['role','accountType','userType','portalType','type']));
+        if (role) return role;
+        if (textField(record, ['schoolId','gradeId','classId'])) return 'pupil';
+        if (textField(record, ['collegeId','programId'])) return 'student';
+        return 'unknown';
+    };
+
+    const isPupilRecord = record => accountRole(record).includes('pupil');
+    const isStudentRecord = record => accountRole(record).includes('student') || accountRole(record) === 'learner';
+    const isTeacherRecord = record => accountRole(record).includes('teacher');
+    const isLecturerRecord = record => accountRole(record).includes('lecturer');
+
+    const institutionType = record => {
+        if (isPupilRecord(record) || isTeacherRecord(record)) {
+            const schoolType = normal(textField(record, ['schoolType','institutionType']));
+            if (schoolType.includes('basic')) return 'basic';
+            if (schoolType.includes('secondary')) return 'secondary';
+            return textField(record, ['basicSchoolId']) ? 'basic' : 'secondary';
+        }
+        return 'college';
+    };
+
+    const registrationSetup = () => bridge?.registrationSetup || {};
+    const collegesFromSetup = () => entries(registrationSetup().colleges).map(([id, item]) => ({ id, ...(item || {}) }));
+    const schoolMap = type => {
+        const setup = registrationSetup();
+        return setup.schools?.[type] || setup[type + 'Schools'] || {};
+    };
+    const findCollege = id => collegesFromSetup().find(college => String(college.id) === String(id)) || null;
+    const findSchool = (type, id) => {
+        const item = schoolMap(type)?.[id];
+        return item ? { id, ...item } : null;
+    };
+    const findProgram = (collegeId, programId) => {
+        const college = findCollege(collegeId);
+        const program = college?.programs?.[programId];
+        return program ? { id: programId, ...program } : null;
+    };
+
+    /* ------------------------------------------------------------------ */
+    /* Full registration validation                                       */
+    /* ------------------------------------------------------------------ */
+    function hasValue(record, key) {
+        const value = textField(record, [key]);
+        if (Array.isArray(value)) return value.length > 0;
+        if (value && typeof value === 'object') return Object.keys(value).length > 0;
+        return value !== '' && value !== null && value !== undefined;
+    }
+
+    function hasAllRequiredCustomFields(record, groupName) {
+        const setup = registrationSetup();
+        const fieldSet = setup?.[groupName]?.fields || {};
+        for (const [key, definition] of entries(fieldSet)) {
+            if (!definition || definition.enabled === false || definition.required !== true) continue;
+            if (['password','confirmPassword'].includes(key)) continue;
+            if (!hasValue(record, key)) return false;
+        }
+        return true;
+    }
+
+    function explicitCompletion(record) {
+        const flag = textField(record, ['registrationComplete','registrationCompleted','profileCompleted','isProfileComplete','completedRegistration']);
+        if (flag === true || normal(flag) === 'true' || normal(flag) === 'completed' || normal(flag) === 'complete') return true;
+        if (flag === false || normal(flag) === 'false' || normal(flag) === 'incomplete' || normal(flag) === 'pending') return false;
+        return null;
+    }
+
+    function isCompletedRegistration(record) {
+        if (!record || typeof record !== 'object') return false;
+        const completion = explicitCompletion(record);
+        if (completion === false) return false;
+        const status = normal(textField(record, ['status','approvalStatus','accountStatus']));
+        if (['rejected','declined','disabled','banned','deleted'].includes(status)) return false;
+
+        if (isStudentRecord(record)) {
+            const requiredStructure = [
+                ['collegeId','college'],
+                ['qualificationId','qualification'],
+                ['programId','program'],
+                ['intakeId','intake'],
+                ['studyMode','studyMode'],
+                ['category','classCategory']
+            ];
+            if (requiredStructure.some(([key, alias]) => !hasValue(record, key) && !hasValue(record, alias))) return false;
+            if (!hasValue(record, 'classCode') && !hasValue(record, 'programCode')) return false;
+            if (!hasAllRequiredCustomFields(record, 'student')) return false;
+            return true;
+        }
+
+        if (isPupilRecord(record)) {
+            const required = ['schoolId','gradeId','classId'];
+            if (required.some(key => !hasValue(record, key))) return false;
+            if (!hasAllRequiredCustomFields(record, 'pupil')) return false;
+            return true;
+        }
+        return false;
+    }
+
+    /* ------------------------------------------------------------------ */
+    /* Registration-to-class identity                                     */
+    /* ------------------------------------------------------------------ */
+    function collegeClassIdentity(record) {
+        const cf = record?.customFields || {};
+        const collegeId = safeText(textField(record, ['collegeId']));
+        const college = findCollege(collegeId);
+        const programId = safeText(textField(record, ['programId']));
+        const program = findProgram(collegeId, programId);
+        const qualificationId = safeText(textField(record, ['qualificationId']));
+        const qualification = registrationSetup()?.qualifications?.[qualificationId] || {};
+        const category = safeText(textField(record, ['category','classCategory','class']));
+        const storedClassCode = safeText(textField(record, ['classCode']));
+        const programCode = safeText(textField(record, ['programCode']) || program?.code || (storedClassCode && category && storedClassCode.toUpperCase().endsWith('-' + category.toUpperCase()) ? storedClassCode.slice(0, -(category.length + 1)) : storedClassCode));
+        const classCode = storedClassCode || (programCode && category ? programCode + '-' + category : programCode || category);
+        const intakeId = safeText(textField(record, ['intakeId']));
+        const intake = college?.intakes?.[intakeId] || {};
+        const intakeName = safeText(textField(record, ['intakeName']) || intake.name || intake.title || '');
+        const studyMode = safeText(textField(record, ['studyMode']));
+        const programYear = safeText(textField(record, ['year','programYear']));
+        const termInYear = safeText(textField(record, ['termInYear']));
+        const collegeName = safeText(college?.name || textField(record, ['collegeName']) || 'College');
+        const programName = safeText(program?.name || textField(record, ['programName']) || 'Programme');
+        const qualificationName = safeText(qualification?.name || textField(record, ['qualificationName']) || '');
+        const label = `${programCode || classCode}/${category} - ${intakeName || 'Intake not specified'}`;
+        const key = [
+            'college', collegeId, programId, classCode, category, intakeId,
+            studyMode, programYear, termInYear
+        ].join('::');
+        return {
+            key,
+            kind: 'college',
+            institutionId: collegeId,
+            institutionName: collegeName,
+            institutionType: 'college',
+            qualificationId,
+            qualificationName,
+            programId,
+            programName,
+            programCode,
+            classCode,
+            category,
+            intakeId,
+            intakeName,
+            studyMode,
+            programYear,
+            termInYear,
+            classLabel: label,
+            displayLabel: label
+        };
+    }
+
+    function schoolClassIdentity(record) {
+        const schoolType = institutionType(record);
+        const schoolId = safeText(textField(record, ['schoolId']));
+        const school = findSchool(schoolType, schoolId);
+        const gradeId = safeText(textField(record, ['gradeId']));
+        const grade = school?.grades?.[gradeId] || {};
+        const classId = safeText(textField(record, ['classId']));
+        const classRecord = grade?.classes?.[classId] || {};
+        const gradeName = safeText(textField(record, ['gradeName']) || grade.name || 'Grade not specified');
+        const className = safeText(textField(record, ['className']) || classRecord.name || 'Class not specified');
+        const intakeId = safeText(textField(record, ['intakeId','academicYearId','yearId']));
+        const intakeName = safeText(textField(record, ['intakeName','academicYear','schoolYear','year']) || 'Intake not specified');
+        const schoolName = safeText(school?.name || textField(record, ['schoolName']) || 'School');
+        const label = `${gradeName}/${className} - ${intakeName}`;
+        const key = [schoolType, schoolId, gradeId, classId, intakeId, intakeName].join('::');
+        return {
+            key,
+            kind: 'school',
+            institutionId: schoolId,
+            institutionName: schoolName,
+            institutionType: schoolType,
+            gradeId,
+            gradeName,
+            classId,
+            className,
+            intakeId,
+            intakeName,
+            classLabel: label,
+            displayLabel: label
+        };
+    }
+
+    function classIdentity(record) {
+        return (isStudentRecord(record) || isLecturerRecord(record)) ? collegeClassIdentity(record) : schoolClassIdentity(record);
+    }
+
+    function classRegisterId(key) {
+        // Stable, Firebase-safe ID derived from the full academic grouping key.
+        let hash = 2166136261;
+        for (let index = 0; index < key.length; index += 1) {
+            hash ^= key.charCodeAt(index);
+            hash = Math.imul(hash, 16777619);
+        }
+        return 'utom_class_' + (hash >>> 0).toString(36);
+    }
+
+    function getAllPeople() {
+        if (!bridge) return { students:[], pupils:[], teachers:[], lecturers:[] };
+        const users = bridge.users || [];
+        const pupils = bridge.pupils || [];
+        const teachers = bridge.teachers || [];
+        return {
+            students: users.filter(isStudentRecord),
+            pupils: pupils.filter(isPupilRecord),
+            teachers: teachers.filter(isTeacherRecord),
+            lecturers: users.filter(isLecturerRecord)
+        };
+    }
+
+    function collectCompletedClassGroups() {
+        const people = getAllPeople();
+        const records = [...people.students, ...people.pupils].filter(isCompletedRegistration);
+        const groups = new Map();
+        records.forEach(record => {
+            const identity = classIdentity(record);
+            if (!identity.institutionId || !identity.classLabel) return;
+            if (!groups.has(identity.key)) {
+                groups.set(identity.key, {
+                    ...identity,
+                    registerId: classRegisterId(identity.key),
+                    memberIds: [],
+                    completedCount: 0,
+                    createdFrom: 'completed-registration'
+                });
+            }
+            const group = groups.get(identity.key);
+            const uid = safeText(record.uid || record.id);
+            if (uid && !group.memberIds.includes(uid)) {
+                group.memberIds.push(uid);
+                group.completedCount += 1;
+            }
+        });
+        return [...groups.values()].filter(group => group.completedCount > 0).sort((a,b) => {
+            const institutionCompare = a.institutionName.localeCompare(b.institutionName);
+            return institutionCompare || a.classLabel.localeCompare(b.classLabel);
+        });
+    }
+
+    /* ------------------------------------------------------------------ */
+    /* Generated register synchronisation                                 */
+    /* ------------------------------------------------------------------ */
+    function registerPayload(group) {
+        return {
+            name: group.classLabel,
+            lecture: 'UTOM generated completed-registration class',
+            members: group.memberIds,
+            memberDetails: [],
+            isDerivedClass: true,
+            isSystemGenerated: true,
+            readOnlyClass: true,
+            classKey: group.key,
+            classType: group.kind,
+            institutionId: group.institutionId,
+            institutionName: group.institutionName,
+            institutionType: group.institutionType,
+            qualificationId: group.qualificationId || '',
+            qualificationName: group.qualificationName || '',
+            programId: group.programId || '',
+            programName: group.programName || '',
+            programCode: group.programCode || '',
+            gradeId: group.gradeId || '',
+            gradeName: group.gradeName || '',
+            schoolClassId: group.classId || '',
+            schoolClassName: group.className || '',
+            intakeId: group.intakeId || '',
+            intakeName: group.intakeName || '',
+            studyMode: group.studyMode || '',
+            programYear: group.programYear || '',
+            termInYear: group.termInYear || '',
+            completedRegistrationCount: group.completedCount,
+            generatedAt: Date.now(),
+            updatedAt: Date.now()
+        };
+    }
+
+    function signatureForGroups(groups) {
+        return groups.map(group => [group.registerId,group.completedCount,group.memberIds.slice().sort().join(',')].join('|')).join('~');
+    }
+
+    async function synchroniseGeneratedRegisters() {
+        if (!bridge || typeof bridge.saveDerivedRegister !== 'function') return;
+        const groups = collectCompletedClassGroups();
+        derivedClasses = groups;
+        const currentIds = new Set(groups.map(group => group.registerId));
+        (bridge.registers || []).filter(register => register.isDerivedClass === true).forEach(register => derivedRegisterIds.add(register.id));
+        const signature = signatureForGroups(groups);
+        if (signature === lastDataSignature) {
+            refreshAllClassSelectors();
+            return;
+        }
+        lastDataSignature = signature;
+        groups.forEach(group => {
+            const payload = registerPayload(group);
+            const serialised = JSON.stringify(payload);
+            if (pendingRegisterWrites.get(group.registerId) === serialised) return;
+            pendingRegisterWrites.set(group.registerId, serialised);
+            bridge.saveDerivedRegister(group.registerId, payload)
+                .then(() => derivedRegisterIds.add(group.registerId))
+                .catch(error => {
+                    pendingRegisterWrites.delete(group.registerId);
+                    lastDataSignature = '';
+                    console.error('Unable to sync generated class register:', error);
+                });
+        });
+        // Remove only stale records created by this extension; never touch manual registers.
+        const staleIds = bridge.ready ? [...derivedRegisterIds].filter(id => !currentIds.has(id)) : [];
+        for (const id of staleIds) {
+            try {
+                await bridge.removeDerivedRegister(id);
+                derivedRegisterIds.delete(id);
+                pendingRegisterWrites.delete(id);
+            } catch (error) {
+                console.warn('Unable to remove stale generated class register:', error);
+            }
+        }
+        refreshAllClassSelectors();
+    }
+
+    /* ------------------------------------------------------------------ */
+    /* Existing assessment, notification and promotion register pickers   */
+    /* ------------------------------------------------------------------ */
+    const registerSelectIds = [
+        'testRegisterSelect',
+        'quizRegisterSelect',
+        'examRegisterSelect',
+        'assignmentRegisterSelect',
+        'promoAudienceRegister',
+        'promoTargetRegisters'
+    ];
+
+    function mergeGeneratedOptions(select) {
+        if (!select || select.tagName !== 'SELECT') return;
+        const previous = select.value;
+        const selectedValues = new Set([...select.selectedOptions].map(option => option.value));
+        const existing = new Set([...select.options].map(option => option.value));
+        const groups = derivedClasses;
+        groups.forEach(group => {
+            if (existing.has(group.registerId)) return;
+            const option = document.createElement('option');
+            option.value = group.registerId;
+            option.textContent = group.classLabel;
+            option.dataset.utomGeneratedClass = 'true';
+            select.appendChild(option);
+        });
+        [...select.options].forEach(option => {
+            if (option.dataset.utomGeneratedClass === 'true' && !groups.some(group => group.registerId === option.value)) option.remove();
+        });
+        if ([...select.options].some(option => option.value === previous)) select.value = previous;
+        [...select.options].forEach(option => { option.selected = selectedValues.has(option.value) || option.value === previous; });
+    }
+
+    function refreshAllClassSelectors() {
+        registerSelectIds.forEach(id => mergeGeneratedOptions(byId(id)));
+        if (bridge?.refreshAssessmentSelectors) bridge.refreshAssessmentSelectors();
+        refreshUsersFilterOptions();
+        refreshClassDirectory();
+    }
+
+    function refreshUsersFilterOptions() {
+        const groups = derivedClasses;
+        const classOptions = groups.map(group => ({ value:group.registerId, label:group.classLabel }));
+        const gradeOptions = unique(groups.map(group => group.gradeName || group.programYear).filter(Boolean)).sort();
+        const yearOptions = unique(groups.map(group => group.programYear || group.intakeName).filter(Boolean)).sort();
+        const categoryOptions = unique(groups.map(group => group.category || group.className).filter(Boolean)).sort();
+        fillSelect('utomUsersClassFilter', classOptions, 'All completed classes');
+        fillSelect('utomUsersGradeFilter', gradeOptions.map(value => ({value,label:value})), 'All grades / years');
+        fillSelect('utomUsersYearFilter', yearOptions.map(value => ({value,label:value})), 'All academic years / intakes');
+        fillSelect('utomUsersCategoryFilter', categoryOptions.map(value => ({value,label:value})), 'All categories');
+        fillSelect('utomUsersInstitutionFilter', buildInstitutionFilterOptions(), 'All colleges and schools');
+    }
+
+    function fillSelect(id, options, placeholder) {
+        const select = byId(id);
+        if (!select) return;
+        const previous = select.value;
+        select.innerHTML = '';
+        const first = document.createElement('option');
+        first.value = '';
+        first.textContent = placeholder;
+        select.appendChild(first);
+        options.forEach(item => {
+            const option = document.createElement('option');
+            option.value = safeText(item.value);
+            option.textContent = safeText(item.label);
+            select.appendChild(option);
+        });
+        if ([...select.options].some(option => option.value === previous)) select.value = previous;
+    }
+
+    function buildInstitutionFilterOptions() {
+        const items = [];
+        collegesFromSetup().forEach(college => items.push({ value:'college::'+college.id, label:'College · '+(college.name || college.id) }));
+        ['basic','secondary'].forEach(type => entries(schoolMap(type)).forEach(([id,school]) => {
+            items.push({ value:type+'::'+id, label:(type === 'basic' ? 'Basic school · ' : 'Secondary school · ')+(school.name || id) });
+        }));
+        return items.sort((a,b) => a.label.localeCompare(b.label));
+    }
+
+    /* ------------------------------------------------------------------ */
+    /* Users page: filters based on actual registration fields             */
+    /* ------------------------------------------------------------------ */
+    function installAdvancedUserFilters() {
+        const host = byId('usersSection');
+        const card = host?.querySelector('.form-card');
+        if (!host || !card || byId('utomAdvancedUsersFilters')) return;
+        const nativeRow = byId('usersCollegeFilter')?.parentElement;
+        const panel = document.createElement('div');
+        panel.id = 'utomAdvancedUsersFilters';
+        panel.className = 'utom-advanced-filter-panel';
+        panel.innerHTML = `
+            <div class="utom-filter-field">
+                <label for="utomUsersInstitutionFilter">College / school</label>
+                <select id="utomUsersInstitutionFilter"><option value="">All colleges and schools</option></select>
+            </div>
+            <div class="utom-filter-field">
+                <label for="utomUsersAccountTypeFilter">Account type</label>
+                <select id="utomUsersAccountTypeFilter">
+                    <option value="">All account types</option>
+                    <option value="student">Students</option>
+                    <option value="pupil">Pupils</option>
+                    <option value="lecturer">Lecturers</option>
+                    <option value="teacher">Teachers</option>
+                </select>
+            </div>
+            <div class="utom-filter-field">
+                <label for="utomUsersClassFilter">Completed class</label>
+                <select id="utomUsersClassFilter"><option value="">All completed classes</option></select>
+            </div>
+            <div class="utom-filter-field">
+                <label for="utomUsersGradeFilter">Grade / year</label>
+                <select id="utomUsersGradeFilter"><option value="">All grades / years</option></select>
+            </div>
+            <div class="utom-filter-field">
+                <label for="utomUsersYearFilter">Academic year / intake</label>
+                <select id="utomUsersYearFilter"><option value="">All academic years / intakes</option></select>
+            </div>
+            <div class="utom-filter-field">
+                <label for="utomUsersCategoryFilter">Class category</label>
+                <select id="utomUsersCategoryFilter"><option value="">All categories</option></select>
+            </div>
+            <div class="utom-filter-field utom-filter-actions">
+                <button type="button" class="btn-outline" id="utomUsersClearAdvanced"><i class="fas fa-filter-circle-xmark"></i> Clear advanced filters</button>
+            </div>
+        `;
+        if (nativeRow) nativeRow.insertAdjacentElement('afterend', panel);
+        else card.insertBefore(panel, card.querySelector('#usersFilterSummary'));
+
+        const summary = document.createElement('div');
+        summary.className = 'utom-filter-count';
+        summary.id = 'utomAdvancedUsersSummary';
+        summary.innerHTML = '<span>Advanced user filters</span><strong>All records</strong>';
+        panel.insertAdjacentElement('afterend', summary);
+
+        panel.querySelectorAll('select').forEach(select => select.addEventListener('change', () => {
+            window.renderUsers?.();
+            updateAdvancedUserSummary();
+        }));
+        byId('utomUsersClearAdvanced')?.addEventListener('click', clearAdvancedUserFilters);
+        refreshUsersFilterOptions();
+        updateAdvancedUserSummary();
+    }
+
+    function getRecordInstitutionIdentity(record) {
+        const identity = classIdentity(record);
+        return identity.institutionType + '::' + identity.institutionId;
+    }
+
+    function passesAdvancedUserFilters(record) {
+        const roleFilter = byId('utomUsersAccountTypeFilter')?.value || '';
+        const institutionFilter = byId('utomUsersInstitutionFilter')?.value || '';
+        const classFilter = byId('utomUsersClassFilter')?.value || '';
+        const gradeFilter = byId('utomUsersGradeFilter')?.value || '';
+        const yearFilter = byId('utomUsersYearFilter')?.value || '';
+        const categoryFilter = byId('utomUsersCategoryFilter')?.value || '';
+        const role = accountRole(record);
+        const identity = classIdentity(record);
+        const group = derivedClasses.find(item => item.key === identity.key);
+        if (roleFilter && !role.includes(roleFilter)) return false;
+        if (institutionFilter && getRecordInstitutionIdentity(record) !== institutionFilter) return false;
+        if (classFilter && group?.registerId !== classFilter) return false;
+        if (gradeFilter && (identity.gradeName || identity.programYear) !== gradeFilter) return false;
+        if (yearFilter && (identity.programYear || identity.intakeName) !== yearFilter) return false;
+        if (categoryFilter && (identity.category || identity.className) !== categoryFilter) return false;
+        return true;
+    }
+
+    function clearAdvancedUserFilters() {
+        ['utomUsersInstitutionFilter','utomUsersAccountTypeFilter','utomUsersClassFilter','utomUsersGradeFilter','utomUsersYearFilter','utomUsersCategoryFilter'].forEach(id => {
+            const element = byId(id);
+            if (element) element.value = '';
+        });
+        window.renderUsers?.();
+        updateAdvancedUserSummary();
+    }
+
+    function updateAdvancedUserSummary() {
+        const summary = byId('utomAdvancedUsersSummary');
+        if (!summary) return;
+        const active = ['utomUsersInstitutionFilter','utomUsersAccountTypeFilter','utomUsersClassFilter','utomUsersGradeFilter','utomUsersYearFilter','utomUsersCategoryFilter']
+            .filter(id => byId(id)?.value).length;
+        summary.innerHTML = `<span>${active ? active + ' advanced filter(s) active' : 'No advanced filters applied'}</span><strong>${active ? 'Filtered view' : 'All records'}</strong>`;
+    }
+
+    /* ------------------------------------------------------------------ */
+    /* Institution overview page                                          */
+    /* ------------------------------------------------------------------ */
+    function addInstitutionOverviewPage() {
+        if (byId('institutionOverviewSection')) return;
+        const usersNav = document.querySelector('.nav-link[data-section="users"]');
+        const nav = document.createElement('button');
+        nav.type = 'button';
+        nav.className = 'nav-link';
+        nav.dataset.section = 'institutionOverview';
+        nav.innerHTML = '<i class="fas fa-building-columns"></i><span class="nav-label">Institutions</span>';
+        if (usersNav) usersNav.insertAdjacentElement('afterend', nav);
+        const host = document.querySelector('.app-content');
+        if (!host) return;
+        const section = document.createElement('section');
+        section.id = 'institutionOverviewSection';
+        section.className = 'section';
+        section.innerHTML = `
+            <div class="form-card">
+                <div class="utom-institution-hero">
+                    <div class="utom-institution-hero-copy">
+                        <span class="utom-institution-eyebrow">UTOM · Institutional control</span>
+                        <h2>Institutions & academic structure</h2>
+                        <p>Explore colleges, schools, learners, teaching staff, programmes, grades and subjects.</p>
+                    </div>
+                    <div class="utom-institution-hero-icon"><i class="fas fa-sitemap"></i></div>
+                </div>
+                <div class="utom-institution-metrics" id="utomInstitutionMetrics"></div>
+                <div class="utom-institution-toolbar">
+                    <input type="search" id="utomInstitutionSearch" placeholder="Search institutions, programmes, grades or subjects…" autocomplete="off">
+                    <select id="utomInstitutionTypeFilter">
+                        <option value="">All institution types</option>
+                        <option value="college">Colleges</option>
+                        <option value="basic">Basic schools</option>
+                        <option value="secondary">Secondary schools</option>
+                    </select>
+                    <button type="button" class="btn-outline" id="utomInstitutionRefresh"><i class="fas fa-rotate"></i> Refresh data</button>
+                </div>
+                <div class="utom-institution-tabs" role="tablist" aria-label="Institution categories">
+                    <button type="button" class="utom-institution-tab active" data-institution-tab="all"><i class="fas fa-layer-group"></i> All institutions</button>
+                    <button type="button" class="utom-institution-tab" data-institution-tab="college"><i class="fas fa-building-columns"></i> Colleges</button>
+                    <button type="button" class="utom-institution-tab" data-institution-tab="basic"><i class="fas fa-school"></i> Basic schools</button>
+                    <button type="button" class="utom-institution-tab" data-institution-tab="secondary"><i class="fas fa-graduation-cap"></i> Secondary schools</button>
+                </div>
+                <div class="utom-institution-list" id="utomInstitutionCards"></div>
+            </div>
+        `;
+        host.appendChild(section);
+        nav.addEventListener('click', () => {
+            window.showSection?.('institutionOverview');
+            renderInstitutionOverview();
+        });
+        byId('utomInstitutionSearch')?.addEventListener('input', renderInstitutionOverview);
+        byId('utomInstitutionTypeFilter')?.addEventListener('change', renderInstitutionOverview);
+        byId('utomInstitutionRefresh')?.addEventListener('click', () => {
+            synchroniseGeneratedRegisters();
+            renderInstitutionOverview();
+        });
+        section.querySelectorAll('[data-institution-tab]').forEach(button => button.addEventListener('click', () => {
+            activeInstitutionTab = button.dataset.institutionTab;
+            section.querySelectorAll('[data-institution-tab]').forEach(item => item.classList.toggle('active', item === button));
+            renderInstitutionOverview();
+        }));
+    }
+
+    function institutionRecords() {
+        const people = getAllPeople();
+        const all = [];
+        collegesFromSetup().forEach(college => {
+            const programmes = entries(college.programs).map(([id, program]) => ({id,...(program || {})}));
+            const learners = people.students.filter(record => String(textField(record,['collegeId'])) === String(college.id));
+            const lecturers = people.lecturers.filter(record => String(textField(record,['collegeId'])) === String(college.id));
+            all.push({
+                id:college.id,
+                type:'college',
+                name:college.name || college.title || 'College',
+                centre:college.centerCode || '',
+                programmes,
+                grades:[],
+                subjects:[],
+                learnerCount:learners.length,
+                staffCount:lecturers.length,
+                classCount:derivedClasses.filter(group => group.institutionType === 'college' && group.institutionId === String(college.id)).length
+            });
+        });
+        ['basic','secondary'].forEach(type => entries(schoolMap(type)).forEach(([id,school]) => {
+            const grades = entries(school?.grades).map(([gradeId,grade]) => ({id:gradeId,...(grade || {})}));
+            const pupils = people.pupils.filter(record => String(textField(record,['schoolId'])) === String(id));
+            const teachers = people.teachers.filter(record => String(textField(record,['schoolId'])) === String(id));
+            const subjects = [];
+            grades.forEach(grade => entries(grade.classes).forEach(([classId,classRecord]) => {
+                entries(classRecord?.subjects).forEach(([subjectId,subject]) => {
+                    subjects.push(typeof subject === 'string' ? subject : subject?.name || subject?.title || 'Subject');
+                });
+            }));
+            all.push({
+                id,
+                type,
+                name:school?.name || school?.schoolName || 'School',
+                centre:school?.centerNumber || '',
+                programmes:[],
+                grades,
+                subjects:unique(subjects),
+                learnerCount:pupils.length,
+                staffCount:teachers.length,
+                classCount:derivedClasses.filter(group => group.institutionType === type && group.institutionId === String(id)).length
+            });
+        }));
+        return all;
+    }
+
+    function renderInstitutionOverview() {
+        const metricHost = byId('utomInstitutionMetrics');
+        const cardHost = byId('utomInstitutionCards');
+        if (!metricHost || !cardHost || !bridge) return;
+        const people = getAllPeople();
+        const institutions = institutionRecords();
+        const metrics = [
+            ['Colleges', institutions.filter(item => item.type === 'college').length],
+            ['Basic schools', institutions.filter(item => item.type === 'basic').length],
+            ['Secondary schools', institutions.filter(item => item.type === 'secondary').length],
+            ['Students', people.students.length],
+            ['Pupils', people.pupils.length],
+            ['Lecturers', people.lecturers.length],
+            ['Teachers', people.teachers.length]
+        ];
+        metricHost.innerHTML = metrics.map(([label,count]) => `
+            <div class="utom-institution-metric"><strong>${count}</strong><span>${html(label)}</span></div>
+        `).join('');
+        const query = normal(byId('utomInstitutionSearch')?.value);
+        const typeFilter = byId('utomInstitutionTypeFilter')?.value || '';
+        const effectiveTab = activeInstitutionTab === 'all' ? '' : activeInstitutionTab;
+        const selected = institutions.filter(item => {
+            if (typeFilter && item.type !== typeFilter) return false;
+            if (effectiveTab && item.type !== effectiveTab) return false;
+            const haystack = [item.name,item.centre,...item.programmes.map(program => program.name || program.title || ''),...item.grades.map(grade => grade.name || ''),...item.subjects].join(' ').toLowerCase();
+            return !query || haystack.includes(query);
+        });
+        cardHost.innerHTML = selected.map(item => {
+            const icon = item.type === 'college' ? 'fa-building-columns' : item.type === 'basic' ? 'fa-school' : 'fa-graduation-cap';
+            const structure = item.type === 'college' ? item.programmes : item.grades;
+            const chips = structure.slice(0,8).map(entry => `<span class="utom-structure-chip">${html(entry.name || entry.title || 'Unnamed')}</span>`).join('');
+            const subjectChips = item.subjects.slice(0,8).map(subject => `<span class="utom-structure-chip">${html(subject)}</span>`).join('');
+            const kindLabel = item.type === 'college' ? 'College' : item.type === 'basic' ? 'Basic school' : 'Secondary school';
+            return `
+                <article class="utom-institution-card">
+                    <div class="utom-institution-card-head">
+                        <div class="utom-institution-card-title">
+                            <span class="utom-institution-card-icon"><i class="fas ${icon}"></i></span>
+                            <div><h3>${html(item.name)}</h3><p>${item.centre ? 'Centre code / number: '+html(item.centre) : 'Institution record'}</p></div>
+                        </div>
+                        <span class="utom-institution-kind">${html(kindLabel)}</span>
+                    </div>
+                    <div class="utom-institution-card-stats">
+                        <div class="utom-institution-card-stat"><strong>${item.learnerCount}</strong><span>${item.type === 'college' ? 'Students' : 'Pupils'}</span></div>
+                        <div class="utom-institution-card-stat"><strong>${item.staffCount}</strong><span>${item.type === 'college' ? 'Lecturers' : 'Teachers'}</span></div>
+                        <div class="utom-institution-card-stat"><strong>${item.classCount}</strong><span>Completed classes</span></div>
+                    </div>
+                    <div><b style="color:#68758a;font-size:9px;text-transform:uppercase">${item.type === 'college' ? 'Programmes' : 'Grades / forms'}</b><div class="utom-institution-structure">${chips || '<span class="utom-structure-chip">No structure configured</span>'}</div></div>
+                    ${subjectChips ? `<div style="margin-top:9px"><b style="color:#68758a;font-size:9px;text-transform:uppercase">Subjects</b><div class="utom-institution-structure">${subjectChips}</div></div>` : ''}
+                    <div class="utom-institution-card-actions"><button type="button" data-open-institution-classes="${html(item.type+'::'+item.id)}"><i class="fas fa-users"></i> View class groups</button></div>
+                </article>
+            `;
+        }).join('') || '<div class="utom-class-directory-note"><i class="fas fa-circle-info"></i><span>No institutions match the selected filters.</span></div>';
+        cardHost.querySelectorAll('[data-open-institution-classes]').forEach(button => button.addEventListener('click', () => {
+            const [type,id] = button.dataset.openInstitutionClasses.split('::');
+            openClassDirectory(type,id);
+        }));
+    }
+
+    /* ------------------------------------------------------------------ */
+    /* Read-only class directory                                          */
+    /* ------------------------------------------------------------------ */
+    function addClassDirectoryPage() {
+        if (byId('utomClassDirectorySection')) return;
+        const nav = document.createElement('button');
+        nav.type = 'button';
+        nav.className = 'nav-link';
+        nav.dataset.section = 'classDirectory';
+        nav.innerHTML = '<i class="fas fa-people-group"></i><span class="nav-label">Completed Classes</span>';
+        const institutionNav = document.querySelector('.nav-link[data-section="institutionOverview"]');
+        if (institutionNav) institutionNav.insertAdjacentElement('afterend',nav);
+        const host = document.querySelector('.app-content');
+        if (!host) return;
+        const section = document.createElement('section');
+        section.id = 'utomClassDirectorySection';
+        section.className = 'section';
+        section.innerHTML = `
+            <div class="form-card">
+                <div class="utom-institution-hero">
+                    <div class="utom-institution-hero-copy">
+                        <span class="utom-institution-eyebrow">Registration-generated groups</span>
+                        <h2>Completed class directory</h2>
+                        <p>Classes appear automatically when the required registration details have been completed.</p>
+                    </div>
+                    <div class="utom-institution-hero-icon"><i class="fas fa-users-viewfinder"></i></div>
+                </div>
+                <div class="utom-class-directory-note"><i class="fas fa-shield-halved"></i><span>Class membership is intentionally hidden here. This directory shows class labels and aggregate counts only. The administrator cannot create a class manually.</span></div>
+                <div class="utom-institution-toolbar">
+                    <input type="search" id="utomClassDirectorySearch" placeholder="Search class, institution or intake…">
+                    <select id="utomClassDirectoryType"><option value="">All institution types</option><option value="college">Colleges</option><option value="basic">Basic schools</option><option value="secondary">Secondary schools</option></select>
+                    <button type="button" class="btn-outline" id="utomClassDirectoryRefresh"><i class="fas fa-rotate"></i> Refresh</button>
+                </div>
+                <div class="utom-class-directory-grid" id="utomClassDirectoryCards"></div>
+            </div>
+        `;
+        host.appendChild(section);
+        nav.addEventListener('click', () => {
+            window.showSection?.('classDirectory');
+            refreshClassDirectory();
+        });
+        byId('utomClassDirectorySearch')?.addEventListener('input',refreshClassDirectory);
+        byId('utomClassDirectoryType')?.addEventListener('change',refreshClassDirectory);
+        byId('utomClassDirectoryRefresh')?.addEventListener('click',() => synchroniseGeneratedRegisters());
+    }
+
+    function openClassDirectory(type,id) {
+        window.showSection?.('classDirectory');
+        const filter = byId('utomClassDirectoryType');
+        if (filter) filter.value = type;
+        const search = byId('utomClassDirectorySearch');
+        if (search) {
+            const institution = type === 'college' ? findCollege(id) : findSchool(type,id);
+            search.value = institution?.name || '';
+        }
+        refreshClassDirectory();
+    }
+
+    function refreshClassDirectory() {
+        const host = byId('utomClassDirectoryCards');
+        if (!host) return;
+        const query = normal(byId('utomClassDirectorySearch')?.value);
+        const type = byId('utomClassDirectoryType')?.value || '';
+        const shown = derivedClasses.filter(group => {
+            if (type && group.institutionType !== type) return false;
+            return !query || normal([group.classLabel,group.institutionName,group.programName,group.gradeName,group.intakeName].join(' ')).includes(query);
+        });
+        host.innerHTML = shown.map(group => `
+            <article class="utom-class-directory-card">
+                <h3>${html(group.institutionName)}</h3>
+                <span class="class-directory-label">${html(group.classLabel)}</span>
+                <div class="utom-class-directory-meta">
+                    <span>${html(group.institutionType)}</span>
+                    ${group.programName ? `<span>${html(group.programName)}</span>` : ''}
+                    ${group.studyMode ? `<span>${html(group.studyMode)}</span>` : ''}
+                    ${group.programYear ? `<span>Year ${html(group.programYear)}</span>` : ''}
+                </div>
+                <div class="utom-class-directory-count"><i class="fas fa-user-check"></i> ${group.completedCount} completed registration(s)</div>
+            </article>
+        `).join('') || '<div class="utom-class-directory-note"><i class="fas fa-circle-info"></i><span>No completed registration class groups were found.</span></div>';
+    }
+
+    /* ------------------------------------------------------------------ */
+    /* Reconcile generated classes with current Firebase registers         */
+    /* ------------------------------------------------------------------ */
+    function reconcileRegisterOptions() {
+        const generated = derivedClasses.map(group => ({ id:group.registerId, name:group.classLabel, isDerivedClass:true }));
+        const current = bridge?.registers || [];
+        const currentGenerated = new Set(current.filter(item => item.isDerivedClass).map(item => item.id));
+        generated.forEach(item => currentGenerated.add(item.id));
+        return currentGenerated;
+    }
+
+    function patchRegisterPickerRefresh() {
+        // Existing dropdown components expose a render method. Refresh them after
+        // the Firebase listener has received generated register snapshots.
+        if (!bridge) return;
+        bridge.refreshAssessmentSelectors?.();
+        document.querySelectorAll('select').forEach(select => {
+            if (registerSelectIds.includes(select.id)) mergeGeneratedOptions(select);
+        });
+    }
+
+    /* ------------------------------------------------------------------ */
+    /* Class selector visibility and membership privacy                    */
+    /* ------------------------------------------------------------------ */
+    function hideMembershipFromGeneratedClassCards() {
+        document.querySelectorAll('[data-register-id], [data-register]').forEach(element => {
+            const registerId = element.dataset.registerId || element.dataset.register || '';
+            if (!registerId.startsWith('utom_class_')) return;
+            element.classList.add('utom-generated-class-register');
+            element.querySelectorAll('[data-view-members],.view-members,.register-members-list').forEach(control => {
+                control.hidden = true;
+                control.setAttribute('aria-hidden','true');
+            });
+        });
+    }
+
+    /* ------------------------------------------------------------------ */
+    /* Class / register selector labels                                    */
+    /* ------------------------------------------------------------------ */
+    function renameGeneratedRegisterOptions() {
+        document.querySelectorAll('select option').forEach(option => {
+            if (!option.value.startsWith('utom_class_')) return;
+            const group = derivedClasses.find(item => item.registerId === option.value);
+            if (group) option.textContent = group.classLabel;
+        });
+    }
+
+    /* ------------------------------------------------------------------ */
+    /* User filter integration                                             */
+    /* ------------------------------------------------------------------ */
+    function installUserFilterCallback() {
+        if (!bridge) return;
+        window.utomAdminExtraFilter = function(record) {
+            // Existing user page is the users/college learners list. The account
+            // type filter is included for clarity; pupils and teachers also have
+            // their own source nodes and are shown in the institution overview.
+            return passesAdvancedUserFilters(record);
+        };
+        window.renderUsers = bridge.refreshUsers;
+    }
+
+    /* ------------------------------------------------------------------ */
+    /* Institution and class counters                                      */
+    /* ------------------------------------------------------------------ */
+    function updateWorkspaceBadges() {
+        const groups = derivedClasses.length;
+        const nav = document.querySelector('.nav-link[data-section="classDirectory"] .nav-label');
+        if (nav) nav.textContent = `Completed Classes (${groups})`;
+    }
+
+    /* ------------------------------------------------------------------ */
+    /* Data refresh scheduling                                             */
+    /* ------------------------------------------------------------------ */
+    function queueRefresh() {
+        if (refreshQueued) return;
+        refreshQueued = true;
+        window.setTimeout(async () => {
+            refreshQueued = false;
+            if (!bridge) return;
+            try {
+                await synchroniseGeneratedRegisters();
+                renderInstitutionOverview();
+                refreshClassDirectory();
+                patchRegisterPickerRefresh();
+                renameGeneratedRegisterOptions();
+                hideMembershipFromGeneratedClassCards();
+                updateWorkspaceBadges();
+            } catch (error) {
+                console.error('UTOM institutional workspace refresh failed:',error);
+            }
+        },180);
+    }
+
+    /* ------------------------------------------------------------------ */
+    /* Safe class register lookup for downstream workflows                 */
+    /* ------------------------------------------------------------------ */
+    function getGeneratedClassByRegisterId(id) {
+        return derivedClasses.find(group => group.registerId === id) || null;
+    }
+
+    function exposeInstitutionalHelpers() {
+        window.utomInstitutionalAdmin = {
+            get classes(){ return derivedClasses.map(group => ({...group, memberIds:undefined})); },
+            getClassLabel(id){ return getGeneratedClassByRegisterId(id)?.classLabel || ''; },
+            getClassSummary(id){
+                const group = getGeneratedClassByRegisterId(id);
+                if (!group) return null;
+                return {
+                    classLabel:group.classLabel,
+                    institutionName:group.institutionName,
+                    institutionType:group.institutionType,
+                    completedCount:group.completedCount,
+                    programName:group.programName || '',
+                    gradeName:group.gradeName || '',
+                    intakeName:group.intakeName || ''
+                };
+            },
+            refresh(){ queueRefresh(); },
+            clearUserFilters:clearAdvancedUserFilters
+        };
+    }
+
+    /* ------------------------------------------------------------------ */
+    /* Boot: wait for the original Firebase module bridge                   */
+    /* ------------------------------------------------------------------ */
+    function waitForOriginalAdminModule(attempt) {
+        const tries = attempt || 0;
+        if (window.utomAdminBridge) {
+            bridge = window.utomAdminBridge;
+            bootAdvancedAdmin();
+            return;
+        }
+        if (tries > 120) {
+            console.error('UTOM advanced admin could not connect to the original Firebase module.');
+            return;
+        }
+        window.setTimeout(() => waitForOriginalAdminModule(tries + 1),100);
+    }
+
+    function bootAdvancedAdmin() {
+        if (booted || !bridge) return;
+        booted = true;
+        installAdvancedUserFilters();
+        addInstitutionOverviewPage();
+        addClassDirectoryPage();
+        installUserFilterCallback();
+        exposeInstitutionalHelpers();
+        window.addEventListener('utom:institution-data',queueRefresh);
+        document.addEventListener('change',event => {
+            if (event.target.matches('select')) {
+                window.setTimeout(() => {
+                    mergeGeneratedOptions(event.target);
+                    hideMembershipFromGeneratedClassCards();
+                },50);
+            }
+        });
+        document.addEventListener('click',event => {
+            const navButton = event.target.closest('.nav-link[data-section="institutionOverview"],.nav-link[data-section="classDirectory"]');
+            if (!navButton) return;
+            window.setTimeout(() => {
+                renderInstitutionOverview();
+                refreshClassDirectory();
+            },80);
+        });
+        queueRefresh();
+        // The Firebase listeners are authoritative. This low-frequency reconciliation
+        // catches changes from registration pages opened in another browser tab.
+        window.setInterval(queueRefresh,12000);
+    }
+
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded',() => waitForOriginalAdminModule(0),{once:true});
+    } else {
+        waitForOriginalAdminModule(0);
+    }
 })();
 </script>
+
+<!-- End UTOM advanced institutional administration suite. -->
+
