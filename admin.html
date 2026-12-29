@@ -30175,9 +30175,53 @@ else boot();
   }
   const lpVideoOptions=()=>lpVideos.map(v=>`<option value="${lpEsc(v.id)}">${lpEsc(v.title||'Untitled video')} — ${lpEsc(v.courseName||lpCourses.find(c=>c.id===v.courseId)?.name||'Course')}</option>`).join('');
   const lpTopicOptions=()=>lpTopics.map(t=>`<option value="${lpEsc(t.id)}">${lpEsc(t.name||'Topic')} — ${lpEsc(lpCourses.find(c=>c.id===t.courseId)?.name||'Course')}</option>`).join('');
-  const lpClassNames=()=>[...new Set(lpUsers.map(u=>u.className||u.class||u.gradeName||u.grade||u.classCode).filter(Boolean).map(String))].sort((a,b)=>a.localeCompare(b));
-  const lpClassChecks=(selected=[])=>lpClassNames().map(n=>`<label><input type="checkbox" class="lp-class-audience" value="${lpEsc(n)}" ${selected.includes(n)?'checked':''}>${lpEsc(n)}</label>`).join('')||'<span class="lp-muted">No class names found in user records.</span>';
-  const lpAudienceChecks=(selected=[])=>lpRegisters.map(r=>`<label><input type="checkbox" class="lp-audience" value="${lpEsc(r.id)}" ${selected.includes(r.id)?'checked':''}>${lpEsc(r.name||r.title||r.className||'Register')}</label>`).join('')||'<span class="lp-muted">No registers found. Create registers in the existing assessment area first.</span>';
+  const lpFirst=(...values)=>values.find(v=>v!==undefined&&v!==null&&String(v).trim()!=='');
+  const lpUid=u=>String(lpFirst(u.uid,u.userId,u.id,u.key,u.studentId,u.authUid)||'');
+  const lpStudentName=u=>String(lpFirst(u.fullName,u.name,[u.firstName,u.lastName].filter(Boolean).join(' '),u.displayName,u.email,u.studentNumber,lpUid(u),'Student'));
+  const lpClassIdentity=u=>{
+    const p=u.academicProfile||u.academic||u.registrationDetails||u.studentInfo||{};
+    return String(lpFirst(u.className,u.classCode,u.class,u.gradeName,u.grade,p.className,p.classCode,p.class,p.gradeName,p.grade,u.classCategory,p.classCategory)||'').trim();
+  };
+  const lpClassNames=()=>[...new Set(lpUsers.map(lpClassIdentity).filter(Boolean))].sort((a,b)=>a.localeCompare(b));
+  const lpMembershipIds=value=>{
+    if(Array.isArray(value))return value.map(x=>typeof x==='object'?lpFirst(x.uid,x.userId,x.id,x.studentId,x.key):x).filter(Boolean).map(String);
+    if(value&&typeof value==='object')return Object.entries(value).filter(([,v])=>v===true||v===1||v==='true'||(v&&typeof v==='object')).map(([k,v])=>String(typeof v==='object'?lpFirst(v.uid,v.userId,v.id,v.studentId,k):k));
+    return [];
+  };
+  const lpRegisterStudents=reg=>{
+    const ids=new Set();
+    ['memberIds','studentIds','members','users','students','userIds','registeredStudents','studentMembers'].forEach(k=>lpMembershipIds(reg[k]).forEach(id=>ids.add(id)));
+    const regId=String(reg.id||'');
+    return lpUsers.filter(u=>{
+      const uid=lpUid(u);
+      const linked=['registerIds','registers','registeredIn','memberOf','registerId'].some(k=>{
+        const v=u[k];return Array.isArray(v)?v.map(String).includes(regId):v&&typeof v==='object'?Object.keys(v).includes(regId)||Object.values(v).some(x=>String(x)===regId):String(v||'')===regId;
+      });
+      return (uid&&ids.has(uid))||linked;
+    });
+  };
+  const lpClassStudents=className=>lpUsers.filter(u=>lpClassIdentity(u)===String(className));
+  const lpAudienceChecks=(selected=[])=>lpRegisters.map(r=>`<div class="lp-audience-option"><label><input type="checkbox" class="lp-audience" value="${lpEsc(r.id)}" ${selected.includes(r.id)?'checked':''}><span>${lpEsc(r.name||r.title||r.className||r.registerName||'Register')}</span></label><div class="lp-audience-students" data-register-students="${lpEsc(r.id)}" hidden></div></div>`).join('')||'<span class="lp-muted">No registers found. Create registers in the existing assessment area first.</span>';
+  const lpClassChecks=(selected=[])=>lpClassNames().map(n=>`<div class="lp-audience-option"><label><input type="checkbox" class="lp-class-audience" value="${lpEsc(n)}" ${selected.includes(n)?'checked':''}><span>${lpEsc(n)}</span></label><div class="lp-audience-students" data-class-students="${lpEsc(n)}" hidden></div></div>`).join('')||'<span class="lp-muted">No class names found in user records.</span>';
+  function lpRenderAudienceStudents(container){
+    if(!container)return;
+    container.querySelectorAll('.lp-audience-option').forEach(option=>{
+      const check=option.querySelector('input[type="checkbox"]'),list=option.querySelector('.lp-audience-students');
+      if(!check||!list)return;
+      const isClass=check.classList.contains('lp-class-audience');
+      const key=check.value;
+      const students=isClass?lpClassStudents(key):lpRegisterStudents(lpRegisters.find(r=>String(r.id)===String(key))||{});
+      list.hidden=!check.checked;
+      list.innerHTML=check.checked?`<div class="lp-audience-student-head">${students.length} student${students.length===1?'':'s'} in this ${isClass?'class':'register'}</div>${students.length?students.map(u=>`<div class="lp-audience-student"><span>${lpEsc(lpStudentName(u))}</span><small>${lpEsc(u.studentNumber||u.email||lpUid(u))}</small></div>`).join(''):'<div class="lp-audience-empty">No students were matched. Check the register membership records and student register links.</div>'}`:'';
+    });
+  }
+  function lpBindAudienceStudents(){
+    ['lpVideoAudience','lpVideoClassAudience','lpTopicAudience','lpTopicClassAudience'].forEach(id=>{
+      const el=lpEl(id);if(!el||el.dataset.studentsBound)return;el.dataset.studentsBound='1';
+      el.addEventListener('change',e=>{if(e.target.matches('input[type="checkbox"]'))lpRenderAudienceStudents(el);});
+      lpRenderAudienceStudents(el);
+    });
+  }
   function lpRenderQuizzes(){
     const panel=lpEl('lpPanel');if(!panel)return;
     panel.innerHTML=`
@@ -30318,8 +30362,9 @@ else boot();
         </div>
       </div>
       <div class="lp-card" style="margin-top:14px"><h3>Important — student-side enforcement</h3><p class="lp-muted">These settings do not deny access to any video or topic. Selected registers/classes are only the audience required to complete the watch rule. The student player must read <b>videos/{videoId}/learningRules</b>, verify watched duration/progress, and enforce the linked quiz's passing mark before unlocking the next item. Admin-only code cannot block playback or navigation inside a separate student app. The student-side implementation must write progress to <b>videoWatchProgress/{studentUid}/{videoId}</b> and quiz attempts to <b>videoLearningQuizAttempts/{studentUid}/{quizId}</b>.</p></div>`;
-    lpEl('lpRuleVideo').onchange=async()=>{const id=lpEl('lpRuleVideo').value;if(!id)return;const v=await lpRead(`videos/${id}`),r=v.learningRules||{};lpEl('lpUnskippable').value=String(!!r.unskippable);lpEl('lpWatchPercent').value=r.minimumWatchedPercent??100;document.querySelectorAll('#lpVideoAudience .lp-audience').forEach(x=>x.checked=(r.requiredWatchRegisterIds||r.registerIds||[]).includes(x.value));document.querySelectorAll('#lpVideoClassAudience .lp-class-audience').forEach(x=>x.checked=(r.requiredWatchClassNames||[]).includes(x.value));};
-    lpEl('lpRuleTopic').onchange=async()=>{const id=lpEl('lpRuleTopic').value;if(!id)return;const t=await lpRead(`subfolders/${id}`),r=t.learningRules||{};lpEl('lpTopicRestricted').value=String(!!r.compulsoryWatch);document.querySelectorAll('#lpTopicAudience .lp-audience').forEach(x=>x.checked=(r.requiredWatchRegisterIds||r.registerIds||[]).includes(x.value));document.querySelectorAll('#lpTopicClassAudience .lp-class-audience').forEach(x=>x.checked=(r.requiredWatchClassNames||[]).includes(x.value));};
+    lpBindAudienceStudents();
+    lpEl('lpRuleVideo').onchange=async()=>{const id=lpEl('lpRuleVideo').value;if(!id)return;const v=await lpRead(`videos/${id}`),r=v.learningRules||{};lpEl('lpUnskippable').value=String(!!r.unskippable);lpEl('lpWatchPercent').value=r.minimumWatchedPercent??100;document.querySelectorAll('#lpVideoAudience .lp-audience').forEach(x=>x.checked=(r.requiredWatchRegisterIds||r.registerIds||[]).includes(x.value));document.querySelectorAll('#lpVideoClassAudience .lp-class-audience').forEach(x=>x.checked=(r.requiredWatchClassNames||[]).includes(x.value));lpRenderAudienceStudents(lpEl('lpVideoAudience'));lpRenderAudienceStudents(lpEl('lpVideoClassAudience'));};
+    lpEl('lpRuleTopic').onchange=async()=>{const id=lpEl('lpRuleTopic').value;if(!id)return;const t=await lpRead(`subfolders/${id}`),r=t.learningRules||{};lpEl('lpTopicRestricted').value=String(!!r.compulsoryWatch);document.querySelectorAll('#lpTopicAudience .lp-audience').forEach(x=>x.checked=(r.requiredWatchRegisterIds||r.registerIds||[]).includes(x.value));document.querySelectorAll('#lpTopicClassAudience .lp-class-audience').forEach(x=>x.checked=(r.requiredWatchClassNames||[]).includes(x.value));lpRenderAudienceStudents(lpEl('lpTopicAudience'));lpRenderAudienceStudents(lpEl('lpTopicClassAudience'));};
     lpEl('lpSaveVideoRules').onclick=async()=>{const id=lpEl('lpRuleVideo').value;if(!id)return lpToast('Choose a video first.','error');const rules={unskippable:lpEl('lpUnskippable').value==='true',minimumWatchedPercent:Math.min(100,Math.max(1,Number(lpEl('lpWatchPercent').value)||100)),requiredWatchRegisterIds:[...document.querySelectorAll('#lpVideoAudience .lp-audience:checked')].map(x=>x.value),requiredWatchClassNames:[...document.querySelectorAll('#lpVideoClassAudience .lp-class-audience:checked')].map(x=>x.value),compulsoryWatch:lpEl('lpUnskippable').value==='true',updatedAt:Date.now()};if(rules.unskippable&&!rules.requiredWatchRegisterIds.length&&!rules.requiredWatchClassNames.length)return lpToast('Select at least one register or class for compulsory watching.','error');try{await update(lpRef(`videos/${id}`),{learningRules:rules});lpToast('Video rules saved.');}catch(e){lpToast(e.message,'error');}};
     lpEl('lpSaveTopicRules').onclick=async()=>{const id=lpEl('lpRuleTopic').value;if(!id)return lpToast('Choose a topic first.','error');const rules={compulsoryWatch:lpEl('lpTopicRestricted').value==='true',requiredWatchRegisterIds:[...document.querySelectorAll('#lpTopicAudience .lp-audience:checked')].map(x=>x.value),requiredWatchClassNames:[...document.querySelectorAll('#lpTopicClassAudience .lp-class-audience:checked')].map(x=>x.value),updatedAt:Date.now()};if(rules.compulsoryWatch&&!rules.requiredWatchRegisterIds.length&&!rules.requiredWatchClassNames.length)return lpToast('Select at least one register or class for compulsory watching.','error');try{await update(lpRef(`subfolders/${id}`),{learningRules:rules});lpToast('Topic rules saved.');}catch(e){lpToast(e.message,'error');}};
   }
@@ -34152,3 +34197,15 @@ observer.observe(document.body,{childList:true,subtree:true});
 setTimeout(boot,500);setTimeout(boot,1500);
 })();
 </script>
+
+<style id="utom-learning-path-audience-students">
+#utomLearningPathAdmin .lp-audience-option{border:1px solid #e2e8f0;border-radius:10px;background:#fff;margin:7px 0;overflow:hidden}
+#utomLearningPathAdmin .lp-audience-option>label{display:flex;align-items:center;gap:10px;padding:11px 12px;margin:0;cursor:pointer;font-size:12px;font-weight:700;color:#304158}
+#utomLearningPathAdmin .lp-audience-option>label input{width:16px;height:16px;accent-color:#c58b2d;flex:0 0 auto}
+#utomLearningPathAdmin .lp-audience-students{padding:9px 12px 10px 38px;border-top:1px solid #edf0f4;background:#f8fafc;max-height:220px;overflow:auto}
+#utomLearningPathAdmin .lp-audience-student-head{font-size:10px;font-weight:800;color:#9a6b1c;margin-bottom:7px;text-transform:uppercase;letter-spacing:.04em}
+#utomLearningPathAdmin .lp-audience-student{display:flex;justify-content:space-between;gap:12px;padding:6px 0;border-bottom:1px solid #e9edf2;font-size:11px;color:#34465c}
+#utomLearningPathAdmin .lp-audience-student:last-child{border-bottom:0}
+#utomLearningPathAdmin .lp-audience-student small{color:#8591a1;text-align:right;overflow-wrap:anywhere}
+#utomLearningPathAdmin .lp-audience-empty{font-size:11px;color:#9a5a35;line-height:1.5}
+</style>
