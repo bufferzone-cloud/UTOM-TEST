@@ -13825,19 +13825,37 @@ if (sectionId === 'courseView') {
                     'inline-block' : 'none';
             });
             document.getElementById('savePaymentNumbersBtn').addEventListener('click', async () => {
-    setLoading('saveSettings', true, '#savePaymentNumbersBtn');
+    const button = document.getElementById('savePaymentNumbersBtn');
+    const field = id => document.getElementById(id);
+    if (button.dataset.saving === '1') return;
+    const method = field('paymentMethodSelect')?.value || 'MTN Mobile Money';
     const data = {
-        mtnNumber:         document.getElementById('mtnNumberInput').value.trim(),
-        airtelNumber:      document.getElementById('airtelNumberInput').value.trim(),
-        zamtelNumber:      document.getElementById('zamtelNumberInput').value.trim(),
-        mtnAccountName:    document.getElementById('mtnAccountNameInput').value.trim(),
-        airtelAccountName: document.getElementById('airtelAccountNameInput').value.trim(),
-        zamtelAccountName: document.getElementById('zamtelAccountNameInput').value.trim(),
-        paymentMethod:     document.getElementById('paymentMethodSelect').value
+        mtnNumber: field('mtnNumberInput')?.value.trim() || '',
+        airtelNumber: field('airtelNumberInput')?.value.trim() || '',
+        zamtelNumber: field('zamtelNumberInput')?.value.trim() || '',
+        mtnAccountName: field('mtnAccountNameInput')?.value.trim() || '',
+        airtelAccountName: field('airtelAccountNameInput')?.value.trim() || '',
+        zamtelAccountName: field('zamtelAccountNameInput')?.value.trim() || '',
+        paymentMethod: method,
+        updatedAt: Date.now(),
+        updatedBy: currentAdmin?.uid || ''
     };
-    await set(paymentSettingsRef, data);
-    showToast('Payment details saved!', 'success');
-    setLoading('saveSettings', false, '#savePaymentNumbersBtn');
+    button.dataset.saving = '1';
+    button.disabled = true;
+    const original = button.innerHTML;
+    button.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Saving…';
+    try {
+        await set(paymentSettingsRef, data);
+        paymentSettings = { ...paymentSettings, ...data };
+        showToast('Payment settings saved successfully.', 'success');
+    } catch (error) {
+        console.error('Payment settings save failed:', error);
+        showToast('Could not save payment settings: ' + (error?.message || 'Check your Firebase permissions and connection.'), 'error');
+    } finally {
+        button.dataset.saving = '0';
+        button.disabled = false;
+        button.innerHTML = original;
+    }
 });
             document.getElementById('logoutBtn').addEventListener('click', () => {
                 signOut(auth);
@@ -30247,6 +30265,7 @@ else boot();
       list.innerHTML=check.checked?`<div class="lp-audience-student-head">${students.length} student${students.length===1?'':'s'} in this ${isClass?'class':'register'}</div>${students.length?students.map(u=>`<div class="lp-audience-student"><span>${lpEsc(lpStudentName(u))}</span><small>${lpEsc(u.studentNumber||u.email||lpUid(u))}</small></div>`).join(''):'<div class="lp-audience-empty">No students were matched. Check the register membership records and student register links.</div>'}`:'';
     });
   }
+  const lpRuleStudentChecks=(selected=[])=>lpUsers.map(u=>`<label class="lp-audience-option"><input type="checkbox" class="lp-rule-student" value="${lpEsc(lpUid(u))}" ${selected.map(String).includes(lpUid(u))?'checked':''}><span>${lpEsc(lpStudentName(u))} <small>${lpEsc(u.studentNumber||u.email||lpUid(u))}</small></span></label>`).join('')||'<span class="lp-muted">No student records found.</span>';
   function lpBindAudienceStudents(){
     ['lpVideoAudience','lpVideoClassAudience','lpTopicAudience','lpTopicClassAudience'].forEach(id=>{
       const el=lpEl(id);if(!el||el.dataset.studentsBound)return;el.dataset.studentsBound='1';
@@ -30412,7 +30431,7 @@ else boot();
           <div class="lp-actions"><button class="lp-btn" id="lpSaveTopicRules">Save topic rules</button></div>
         </div>
       </div>
-      <div class="lp-card" style="margin-top:14px"><h3>Important — student-side enforcement</h3><p class="lp-muted">These settings do not deny access to any video or topic. Selected registers/classes are only the audience required to complete the watch rule. The student player must read <b>videos/{videoId}/learningRules</b>, verify watched duration/progress, and enforce the linked quiz's passing mark before unlocking the next item. Admin-only code cannot block playback or navigation inside a separate student app. The student-side implementation must write progress to <b>videoWatchProgress/{studentUid}/{videoId}</b> and quiz attempts to <b>videoLearningQuizAttempts/{studentUid}/{quizId}</b>.</p></div>`;
+      
     lpBindAudienceStudents();
     const bindAudienceSearch=(inputId,containerId)=>{
       const input=lpEl(inputId),container=lpEl(containerId);if(!input||!container)return;
@@ -30422,10 +30441,10 @@ else boot();
     bindAudienceSearch('lpVideoClassSearch','lpVideoClassAudience');
     bindAudienceSearch('lpTopicRegisterSearch','lpTopicAudience');
     bindAudienceSearch('lpTopicClassSearch','lpTopicClassAudience');
-    lpEl('lpRuleVideo').onchange=async()=>{const id=lpEl('lpRuleVideo').value;if(!id)return;const v=await lpRead(`videos/${id}`),r=v.learningRules||{};lpEl('lpUnskippable').value=String(!!r.unskippable);lpEl('lpWatchPercent').value=r.minimumWatchedPercent??100;document.querySelectorAll('#lpVideoAudience .lp-audience').forEach(x=>x.checked=(r.requiredWatchRegisterIds||r.registerIds||[]).includes(x.value));document.querySelectorAll('#lpVideoClassAudience .lp-class-audience').forEach(x=>x.checked=(r.requiredWatchClassNames||[]).includes(x.value));lpRenderAudienceStudents(lpEl('lpVideoAudience'));lpRenderAudienceStudents(lpEl('lpVideoClassAudience'));};
-    lpEl('lpRuleTopic').onchange=async()=>{const id=lpEl('lpRuleTopic').value;if(!id)return;const t=await lpRead(`subfolders/${id}`),r=t.learningRules||{};lpEl('lpTopicRestricted').value=String(!!r.compulsoryWatch);document.querySelectorAll('#lpTopicAudience .lp-audience').forEach(x=>x.checked=(r.requiredWatchRegisterIds||r.registerIds||[]).includes(x.value));document.querySelectorAll('#lpTopicClassAudience .lp-class-audience').forEach(x=>x.checked=(r.requiredWatchClassNames||[]).includes(x.value));lpRenderAudienceStudents(lpEl('lpTopicAudience'));lpRenderAudienceStudents(lpEl('lpTopicClassAudience'));};
-    lpEl('lpSaveVideoRules').onclick=async()=>{const id=lpEl('lpRuleVideo').value;if(!id)return lpToast('Choose a video first.','error');const rules={unskippable:lpEl('lpUnskippable').value==='true',minimumWatchedPercent:Math.min(100,Math.max(1,Number(lpEl('lpWatchPercent').value)||100)),requiredWatchRegisterIds:[...document.querySelectorAll('#lpVideoAudience .lp-audience:checked')].map(x=>x.value),requiredWatchClassNames:[...document.querySelectorAll('#lpVideoClassAudience .lp-class-audience:checked')].map(x=>x.value),compulsoryWatch:lpEl('lpUnskippable').value==='true',updatedAt:Date.now()};if(rules.unskippable&&!rules.requiredWatchRegisterIds.length&&!rules.requiredWatchClassNames.length)return lpToast('Select at least one register or class for compulsory watching.','error');try{await update(lpRef(`videos/${id}`),{learningRules:rules});lpToast('Video rules saved.');}catch(e){lpToast(e.message,'error');}};
-    lpEl('lpSaveTopicRules').onclick=async()=>{const id=lpEl('lpRuleTopic').value;if(!id)return lpToast('Choose a topic first.','error');const rules={compulsoryWatch:lpEl('lpTopicRestricted').value==='true',requiredWatchRegisterIds:[...document.querySelectorAll('#lpTopicAudience .lp-audience:checked')].map(x=>x.value),requiredWatchClassNames:[...document.querySelectorAll('#lpTopicClassAudience .lp-class-audience:checked')].map(x=>x.value),updatedAt:Date.now()};if(rules.compulsoryWatch&&!rules.requiredWatchRegisterIds.length&&!rules.requiredWatchClassNames.length)return lpToast('Select at least one register or class for compulsory watching.','error');try{await update(lpRef(`subfolders/${id}`),{learningRules:rules});lpToast('Topic rules saved.');}catch(e){lpToast(e.message,'error');}};
+    lpEl('lpRuleVideo').onchange=async()=>{const id=lpEl('lpRuleVideo').value;if(!id)return;const v=await lpRead(`videos/${id}`),r=v.learningRules||{};lpEl('lpUnskippable').value=String(!!r.unskippable);lpEl('lpWatchPercent').value=r.minimumWatchedPercent??100;document.querySelectorAll('#lpVideoAudience .lp-audience').forEach(x=>x.checked=(r.requiredWatchRegisterIds||r.registerIds||[]).includes(x.value));document.querySelectorAll('#lpVideoClassAudience .lp-class-audience').forEach(x=>x.checked=(r.requiredWatchClassNames||[]).includes(x.value));document.querySelectorAll('#lpVideoStudentAudience .lp-rule-student').forEach(x=>x.checked=(r.requiredWatchStudentIds||r.studentIds||[]).includes(x.value));lpRenderAudienceStudents(lpEl('lpVideoAudience'));lpRenderAudienceStudents(lpEl('lpVideoClassAudience'));};
+    lpEl('lpRuleTopic').onchange=async()=>{const id=lpEl('lpRuleTopic').value;if(!id)return;const t=await lpRead(`subfolders/${id}`),r=t.learningRules||{};lpEl('lpTopicRestricted').value=String(!!r.compulsoryWatch);document.querySelectorAll('#lpTopicAudience .lp-audience').forEach(x=>x.checked=(r.requiredWatchRegisterIds||r.registerIds||[]).includes(x.value));document.querySelectorAll('#lpTopicClassAudience .lp-class-audience').forEach(x=>x.checked=(r.requiredWatchClassNames||[]).includes(x.value));document.querySelectorAll('#lpTopicStudentAudience .lp-rule-student').forEach(x=>x.checked=(r.requiredWatchStudentIds||r.studentIds||[]).includes(x.value));lpRenderAudienceStudents(lpEl('lpTopicAudience'));lpRenderAudienceStudents(lpEl('lpTopicClassAudience'));};
+    lpEl('lpSaveVideoRules').onclick=async()=>{const id=lpEl('lpRuleVideo').value;if(!id)return lpToast('Choose a video first.','error');const rules={unskippable:lpEl('lpUnskippable').value==='true',minimumWatchedPercent:Math.min(100,Math.max(1,Number(lpEl('lpWatchPercent').value)||100)),requiredWatchRegisterIds:[...document.querySelectorAll('#lpVideoAudience .lp-audience:checked')].map(x=>x.value),requiredWatchClassNames:[...document.querySelectorAll('#lpVideoClassAudience .lp-class-audience:checked')].map(x=>x.value),requiredWatchStudentIds:[...document.querySelectorAll('#lpVideoStudentAudience .lp-rule-student:checked')].map(x=>x.value),compulsoryWatch:lpEl('lpUnskippable').value==='true',updatedAt:Date.now()};if(rules.unskippable&&!rules.requiredWatchRegisterIds.length&&!rules.requiredWatchClassNames.length&&!rules.requiredWatchStudentIds.length)return lpToast('Select at least one register, class or student for compulsory watching.','error');try{await update(lpRef(`videos/${id}`),{learningRules:rules});lpToast('Video rules saved.');}catch(e){lpToast(e.message,'error');}};
+    lpEl('lpSaveTopicRules').onclick=async()=>{const id=lpEl('lpRuleTopic').value;if(!id)return lpToast('Choose a topic first.','error');const rules={compulsoryWatch:lpEl('lpTopicRestricted').value==='true',requiredWatchRegisterIds:[...document.querySelectorAll('#lpTopicAudience .lp-audience:checked')].map(x=>x.value),requiredWatchClassNames:[...document.querySelectorAll('#lpTopicClassAudience .lp-class-audience:checked')].map(x=>x.value),requiredWatchStudentIds:[...document.querySelectorAll('#lpTopicStudentAudience .lp-rule-student:checked')].map(x=>x.value),updatedAt:Date.now()};if(rules.compulsoryWatch&&!rules.requiredWatchRegisterIds.length&&!rules.requiredWatchClassNames.length&&!rules.requiredWatchStudentIds.length)return lpToast('Select at least one register, class or student for compulsory watching.','error');try{await update(lpRef(`subfolders/${id}`),{learningRules:rules});lpToast('Topic rules saved.');}catch(e){lpToast(e.message,'error');}};
   }
   async function lpRenderReports(){
     const panel=lpEl('lpPanel');panel.innerHTML=`<div class="lp-card"><h3>Student learning reports</h3><p class="lp-muted">Generate reports for an entire register, a class, or an individual student.</p><div class="lp-report-filter">
@@ -34267,4 +34286,19 @@ setTimeout(boot,500);setTimeout(boot,1500);
 #utomLearningPathAdmin .lp-audience-student:last-child{border-bottom:0}
 #utomLearningPathAdmin .lp-audience-student small{color:#8591a1;text-align:right;overflow-wrap:anywhere}
 #utomLearningPathAdmin .lp-audience-empty{font-size:11px;color:#9a5a35;line-height:1.5}
+
+/* Finance configuration reliability and responsive presentation */
+.payment-settings-panel{display:block!important;width:100%;max-width:100%;margin:18px 0;padding:clamp(16px,2.5vw,26px);background:#fff;border:1px solid #e6eaf0;border-radius:20px;box-shadow:0 8px 28px rgba(25,35,55,.06);color:#172033;overflow:visible}
+.payment-settings-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:20px}
+.payment-settings-heading h3{font-size:20px;font-weight:800;margin:7px 0;color:#172033}
+.payment-settings-heading p{color:#667085;max-width:650px;margin:0}
+.payment-settings-eyebrow{font-size:11px;letter-spacing:.12em;font-weight:800;color:#d58a22}
+.payment-settings-panel .setting-input,.payment-settings-panel input,.payment-settings-panel select{display:block;width:100%;min-height:44px;margin:7px 0 14px;padding:11px 13px;border:1px solid #dce2ea;border-radius:11px;background:#fff;color:#172033;outline:none}
+.payment-settings-panel input:focus,.payment-settings-panel select:focus{border-color:#e5a12d;box-shadow:0 0 0 3px rgba(229,161,45,.14)}
+.payment-settings-panel label{display:block;font-size:12px;font-weight:700;color:#475467;margin-top:10px}
+.payment-settings-panel button:disabled{opacity:.65;cursor:wait}
+.payment-settings-panel .btn-primary{min-height:44px;padding:11px 18px;border:0;border-radius:12px;background:linear-gradient(135deg,#e7a12e,#f07818);color:#fff;font-weight:800;cursor:pointer}
+.lp-audience-picker{max-height:240px;overflow:auto}
+.lp-rule-student{accent-color:#e59b25}
+@media(max-width:640px){.payment-settings-panel{padding:15px;border-radius:15px}.payment-settings-heading{display:block}.payment-settings-panel .btn-primary{width:100%}}
 </style>
