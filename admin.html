@@ -7420,6 +7420,36 @@ input,select,textarea{max-width:100%}
 body.dark-mode .utom-item-actions>summary,body.dark-mode .utom-video-action-menu>summary,body.dark-mode .utom-item-actions-menu,body.dark-mode .utom-video-action-list{background:#25282e;color:#f0f2f5;border-color:#414650}
 body.dark-mode .utom-item-actions-menu button,body.dark-mode .utom-video-action-list button{color:#f0f2f5!important}
 </style>
+<style id="utom-settings-page-repair">
+#settingsSection{width:100%;max-width:100%;padding:clamp(12px,2vw,24px);overflow-x:hidden}
+#settingsSection>.form-card{width:100%;max-width:1120px;margin:0 auto 18px;padding:clamp(16px,2.2vw,26px);background:#fff;border:1px solid #e7eaf0;border-radius:18px;box-shadow:0 8px 28px rgba(22,34,55,.06);color:#202536}
+#settingsSection .form-card h3{display:flex;align-items:center;gap:10px;margin:0 0 18px;font-size:19px;font-weight:850;color:#202536}
+#settingsSection .setting-row{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;padding:14px 0;border-bottom:1px solid #edf0f4;color:#30394a}
+#settingsSection .payment-settings-panel{width:100%;max-width:100%;margin:18px 0;padding:clamp(16px,2vw,24px);background:#fff;border:1px solid #e7eaf0;border-radius:18px;box-shadow:0 8px 28px rgba(22,34,55,.05);color:#202536}
+#settingsSection .payment-settings-heading{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap;margin-bottom:18px}
+#settingsSection .payment-settings-heading h3{margin:4px 0 6px;color:#202536}
+#settingsSection .payment-settings-heading p,#settingsSection .payment-method-copy small,#settingsSection .payment-provider-head p{color:#667085;line-height:1.55}
+#settingsSection .payment-method-choice{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;padding:16px;margin:12px 0;background:#f8fafc;border:1px solid #e7ebf1;border-radius:13px}
+#settingsSection .payment-provider-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+#settingsSection .payment-provider-card{min-width:0;padding:17px;background:#fff;border:1px solid #e5e9f0;border-radius:14px}
+#settingsSection .payment-provider-card input,#settingsSection input.setting-input,#settingsSection select,#settingsSection textarea{width:100%;max-width:100%;min-height:42px;padding:10px 12px;border:1px solid #dce2ea;border-radius:10px;background:#fff;color:#263244;font:inherit;font-size:13px}
+#settingsSection .payment-provider-card label{display:block;margin:10px 0 5px;font-size:12px;font-weight:750;color:#465164}
+#settingsSection .payment-settings-footer{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;margin-top:18px;padding-top:16px;border-top:1px solid #edf0f4}
+#settingsSection button{max-width:100%;cursor:pointer}
+#settingsSection .toggle-switch{flex-shrink:0}
+@media(max-width:700px){#settingsSection{padding:10px}#settingsSection>.form-card{padding:15px;border-radius:14px}#settingsSection .payment-provider-grid{grid-template-columns:1fr}#settingsSection .payment-method-choice{align-items:stretch;flex-direction:column}#settingsSection .payment-settings-footer{align-items:stretch;flex-direction:column}#settingsSection .payment-settings-footer button{width:100%}}
+body.dark-mode #settingsSection>.form-card,body.dark-mode #settingsSection .payment-settings-panel,body.dark-mode #settingsSection .payment-provider-card{background:#20242b!important;border-color:#3b424d!important;color:#edf0f5!important}
+body.dark-mode #settingsSection .form-card h3,body.dark-mode #settingsSection .payment-settings-heading h3,body.dark-mode #settingsSection .payment-method-copy strong{color:#edf0f5!important}
+body.dark-mode #settingsSection .payment-method-choice{background:#252a32!important;border-color:#3b424d!important}
+body.dark-mode #settingsSection input,body.dark-mode #settingsSection select,body.dark-mode #settingsSection textarea{background:#191e25!important;color:#eee!important;border-color:#3b424d!important}
+</style>
+<style id="utom-learning-path-search-audience-style">
+#utomLearningPathAdmin .lp-audience-picker{max-height:245px;overflow:auto;align-content:start}
+#utomLearningPathAdmin .lp-audience-picker label{display:flex;align-items:flex-start;gap:8px;padding:8px;border:1px solid #edf0f4;border-radius:8px;background:#fff;font-weight:600}
+#utomLearningPathAdmin .lp-audience-picker input[type=checkbox]{width:16px;min-width:16px;margin-top:2px;accent-color:#d49a32}
+#utomLearningPathAdmin .lp-audience-picker small{display:block;color:#7a8494;font-weight:500}
+#utomLearningPathAdmin .lp-field>label{margin-top:4px}
+</style>
 </head>
 <body>
     <!-- ===== LOADER ===== -->
@@ -13249,6 +13279,8 @@ document.getElementById('usersClearFilters')?.addEventListener('click',()=>{docu
     }
 
     document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+            const learningPathRoot=document.getElementById('utomLearningPathAdmin');
+            if(learningPathRoot){learningPathRoot.classList.remove('active');learningPathRoot.style.display='none';}
 
             if (sectionId === 'programView') {
     const programId = params.programId;
@@ -30249,11 +30281,27 @@ else boot();
       <div class="lp-field"><label>Passing mark (%)</label><input id="lpQuizPass" type="number" min="1" max="100" value="60"></div>
       <div class="lp-field"><label>Maximum attempts (0 = unlimited retakes)</label><input id="lpQuizAttempts" type="number" min="0" value="0"></div>
       <div class="lp-field"><label>Quiz duration (minutes, 0 = no limit)</label><input id="lpQuizDuration" type="number" min="0" value="0"></div>
-      </div><div class="lp-field"><label>Quiz instructions / rules</label><textarea id="lpQuizInstructions" placeholder="Explain what students must do..."></textarea></div>${footer(true,true,'Next: Questions')}`;
+      </div>
+      <div class="lp-field"><label>Quiz audience — leave all blank for every eligible learner</label>
+        <div class="lp-grid">
+          <div><label>Search & select registers</label><input class="lp-search" id="lpQuizRegisterSearch" placeholder="Search registers..."><div class="lp-checks lp-audience-picker" id="lpQuizRegisters">${lpAudienceChecks(lpQuizForm.registerIds||[])}</div></div>
+          <div><label>Search & select classes</label><input class="lp-search" id="lpQuizClassSearch" placeholder="Search classes..."><div class="lp-checks lp-audience-picker" id="lpQuizClasses">${lpClassChecks(lpQuizForm.classNames||[])}</div></div>
+        </div>
+        <label>Search & select individual students (optional)</label><input class="lp-search" id="lpQuizStudentSearch" placeholder="Search student name, number or email...">
+        <div class="lp-checks lp-audience-picker" id="lpQuizStudents">${lpUsers.map(u=>`<label class="lp-audience-option"><input type="checkbox" class="lp-quiz-student" value="${lpEsc(lpUid(u))}" ${(lpQuizForm.studentIds||[]).includes(lpUid(u))?'checked':''}><span>${lpEsc(lpStudentName(u))} <small>${lpEsc(u.studentNumber||u.email||lpUid(u))}</small></span></label>`).join('')||'<span class="lp-muted">No student records loaded.</span>'}</div>
+      </div>
+      <div class="lp-field"><label>Quiz instructions / rules</label><textarea id="lpQuizInstructions" placeholder="Explain what students must do..."></textarea></div>${footer(true,true,'Next: Questions')}`;
       lpEl('lpQuizVideo').value=lpQuizForm.videoId||'';lpEl('lpQuizTopic').value=lpQuizForm.topicId||'';lpEl('lpQuizTitle').value=lpQuizForm.title||'';lpEl('lpQuizPriceType').value=lpQuizForm.accessType||'free';lpEl('lpQuizPrice').value=lpQuizForm.price||0;lpEl('lpQuizPass').value=lpQuizForm.passingMark||60;lpEl('lpQuizAttempts').value=lpQuizForm.maxAttempts??0;lpEl('lpQuizDuration').value=lpQuizForm.durationMinutes||0;lpEl('lpQuizInstructions').value=lpQuizForm.instructions||'';lpEl('lpQuizPriceType').dispatchEvent(new Event('change'));
       const filter=(inputId,selectId,items,make)=>{const input=lpEl(inputId),select=lpEl(selectId);input.oninput=()=>{const term=input.value.toLowerCase();const old=select.value;select.innerHTML=make(items.filter(x=>JSON.stringify(x).toLowerCase().includes(term)));if([...select.options].some(o=>o.value===old))select.value=old;};};
       filter('lpVideoSearch','lpQuizVideo',lpVideos,arr=>'<option value="">Choose video</option>'+arr.map(v=>`<option value="${lpEsc(v.id)}">${lpEsc(v.title||'Untitled video')} — ${lpEsc(v.courseName||lpCourses.find(c=>c.id===v.courseId)?.name||'Course')}</option>`).join(''));
       filter('lpTopicSearch','lpQuizTopic',lpTopics,arr=>'<option value="">Use selected video\'s topic</option>'+arr.map(t=>`<option value="${lpEsc(t.id)}">${lpEsc(t.name||'Topic')} — ${lpEsc(lpCourses.find(c=>c.id===t.courseId)?.name||'Course')}</option>`).join(''));
+      const bindQuizAudienceSearch=(inputId,containerId,selector)=>{
+        const input=lpEl(inputId),container=lpEl(containerId);if(!input||!container)return;
+        input.addEventListener('input',()=>{const term=input.value.trim().toLowerCase();container.querySelectorAll(selector).forEach(row=>{row.style.display=row.textContent.toLowerCase().includes(term)?'':'none';});});
+      };
+      bindQuizAudienceSearch('lpQuizRegisterSearch','lpQuizRegisters','.lp-audience-option');
+      bindQuizAudienceSearch('lpQuizClassSearch','lpQuizClasses','.lp-audience-option');
+      bindQuizAudienceSearch('lpQuizStudentSearch','lpQuizStudents','label');
       lpEl('lpQuizPriceType').onchange=()=>lpEl('lpQuizPriceWrap').style.display=lpEl('lpQuizPriceType').value==='paid'?'block':'none';
     }else if(lpQuizStep===3){host.innerHTML=`<h3>Step 3: Sections & Questions</h3><p class="lp-muted">Organise the quiz into sections. Add each question directly under its section, choose the answer choices and select the correct answer.</p><div class="lp-section-toolbar"><button class="lp-btn secondary" id="lpAddSection">＋ Add section</button><button class="lp-btn" id="lpAddQuestion">＋ Add question</button></div><div id="lpQuestionList"></div>${footer(true,true,'Preview All')}`;lpDrawQuestions();lpEl('lpAddSection').onclick=()=>{const name=prompt('Enter the section name:',`Section ${lpSections.length+1}`);if(!name||!name.trim())return;lpCurrentSection=name.trim();if(!lpSections.includes(lpCurrentSection))lpSections.push(lpCurrentSection);lpDrawQuestions();};lpEl('lpAddQuestion').onclick=()=>{if(!lpSections.includes(lpCurrentSection))lpSections.push(lpCurrentSection);lpQuestions.push({type:'mcq',text:'',marks:1,options:['Option 1','Option 2'],answer:'',section:lpCurrentSection});lpDrawQuestions();};
     }else{
@@ -30302,10 +30350,13 @@ else boot();
       if(q.type==='range'){const bounds=String(q.answer).split(',').map(Number);if(bounds.length!==2||!bounds.every(Number.isFinite)||bounds[0]>bounds[1])return lpToast('Range Answer must use a valid minimum,maximum pair.','error');}
     }
     const video=lpVideos.find(v=>v.id===videoId),topicId=lpQuizForm.topicId||video?.subfolderId||'';
+    const registerIds=[...document.querySelectorAll('#lpQuizRegisters .lp-audience:checked')].map(x=>x.value);
+    const classNames=[...document.querySelectorAll('#lpQuizClasses .lp-class-audience:checked')].map(x=>x.value);
+    const studentIds=[...document.querySelectorAll('#lpQuizStudents .lp-quiz-student:checked')].map(x=>x.value);
     const id=lpEditingQuiz||push(lpRef('videoLearningQuizzes')).key;
     const previous=lpEditingQuiz?await lpRead(`videoLearningQuizzes/${id}`):{};
     const data={...previous,id,title,videoId,videoTitle:video?.title||'',courseId:video?.courseId||'',topicId,
-      accessType:lpQuizForm.accessType||previous.accessType||'free',price:Number(lpQuizForm.price)||Number(previous.price)||0,coverImage:lpQuizCover||previous.coverImage||'',coverName:lpQuizCoverName||previous.coverName||'',durationMinutes:Number(lpQuizForm.durationMinutes)||Number(previous.durationMinutes)||0,
+      accessType:lpQuizForm.accessType||previous.accessType||'free',price:Number(lpQuizForm.price)||Number(previous.price)||0,registerIds,classNames,studentIds,audienceMode:(registerIds.length||classNames.length||studentIds.length)?'targeted':'all',coverImage:lpQuizCover||previous.coverImage||'',coverName:lpQuizCoverName||previous.coverName||'',durationMinutes:Number(lpQuizForm.durationMinutes)||Number(previous.durationMinutes)||0,
       passingMark:Math.min(100,Math.max(1,Number(lpQuizForm.passingMark)||60)),
       maxAttempts:Math.max(0,Number(lpQuizForm.maxAttempts)||0),instructions:lpQuizForm.instructions||'',
       questions:lpQuestions.map((q,i)=>({...q,id:q.id||'q'+(i+1),section:q.section||'Section 1',marks:Number(q.marks)||0,options:q.options||[],answer:q.answer??''})),totalMarks:lpQuestions.reduce((n,q)=>n+(Number(q.marks)||0),0),status,updatedAt:Date.now(),
@@ -30333,7 +30384,7 @@ else boot();
   }
   async function lpEditQuiz(id){
     const q=await lpRead(`videoLearningQuizzes/${id}`);if(!q||!q.id)return;
-    lpEditingQuiz=id;lpQuestions=(q.questions||[]).map(x=>({...x,section:x.section||'Section 1',options:[...(x.options||[])]}));lpSections=[...new Set(lpQuestions.map(x=>x.section||'Section 1'))];if(!lpSections.length)lpSections=['Section 1'];lpCurrentSection=lpSections[lpSections.length-1];lpQuizCover=q.coverImage||'';lpQuizCoverName=q.coverName||'';lpQuizForm={videoId:q.videoId||'',topicId:q.topicId||'',title:q.title||'',accessType:q.accessType||'free',price:q.price||0,passingMark:q.passingMark||60,maxAttempts:q.maxAttempts??0,durationMinutes:q.durationMinutes||0,instructions:q.instructions||''};lpQuizStep=2;lpRenderQuizzes();
+    lpEditingQuiz=id;lpQuestions=(q.questions||[]).map(x=>({...x,section:x.section||'Section 1',options:[...(x.options||[])]}));lpSections=[...new Set(lpQuestions.map(x=>x.section||'Section 1'))];if(!lpSections.length)lpSections=['Section 1'];lpCurrentSection=lpSections[lpSections.length-1];lpQuizCover=q.coverImage||'';lpQuizCoverName=q.coverName||'';lpQuizForm={videoId:q.videoId||'',topicId:q.topicId||'',title:q.title||'',accessType:q.accessType||'free',price:q.price||0,passingMark:q.passingMark||60,maxAttempts:q.maxAttempts??0,durationMinutes:q.durationMinutes||0,instructions:q.instructions||'',registerIds:q.registerIds||[],classNames:q.classNames||[],studentIds:q.studentIds||[]};lpQuizStep=2;lpRenderQuizzes();
     lpEl('lpQuizVideo').value=q.videoId||'';lpEl('lpQuizTopic').value=q.topicId||'';lpEl('lpQuizTitle').value=q.title||'';
     lpEl('lpQuizPriceType').value=q.accessType||'free';lpEl('lpQuizPriceType').dispatchEvent(new Event('change'));
     lpEl('lpQuizPrice').value=q.price||0;lpEl('lpQuizPass').value=q.passingMark||60;lpEl('lpQuizAttempts').value=q.maxAttempts??0;lpEl('lpQuizDuration').value=q.durationMinutes||0;lpEl('lpQuizInstructions').value=q.instructions||'';
@@ -30351,18 +30402,26 @@ else boot();
           <div class="lp-field"><label>Select video</label><select id="lpRuleVideo"><option value="">Choose video</option>${lpVideoOptions()}</select></div>
           <div class="lp-field"><label>Playback completion</label><select id="lpUnskippable"><option value="false">Normal video — seeking allowed</option><option value="true">Unskippable — require full watch before next video</option></select></div>
           <div class="lp-field"><label>Minimum watched percentage</label><input id="lpWatchPercent" type="number" min="1" max="100" value="100"></div>
-          <div class="lp-field"><label>Registers/classes required to watch this video</label><div class="lp-checks" id="lpVideoAudience">${lpAudienceChecks()}</div><label>Or select classes</label><div class="lp-checks" id="lpVideoClassAudience">${lpClassChecks()}</div></div>
+          <div class="lp-field"><label>Search registers</label><input class="lp-search" id="lpVideoRegisterSearch" placeholder="Type register name..."><div class="lp-checks" id="lpVideoAudience">${lpAudienceChecks()}</div><label>Search classes</label><input class="lp-search" id="lpVideoClassSearch" placeholder="Type class or grade..."><div class="lp-checks" id="lpVideoClassAudience">${lpClassChecks()}</div></div>
           <div class="lp-actions"><button class="lp-btn" id="lpSaveVideoRules">Save video rules</button></div>
         </div>
         <div class="lp-card"><h3>Topic compulsory-watch rules</h3>
           <div class="lp-field"><label>Select topic</label><select id="lpRuleTopic"><option value="">Choose topic</option>${lpTopicOptions()}</select></div>
           <div class="lp-field"><label>Compulsory watching</label><select id="lpTopicRestricted"><option value="false">Normal topic — no compulsory watch gate</option><option value="true">Require full topic video completion for selected registers/classes</option></select></div>
-          <div class="lp-field"><label>Registers/classes required to watch</label><div class="lp-checks" id="lpTopicAudience">${lpAudienceChecks()}</div><label>Or select classes</label><div class="lp-checks" id="lpTopicClassAudience">${lpClassChecks()}</div></div>
+          <div class="lp-field"><label>Search registers</label><input class="lp-search" id="lpTopicRegisterSearch" placeholder="Type register name..."><div class="lp-checks" id="lpTopicAudience">${lpAudienceChecks()}</div><label>Search classes</label><input class="lp-search" id="lpTopicClassSearch" placeholder="Type class or grade..."><div class="lp-checks" id="lpTopicClassAudience">${lpClassChecks()}</div></div>
           <div class="lp-actions"><button class="lp-btn" id="lpSaveTopicRules">Save topic rules</button></div>
         </div>
       </div>
       <div class="lp-card" style="margin-top:14px"><h3>Important — student-side enforcement</h3><p class="lp-muted">These settings do not deny access to any video or topic. Selected registers/classes are only the audience required to complete the watch rule. The student player must read <b>videos/{videoId}/learningRules</b>, verify watched duration/progress, and enforce the linked quiz's passing mark before unlocking the next item. Admin-only code cannot block playback or navigation inside a separate student app. The student-side implementation must write progress to <b>videoWatchProgress/{studentUid}/{videoId}</b> and quiz attempts to <b>videoLearningQuizAttempts/{studentUid}/{quizId}</b>.</p></div>`;
     lpBindAudienceStudents();
+    const bindAudienceSearch=(inputId,containerId)=>{
+      const input=lpEl(inputId),container=lpEl(containerId);if(!input||!container)return;
+      input.addEventListener('input',()=>{const term=input.value.trim().toLowerCase();container.querySelectorAll('.lp-audience-option').forEach(row=>{row.style.display=row.textContent.toLowerCase().includes(term)?'':'none';});});
+    };
+    bindAudienceSearch('lpVideoRegisterSearch','lpVideoAudience');
+    bindAudienceSearch('lpVideoClassSearch','lpVideoClassAudience');
+    bindAudienceSearch('lpTopicRegisterSearch','lpTopicAudience');
+    bindAudienceSearch('lpTopicClassSearch','lpTopicClassAudience');
     lpEl('lpRuleVideo').onchange=async()=>{const id=lpEl('lpRuleVideo').value;if(!id)return;const v=await lpRead(`videos/${id}`),r=v.learningRules||{};lpEl('lpUnskippable').value=String(!!r.unskippable);lpEl('lpWatchPercent').value=r.minimumWatchedPercent??100;document.querySelectorAll('#lpVideoAudience .lp-audience').forEach(x=>x.checked=(r.requiredWatchRegisterIds||r.registerIds||[]).includes(x.value));document.querySelectorAll('#lpVideoClassAudience .lp-class-audience').forEach(x=>x.checked=(r.requiredWatchClassNames||[]).includes(x.value));lpRenderAudienceStudents(lpEl('lpVideoAudience'));lpRenderAudienceStudents(lpEl('lpVideoClassAudience'));};
     lpEl('lpRuleTopic').onchange=async()=>{const id=lpEl('lpRuleTopic').value;if(!id)return;const t=await lpRead(`subfolders/${id}`),r=t.learningRules||{};lpEl('lpTopicRestricted').value=String(!!r.compulsoryWatch);document.querySelectorAll('#lpTopicAudience .lp-audience').forEach(x=>x.checked=(r.requiredWatchRegisterIds||r.registerIds||[]).includes(x.value));document.querySelectorAll('#lpTopicClassAudience .lp-class-audience').forEach(x=>x.checked=(r.requiredWatchClassNames||[]).includes(x.value));lpRenderAudienceStudents(lpEl('lpTopicAudience'));lpRenderAudienceStudents(lpEl('lpTopicClassAudience'));};
     lpEl('lpSaveVideoRules').onclick=async()=>{const id=lpEl('lpRuleVideo').value;if(!id)return lpToast('Choose a video first.','error');const rules={unskippable:lpEl('lpUnskippable').value==='true',minimumWatchedPercent:Math.min(100,Math.max(1,Number(lpEl('lpWatchPercent').value)||100)),requiredWatchRegisterIds:[...document.querySelectorAll('#lpVideoAudience .lp-audience:checked')].map(x=>x.value),requiredWatchClassNames:[...document.querySelectorAll('#lpVideoClassAudience .lp-class-audience:checked')].map(x=>x.value),compulsoryWatch:lpEl('lpUnskippable').value==='true',updatedAt:Date.now()};if(rules.unskippable&&!rules.requiredWatchRegisterIds.length&&!rules.requiredWatchClassNames.length)return lpToast('Select at least one register or class for compulsory watching.','error');try{await update(lpRef(`videos/${id}`),{learningRules:rules});lpToast('Video rules saved.');}catch(e){lpToast(e.message,'error');}};
