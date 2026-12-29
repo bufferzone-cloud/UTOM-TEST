@@ -30017,6 +30017,262 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 else boot();
 })();
 
+
+/* ============================================================
+   UTOM LEARNING PATH CONTROLS — VIDEO QUIZZES, WATCH RULES,
+   AUDIENCE TARGETING AND STUDENT REPORTS.
+   Additive extension: keeps the existing assessment engine,
+   content publishing and database paths untouched.
+   ============================================================ */
+(function installLearningPathAdmin(){
+  const STYLE_ID='utom-learning-path-admin-style';
+  const ROOT_ID='utomLearningPathAdmin';
+  let lpVideos=[], lpTopics=[], lpCourses=[], lpRegisters=[], lpUsers=[];
+  let lpSelectedVideo='', lpSelectedTopic='', lpEditingQuiz='', lpQuestions=[];
+  const lpEsc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const lpEl=id=>document.getElementById(id);
+  const lpDb=()=>typeof db!=='undefined'?db:null;
+  const lpRef=path=>ref(lpDb(),path);
+  const lpToast=(m,type='success')=>{if(typeof showToast==='function')showToast(m,type);else alert(m);};
+  const lpTime=v=>{if(!v)return '—';const n=typeof v==='number'?v:(Date.parse(v)||0);return n?new Date(n).toLocaleString():'—';};
+  const lpKey=(v)=>String(v?.id||v?.key||'');
+  const lpName=u=>[u?.firstName,u?.lastName].filter(Boolean).join(' ')||u?.fullName||u?.name||u?.email||u?.studentNumber||'Student';
+  const lpInjectStyle=()=>{
+    if(lpEl(STYLE_ID))return;
+    const st=document.createElement('style');st.id=STYLE_ID;st.textContent=`
+      #${ROOT_ID}{padding:22px;max-width:1500px;margin:auto;color:var(--text,#202536)}
+      #${ROOT_ID} .lp-head{display:flex;justify-content:space-between;gap:14px;align-items:center;flex-wrap:wrap;margin-bottom:18px}
+      #${ROOT_ID} .lp-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(245px,1fr));gap:14px}
+      #${ROOT_ID} .lp-card{background:var(--card-bg,#fff);border:1px solid var(--border,#e5e7eb);border-radius:14px;padding:17px;box-shadow:0 5px 18px #00000008}
+      #${ROOT_ID} .lp-card h3{font-size:15px;margin:0 0 12px}
+      #${ROOT_ID} .lp-field{display:flex;flex-direction:column;gap:6px;margin:10px 0}
+      #${ROOT_ID} label{font-size:12px;font-weight:700}
+      #${ROOT_ID} input,#${ROOT_ID} select,#${ROOT_ID} textarea{width:100%;padding:10px 11px;border:1px solid var(--border,#d8dce5);border-radius:9px;background:var(--input-bg,#fff);color:var(--text,#202536);font:inherit;font-size:13px}
+      #${ROOT_ID} textarea{min-height:78px;resize:vertical}
+      #${ROOT_ID} .lp-btn{border:0;border-radius:9px;padding:10px 14px;font-weight:700;cursor:pointer;background:var(--gold,#e5a12d);color:#171717}
+      #${ROOT_ID} .lp-btn.secondary{background:#eef1f6;color:#273044}
+      #${ROOT_ID} .lp-btn.danger{background:#fee2e2;color:#991b1b}
+      #${ROOT_ID} .lp-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+      #${ROOT_ID} .lp-tabs{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0}
+      #${ROOT_ID} .lp-tab{padding:9px 13px;border-radius:9px;border:1px solid var(--border,#ddd);background:var(--card-bg,#fff);cursor:pointer;font-weight:700}
+      #${ROOT_ID} .lp-tab.active{background:var(--gold,#e5a12d);border-color:var(--gold,#e5a12d)}
+      #${ROOT_ID} .lp-table-wrap{overflow:auto}
+      #${ROOT_ID} table{border-collapse:collapse;width:100%;font-size:12px;min-width:620px}
+      #${ROOT_ID} th,#${ROOT_ID} td{padding:10px;border-bottom:1px solid var(--border,#e5e7eb);text-align:left}
+      #${ROOT_ID} th{background:var(--surface,#f4f6fa)}
+      #${ROOT_ID} .lp-muted{font-size:12px;color:var(--muted,#737b8c);line-height:1.5}
+      #${ROOT_ID} .lp-question{border:1px solid var(--border,#e2e5eb);border-radius:11px;padding:12px;margin:10px 0}
+      #${ROOT_ID} .lp-checks{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:7px;max-height:170px;overflow:auto;padding:9px;border:1px solid var(--border,#ddd);border-radius:9px}
+      #${ROOT_ID} .lp-checks label{display:flex;gap:7px;align-items:center;font-weight:500}
+      #${ROOT_ID} .lp-checks input{width:auto}
+      @media(max-width:600px){#${ROOT_ID}{padding:12px}#${ROOT_ID} .lp-card{padding:13px}}
+    `;document.head.appendChild(st);
+  };
+  const lpBuildRoot=()=>{
+    if(lpEl(ROOT_ID))return;
+    const app=document.querySelector('.app-content')||document.body;
+    const root=document.createElement('section');root.id=ROOT_ID;root.className='section';root.style.display='none';
+    root.innerHTML=`
+      <div class="lp-head"><div><h2 style="margin:0 0 5px">Learning Path Control Centre</h2><div class="lp-muted">Manage video-linked quizzes, watch completion, audience access and student learning reports.</div></div><button class="lp-btn secondary" id="lpRefresh">↻ Refresh data</button></div>
+      <div class="lp-tabs">
+        <button class="lp-tab active" data-lp-tab="quizzes">Video quizzes</button>
+        <button class="lp-tab" data-lp-tab="rules">Video & topic rules</button>
+        <button class="lp-tab" data-lp-tab="reports">Student reports</button>
+      </div>
+      <div id="lpPanel"></div>`;
+    app.appendChild(root);
+    root.querySelectorAll('[data-lp-tab]').forEach(b=>b.addEventListener('click',()=>lpShowTab(b.dataset.lpTab)));
+    lpEl('lpRefresh').addEventListener('click',()=>lpLoad().then(()=>lpShowTab('quizzes')));
+  };
+  async function lpRead(path){const snap=await get(lpRef(path));return snap.exists()?snap.val():{};}
+  async function lpLoad(){
+    if(!lpDb()||typeof get!=='function')return;
+    try{
+      const [v,t,c,r,u]=await Promise.all([lpRead('videos'),lpRead('subfolders'),lpRead('courses'),lpRead('registers'),lpRead('users')]);
+      const arr=x=>Object.entries(x||{}).map(([id,value])=>({id,...(value||{})}));
+      lpVideos=arr(v).filter(x=>!x.isPupilVideo);lpTopics=arr(t);lpCourses=arr(c);lpRegisters=arr(r);lpUsers=arr(u);
+    }catch(e){console.error('Learning path data load failed',e);lpToast('Could not load learning-path data: '+e.message,'error');}
+  }
+  function lpShowTab(tab){
+    lpBuildRoot();lpEl(ROOT_ID).style.display='block';
+    document.querySelectorAll('.section').forEach(x=>{if(x.id!==ROOT_ID)x.classList.remove('active');});
+    lpEl(ROOT_ID).classList.add('active');
+    document.querySelectorAll('[data-lp-tab]').forEach(b=>b.classList.toggle('active',b.dataset.lpTab===tab));
+    if(tab==='quizzes')lpRenderQuizzes();if(tab==='rules')lpRenderRules();if(tab==='reports')lpRenderReports();
+    const content=document.querySelector('.app-content');if(content)content.scrollTop=0;
+  }
+  const lpVideoOptions=()=>lpVideos.map(v=>`<option value="${lpEsc(v.id)}">${lpEsc(v.title||'Untitled video')} — ${lpEsc(v.courseName||lpCourses.find(c=>c.id===v.courseId)?.name||'Course')}</option>`).join('');
+  const lpTopicOptions=()=>lpTopics.map(t=>`<option value="${lpEsc(t.id)}">${lpEsc(t.name||'Topic')} — ${lpEsc(lpCourses.find(c=>c.id===t.courseId)?.name||'Course')}</option>`).join('');
+  const lpClassNames=()=>[...new Set(lpUsers.map(u=>u.className||u.class||u.gradeName||u.grade||u.classCode).filter(Boolean).map(String))].sort((a,b)=>a.localeCompare(b));
+  const lpClassChecks=(selected=[])=>lpClassNames().map(n=>`<label><input type="checkbox" class="lp-class-audience" value="${lpEsc(n)}" ${selected.includes(n)?'checked':''}>${lpEsc(n)}</label>`).join('')||'<span class="lp-muted">No class names found in user records.</span>';
+  const lpAudienceChecks=(selected=[])=>lpRegisters.map(r=>`<label><input type="checkbox" class="lp-audience" value="${lpEsc(r.id)}" ${selected.includes(r.id)?'checked':''}>${lpEsc(r.name||r.title||r.className||'Register')}</label>`).join('')||'<span class="lp-muted">No registers found. Create registers in the existing assessment area first.</span>';
+  function lpRenderQuizzes(){
+    const panel=lpEl('lpPanel');if(!panel)return;
+    panel.innerHTML=`
+      <div class="lp-grid">
+        <div class="lp-card">
+          <h3>Create or edit a video quiz</h3>
+          <div class="lp-field"><label>Attach quiz to video</label><select id="lpQuizVideo"><option value="">Choose video</option>${lpVideoOptions()}</select></div>
+          <div class="lp-field"><label>Topic (optional)</label><select id="lpQuizTopic"><option value="">Use selected video's topic</option>${lpTopicOptions()}</select></div>
+          <div class="lp-field"><label>Quiz title</label><input id="lpQuizTitle" placeholder="e.g. Topic 1 video checkpoint"></div>
+          <div class="lp-field"><label>Access type</label><select id="lpQuizPriceType"><option value="free">Free</option><option value="paid">Paid</option></select></div>
+          <div class="lp-field" id="lpQuizPriceWrap" style="display:none"><label>Price (ZMW)</label><input id="lpQuizPrice" type="number" min="0" step=".01" value="0"></div>
+          <div class="lp-field"><label>Passing mark (%)</label><input id="lpQuizPass" type="number" min="1" max="100" value="60"></div>
+          <div class="lp-field"><label>Maximum attempts (0 = unlimited retakes)</label><input id="lpQuizAttempts" type="number" min="0" value="0"></div>
+          <div class="lp-field"><label>Quiz instructions</label><textarea id="lpQuizInstructions" placeholder="Explain what students must do..."></textarea></div>
+          <div class="lp-field"><label>Registers/classes required to watch and pass</label><div class="lp-checks" id="lpQuizAudience">${lpAudienceChecks()}</div><div class="lp-muted">Selected groups must complete the video and pass its linked quiz before continuing. Other students retain normal access.</div><label>Or select classes</label><div class="lp-checks" id="lpQuizClassAudience">${lpClassChecks()}</div></div>
+          <div class="lp-actions"><button class="lp-btn" id="lpAddQuestion">+ Add question</button><button class="lp-btn secondary" id="lpQuizPreview">Preview</button></div>
+          <div id="lpQuestionList"></div>
+          <div class="lp-actions"><button class="lp-btn secondary" id="lpSaveQuizDraft">Save draft</button><button class="lp-btn" id="lpPublishQuiz">Publish quiz</button><button class="lp-btn danger" id="lpCancelQuiz" style="display:none">Cancel edit</button></div>
+        </div>
+        <div class="lp-card"><h3>Published & draft quizzes</h3><div class="lp-muted">Edit a quiz and publish the updated version. Publishing preserves the previous versions in the quiz record.</div><div id="lpQuizLibrary" style="margin-top:12px">Loading…</div></div>
+      </div>`;
+    lpEl('lpQuizPriceType').onchange=()=>lpEl('lpQuizPriceWrap').style.display=lpEl('lpQuizPriceType').value==='paid'?'block':'none';
+    lpEl('lpAddQuestion').onclick=()=>{lpQuestions.push({type:'mcq',text:'',marks:1,options:['Option 1','Option 2'],answer:''});lpDrawQuestions();};
+    lpEl('lpQuizPreview').onclick=()=>lpToast('Preview mode: '+lpQuestions.length+' question(s) configured. Save as draft to continue editing.','info');
+    lpEl('lpSaveQuizDraft').onclick=()=>lpSaveQuiz('draft');
+    lpEl('lpPublishQuiz').onclick=()=>lpSaveQuiz('published');
+    lpEl('lpCancelQuiz').onclick=()=>{lpEditingQuiz='';lpQuestions=[];lpRenderQuizzes();};
+    lpDrawQuestions();lpLoadQuizLibrary();
+  }
+  function lpDrawQuestions(){
+    const box=lpEl('lpQuestionList');if(!box)return;
+    const types=[['mcq','Multiple Choice'],['multiple_answers','Multiple Answers'],['truefalse','True / False'],['matching','Matching'],['fill_blank','Fill in the Blank'],['ordering','Ordering'],['short','Short Answer'],['written','Text Box / Long Answer'],['range','Range Answer']];
+    box.innerHTML=lpQuestions.map((q,i)=>`<div class="lp-question" data-q="${i}">
+      <div style="display:flex;justify-content:space-between;gap:8px;align-items:center"><b>Question ${i+1}</b><button type="button" class="lp-btn danger" data-remove-q="${i}">Remove</button></div>
+      <div class="lp-field"><label>Question text *</label><textarea data-qtext="${i}" placeholder="Enter question">${lpEsc(q.text)}</textarea></div>
+      <div class="lp-grid"><div class="lp-field"><label>Question type</label><select data-qtype="${i}">${types.map(([v,t])=>`<option value="${v}" ${q.type===v?'selected':''}>${t}</option>`).join('')}</select></div>
+      <div class="lp-field"><label>Marks</label><input type="number" min="0" step="0.5" data-qmarks="${i}" value="${Number(q.marks)||1}"></div></div>
+      ${['mcq','multiple_answers','matching','ordering'].includes(q.type)?`<div class="lp-field"><label>${q.type==='matching'?'Matching pairs (one pair per line; separate left and right with =)':q.type==='ordering'?'Items in the correct order (one per line)':'Answer options (one per line)'}</label><textarea data-qoptions="${i}" placeholder="${q.type==='matching'?'Term = Definition\\nTerm = Definition':'One option per line'}">${lpEsc((q.options||[]).join('\n'))}</textarea></div>`:''}
+      ${q.type==='truefalse'?`<div class="lp-field"><label>Correct answer</label><select data-qanswer="${i}"><option value="true" ${String(q.answer)==='true'?'selected':''}>True</option><option value="false" ${String(q.answer)==='false'?'selected':''}>False</option></select></div>`:''}
+      ${['mcq','multiple_answers','matching','ordering','fill_blank','short','range'].includes(q.type)?`<div class="lp-field"><label>${q.type==='range'?'Accepted numeric range (minimum,maximum)':q.type==='multiple_answers'?'Correct answers (comma-separated)':q.type==='matching'?'Correct pairs / answer key':q.type==='ordering'?'Correct order / answer key':q.type==='fill_blank'?'Accepted answer':'Correct answer / answer key'}</label><input data-qanswer="${i}" value="${lpEsc(q.answer||'')}" placeholder="${q.type==='range'?'e.g. 10,20':q.type==='multiple_answers'?'e.g. A,C':'Enter answer key'}"></div>`:''}
+      ${q.type==='written'?`<div class="lp-field"><label>Marking guide (manual marking)</label><textarea data-qanswer="${i}" placeholder="Guidance for the person marking">${lpEsc(q.answer||'')}</textarea></div>`:''}
+      ${q.type==='range'?'<div class="lp-muted">Use a minimum and maximum separated by a comma. The student player should award marks when the numeric response falls inside this range.</div>':''}
+    </div>`).join('')||'<p class="lp-muted">No questions added yet. Add at least one question before publishing.</p>';
+    box.querySelectorAll('[data-remove-q]').forEach(b=>b.onclick=()=>{lpQuestions.splice(Number(b.dataset.removeQ),1);lpDrawQuestions();});
+    box.querySelectorAll('[data-qtext]').forEach(e=>e.oninput=()=>lpQuestions[Number(e.dataset.qtext)].text=e.value);
+    box.querySelectorAll('[data-qtype]').forEach(e=>e.onchange=()=>{const q=lpQuestions[Number(e.dataset.qtype)];q.type=e.value;q.answer='';q.options=['mcq','multiple_answers'].includes(q.type)?['Option 1','Option 2']:[];lpDrawQuestions();});
+    box.querySelectorAll('[data-qmarks]').forEach(e=>e.oninput=()=>lpQuestions[Number(e.dataset.qmarks)].marks=Math.max(0,Number(e.value)||0));
+    box.querySelectorAll('[data-qoptions]').forEach(e=>e.oninput=()=>lpQuestions[Number(e.dataset.qoptions)].options=e.value.split('\n').map(v=>v.trim()).filter(Boolean));
+    box.querySelectorAll('[data-qanswer]').forEach(e=>e.oninput=()=>lpQuestions[Number(e.closest('[data-q]').dataset.q)].answer=e.value);
+  }
+  async function lpSaveQuiz(status){
+    const videoId=lpEl('lpQuizVideo')?.value,title=lpEl('lpQuizTitle')?.value.trim();
+    if(!videoId||!title||!lpQuestions.length||lpQuestions.some(q=>!q.text?.trim()))return lpToast('Choose a video, enter a title and complete at least one question.','error');
+    for(const q of lpQuestions){
+      if(Number(q.marks)<0)return lpToast('Question marks cannot be negative.','error');
+      if(['mcq','multiple_answers','matching','ordering'].includes(q.type)&&!(q.options||[]).length)return lpToast('Add the required options, pairs or ordering items to every question.','error');
+      if(['mcq','multiple_answers','matching','ordering','fill_blank','short','range'].includes(q.type)&&!String(q.answer||'').trim())return lpToast('Enter the answer key for every auto-marked question.','error');
+      if(q.type==='range'){const bounds=String(q.answer).split(',').map(Number);if(bounds.length!==2||!bounds.every(Number.isFinite)||bounds[0]>bounds[1])return lpToast('Range Answer must use a valid minimum,maximum pair.','error');}
+    }
+    const video=lpVideos.find(v=>v.id===videoId),topicId=lpEl('lpQuizTopic').value||video?.subfolderId||'';
+    const requiredWatchRegisterIds=[...document.querySelectorAll('#lpQuizAudience .lp-audience:checked')].map(x=>x.value);const requiredWatchClassNames=[...document.querySelectorAll('#lpQuizClassAudience .lp-class-audience:checked')].map(x=>x.value);
+    const id=lpEditingQuiz||push(lpRef('videoLearningQuizzes')).key;
+    const previous=lpEditingQuiz?await lpRead(`videoLearningQuizzes/${id}`):{};
+    const data={...previous,id,title,videoId,videoTitle:video?.title||'',courseId:video?.courseId||'',topicId,requiredWatchRegisterIds,requiredWatchClassNames,
+      accessType:lpEl('lpQuizPriceType').value,price:lpEl('lpQuizPrice').value?Number(lpEl('lpQuizPrice').value):0,
+      passingMark:Math.min(100,Math.max(1,Number(lpEl('lpQuizPass').value)||60)),
+      maxAttempts:Math.max(0,Number(lpEl('lpQuizAttempts').value)||0),instructions:lpEl('lpQuizInstructions').value,
+      questions:lpQuestions.map((q,i)=>({...q,id:q.id||'q'+(i+1),marks:Number(q.marks)||0,options:q.options||[],answer:q.answer??''})),totalMarks:lpQuestions.reduce((n,q)=>n+(Number(q.marks)||0),0),status,updatedAt:Date.now(),
+      publishedAt:status==='published'?Date.now():(previous.publishedAt||null),
+      version:(Number(previous.version)||0)+(status==='published'?1:0),
+      createdAt:previous.createdAt||Date.now()};
+    try{
+      await set(lpRef(`videoLearningQuizzes/${id}`),data);
+      // Keep an explicit pointer on the video for student-side sequencing.
+      await update(lpRef(`videos/${videoId}`),{learningQuizId:id,hasLearningQuiz:true});
+      if(topicId)await update(lpRef(`subfolders/${topicId}`),{learningQuizIds:{...(await lpRead(`subfolders/${topicId}/learningQuizIds`)||{}),[id]:true}});
+      lpToast(status==='published'?'Quiz published.':'Quiz draft saved.');
+      lpEditingQuiz='';lpQuestions=[];lpRenderQuizzes();
+    }catch(e){console.error(e);lpToast('Could not save quiz: '+e.message,'error');}
+  }
+  async function lpLoadQuizLibrary(){
+    const box=lpEl('lpQuizLibrary');if(!box)return;
+    try{const data=await lpRead('videoLearningQuizzes');const rows=Object.entries(data||{}).map(([id,q])=>({id,...q})).sort((a,b)=>(b.updatedAt||0)-(a.updatedAt||0));
+      box.innerHTML=rows.map(q=>`<div style="padding:11px 0;border-bottom:1px solid var(--border,#ddd)"><b>${lpEsc(q.title)}</b><div class="lp-muted">${lpEsc(q.videoTitle||'Video')} · ${lpEsc(q.status||'draft')} · Pass ${Number(q.passingMark)||0}% · v${Number(q.version)||1}</div><div class="lp-actions"><button class="lp-btn secondary" data-edit-quiz="${lpEsc(q.id)}">Edit</button><button class="lp-btn secondary" data-quiz-answers="${lpEsc(q.id)}">Student answers</button><button class="lp-btn danger" data-delete-quiz="${lpEsc(q.id)}">Delete</button></div></div>`).join('')||'<p class="lp-muted">No video quizzes have been created.</p>';
+      box.querySelectorAll('[data-edit-quiz]').forEach(b=>b.onclick=()=>lpEditQuiz(b.dataset.editQuiz));
+      box.querySelectorAll('[data-quiz-answers]').forEach(b=>b.onclick=()=>lpShowAnswers(b.dataset.quizAnswers));
+      box.querySelectorAll('[data-delete-quiz]').forEach(b=>b.onclick=async()=>{if(!confirm('Delete this video quiz? Student attempt history will remain.'))return;await remove(lpRef(`videoLearningQuizzes/${b.dataset.deleteQuiz}`));lpLoadQuizLibrary();});
+    }catch(e){box.textContent='Unable to load quizzes.';}
+  }
+  async function lpEditQuiz(id){
+    const q=await lpRead(`videoLearningQuizzes/${id}`);if(!q||!q.id)return;
+    lpEditingQuiz=id;lpQuestions=(q.questions||[]).map(x=>({...x,options:[...(x.options||[])]}));lpRenderQuizzes();
+    lpEl('lpQuizVideo').value=q.videoId||'';lpEl('lpQuizTopic').value=q.topicId||'';lpEl('lpQuizTitle').value=q.title||'';
+    lpEl('lpQuizPriceType').value=q.accessType||'free';lpEl('lpQuizPriceType').dispatchEvent(new Event('change'));
+    lpEl('lpQuizPrice').value=q.price||0;lpEl('lpQuizPass').value=q.passingMark||60;lpEl('lpQuizAttempts').value=q.maxAttempts??0;lpEl('lpQuizInstructions').value=q.instructions||'';
+    document.querySelectorAll('#lpQuizAudience .lp-audience').forEach(x=>x.checked=(q.requiredWatchRegisterIds||[]).includes(x.value));document.querySelectorAll('#lpQuizClassAudience .lp-class-audience').forEach(x=>x.checked=(q.requiredWatchClassNames||[]).includes(x.value));
+    lpEl('lpCancelQuiz').style.display='inline-block';lpDrawQuestions();
+  }
+  async function lpShowAnswers(id){
+    const [attempts,quiz]=await Promise.all([lpRead('videoLearningQuizAttempts'),lpRead(`videoLearningQuizzes/${id}`)]);
+    const rows=Object.entries(attempts||{}).flatMap(([studentId,items])=>Object.entries(items||{}).filter(([k,a])=>(a.quizId===id||k===id)).map(([key,a])=>({studentId,...a,key})));
+    const html=rows.map(a=>`<tr><td>${lpEsc(a.studentName||a.studentId)}</td><td>${lpEsc(a.score??'—')} / ${lpEsc(a.totalMarks??'—')}</td><td>${lpEsc(a.percentage??'—')}%</td><td>${lpEsc(a.passed?'Passed':'Not passed')}</td><td>${lpEsc(lpTime(a.submittedAt||a.createdAt))}</td><td><details><summary>View answers</summary><pre style="white-space:pre-wrap">${lpEsc(JSON.stringify(a.answers||{},null,2))}</pre></details></td></tr>`).join('');
+    lpEl('lpPanel').insertAdjacentHTML('beforeend',`<div class="lp-card" style="margin-top:15px"><h3>Student answers — ${lpEsc(quiz.title||'Quiz')}</h3><div class="lp-table-wrap"><table><thead><tr><th>Student</th><th>Score</th><th>Percent</th><th>Result</th><th>Submitted</th><th>Responses</th></tr></thead><tbody>${html||'<tr><td colspan="6">No attempts recorded yet. Student app must write attempts to videoLearningQuizAttempts.</td></tr>'}</tbody></table></div></div>`);
+  }
+  function lpRenderRules(){
+    const panel=lpEl('lpPanel');panel.innerHTML=`
+      <div class="lp-grid">
+        <div class="lp-card"><h3>Video access & watch rules</h3>
+          <div class="lp-field"><label>Select video</label><select id="lpRuleVideo"><option value="">Choose video</option>${lpVideoOptions()}</select></div>
+          <div class="lp-field"><label>Playback completion</label><select id="lpUnskippable"><option value="false">Normal video — seeking allowed</option><option value="true">Unskippable — require full watch before next video</option></select></div>
+          <div class="lp-field"><label>Minimum watched percentage</label><input id="lpWatchPercent" type="number" min="1" max="100" value="100"></div>
+          <div class="lp-field"><label>Registers/classes required to watch this video</label><div class="lp-checks" id="lpVideoAudience">${lpAudienceChecks()}</div><label>Or select classes</label><div class="lp-checks" id="lpVideoClassAudience">${lpClassChecks()}</div></div>
+          <div class="lp-actions"><button class="lp-btn" id="lpSaveVideoRules">Save video rules</button></div>
+        </div>
+        <div class="lp-card"><h3>Topic compulsory-watch rules</h3>
+          <div class="lp-field"><label>Select topic</label><select id="lpRuleTopic"><option value="">Choose topic</option>${lpTopicOptions()}</select></div>
+          <div class="lp-field"><label>Compulsory watching</label><select id="lpTopicRestricted"><option value="false">Normal topic — no compulsory watch gate</option><option value="true">Require full topic video completion for selected registers/classes</option></select></div>
+          <div class="lp-field"><label>Registers/classes required to watch</label><div class="lp-checks" id="lpTopicAudience">${lpAudienceChecks()}</div><label>Or select classes</label><div class="lp-checks" id="lpTopicClassAudience">${lpClassChecks()}</div></div>
+          <div class="lp-actions"><button class="lp-btn" id="lpSaveTopicRules">Save topic rules</button></div>
+        </div>
+      </div>
+      <div class="lp-card" style="margin-top:14px"><h3>Important — student-side enforcement</h3><p class="lp-muted">These settings do not deny access to any video or topic. Selected registers/classes are only the audience required to complete the watch rule. The student player must read <b>videos/{videoId}/learningRules</b>, verify watched duration/progress, and enforce the linked quiz's passing mark before unlocking the next item. Admin-only code cannot block playback or navigation inside a separate student app. The student-side implementation must write progress to <b>videoWatchProgress/{studentUid}/{videoId}</b> and quiz attempts to <b>videoLearningQuizAttempts/{studentUid}/{quizId}</b>.</p></div>`;
+    lpEl('lpRuleVideo').onchange=async()=>{const id=lpEl('lpRuleVideo').value;if(!id)return;const v=await lpRead(`videos/${id}`),r=v.learningRules||{};lpEl('lpUnskippable').value=String(!!r.unskippable);lpEl('lpWatchPercent').value=r.minimumWatchedPercent??100;document.querySelectorAll('#lpVideoAudience .lp-audience').forEach(x=>x.checked=(r.requiredWatchRegisterIds||r.registerIds||[]).includes(x.value));document.querySelectorAll('#lpVideoClassAudience .lp-class-audience').forEach(x=>x.checked=(r.requiredWatchClassNames||[]).includes(x.value));};
+    lpEl('lpRuleTopic').onchange=async()=>{const id=lpEl('lpRuleTopic').value;if(!id)return;const t=await lpRead(`subfolders/${id}`),r=t.learningRules||{};lpEl('lpTopicRestricted').value=String(!!r.compulsoryWatch);document.querySelectorAll('#lpTopicAudience .lp-audience').forEach(x=>x.checked=(r.requiredWatchRegisterIds||r.registerIds||[]).includes(x.value));document.querySelectorAll('#lpTopicClassAudience .lp-class-audience').forEach(x=>x.checked=(r.requiredWatchClassNames||[]).includes(x.value));};
+    lpEl('lpSaveVideoRules').onclick=async()=>{const id=lpEl('lpRuleVideo').value;if(!id)return lpToast('Choose a video first.','error');const rules={unskippable:lpEl('lpUnskippable').value==='true',minimumWatchedPercent:Math.min(100,Math.max(1,Number(lpEl('lpWatchPercent').value)||100)),requiredWatchRegisterIds:[...document.querySelectorAll('#lpVideoAudience .lp-audience:checked')].map(x=>x.value),requiredWatchClassNames:[...document.querySelectorAll('#lpVideoClassAudience .lp-class-audience:checked')].map(x=>x.value),compulsoryWatch:lpEl('lpUnskippable').value==='true',updatedAt:Date.now()};if(rules.unskippable&&!rules.requiredWatchRegisterIds.length&&!rules.requiredWatchClassNames.length)return lpToast('Select at least one register or class for compulsory watching.','error');try{await update(lpRef(`videos/${id}`),{learningRules:rules});lpToast('Video rules saved.');}catch(e){lpToast(e.message,'error');}};
+    lpEl('lpSaveTopicRules').onclick=async()=>{const id=lpEl('lpRuleTopic').value;if(!id)return lpToast('Choose a topic first.','error');const rules={compulsoryWatch:lpEl('lpTopicRestricted').value==='true',requiredWatchRegisterIds:[...document.querySelectorAll('#lpTopicAudience .lp-audience:checked')].map(x=>x.value),requiredWatchClassNames:[...document.querySelectorAll('#lpTopicClassAudience .lp-class-audience:checked')].map(x=>x.value),updatedAt:Date.now()};if(rules.compulsoryWatch&&!rules.requiredWatchRegisterIds.length&&!rules.requiredWatchClassNames.length)return lpToast('Select at least one register or class for compulsory watching.','error');try{await update(lpRef(`subfolders/${id}`),{learningRules:rules});lpToast('Topic rules saved.');}catch(e){lpToast(e.message,'error');}};
+  }
+  async function lpRenderReports(){
+    const panel=lpEl('lpPanel');panel.innerHTML=`<div class="lp-card"><h3>Student learning reports</h3><div class="lp-grid"><div class="lp-field"><label>Student</label><select id="lpReportStudent"><option value="">Select student</option>${lpUsers.map(u=>`<option value="${lpEsc(u.id)}">${lpEsc(lpName(u))} — ${lpEsc(u.studentNumber||u.email||u.id)}</option>`).join('')}</select></div><div class="lp-field"><label>Class / register (optional)</label><select id="lpReportRegister"><option value="">All classes</option>${lpRegisters.map(r=>`<option value="${lpEsc(r.id)}">${lpEsc(r.name||r.title||r.className||r.id)}</option>`).join('')}</select></div></div><button class="lp-btn" id="lpRunReport">Generate report</button></div><div id="lpReportResult"></div>`;
+    lpEl('lpRunReport').onclick=lpGenerateReport;
+  }
+  async function lpGenerateReport(){
+    const uid=lpEl('lpReportStudent').value;if(!uid)return lpToast('Select a student.','error');
+    const [progress,attempts,users]=await Promise.all([lpRead(`videoWatchProgress/${uid}`),lpRead(`videoLearningQuizAttempts/${uid}`),lpRead('users')]);
+    const student=users?.[uid]||lpUsers.find(u=>u.id===uid)||{};
+    const watched=Object.entries(progress||{}).map(([id,p])=>({id,...p}));
+    const seconds=watched.reduce((n,p)=>n+Number(p.watchedSeconds||p.secondsWatched||p.totalWatchedSeconds||0),0);
+    const quizAttempts=Object.entries(attempts||{}).flatMap(([quizId,val])=>Array.isArray(val)?val.map(a=>({quizId,...a})):Object.values(val||{}).map(a=>({quizId,...a})));
+    const passed=quizAttempts.filter(a=>a.passed===true||Number(a.percentage)>=Number(a.passingMark||100)).length;
+    const reportAttempts=await lpRead('videoLearningQuizAttempts');
+    const classId=lpEl('lpReportRegister').value;
+    const peers=lpUsers.filter(u=>!classId||(u.registerIds||u.registers||[]).includes(classId));
+    const classScores=peers.map(u=>{const a=reportAttempts?.[u.id]||{};const vals=Object.values(a).flatMap(v=>Array.isArray(v)?v:Object.values(v||{}));const nums=vals.map(x=>Number(x.percentage)).filter(Number.isFinite);return {id:u.id,avg:nums.length?nums.reduce((x,y)=>x+y,0)/nums.length:0};}).sort((a,b)=>b.avg-a.avg);
+    const rank=classScores.findIndex(x=>x.id===uid)+1;
+    const result=lpEl('lpReportResult');
+    result.innerHTML=`<div class="lp-grid" style="margin-top:14px"><div class="lp-card"><div class="lp-muted">Student</div><h3>${lpEsc(lpName(student))}</h3></div><div class="lp-card"><div class="lp-muted">Video watch time</div><h3>${(seconds/3600).toFixed(2)} hours</h3></div><div class="lp-card"><div class="lp-muted">Quiz attempts / passed</div><h3>${quizAttempts.length} / ${passed}</h3></div><div class="lp-card"><div class="lp-muted">Class quiz position</div><h3>${rank?`${rank} of ${classScores.length}`:'Not ranked'}</h3><div class="lp-muted">Rank uses average recorded quiz percentage for the selected register.</div></div></div>
+      <div class="lp-card" style="margin-top:14px"><h3>Video activity</h3><div class="lp-table-wrap"><table><thead><tr><th>Video</th><th>Watched</th><th>Completion</th><th>Last activity</th></tr></thead><tbody>${watched.map(p=>`<tr><td>${lpEsc(lpVideos.find(v=>v.id===p.id)?.title||p.videoTitle||p.id)}</td><td>${(Number(p.watchedSeconds||p.secondsWatched||0)/60).toFixed(1)} min</td><td>${lpEsc(p.completionPercent??p.percent??'—')}%</td><td>${lpEsc(lpTime(p.updatedAt||p.lastWatchedAt))}</td></tr>`).join('')||'<tr><td colspan="4">No watch records found. Student player must save progress to videoWatchProgress.</td></tr>'}</tbody></table></div></div>
+      <div class="lp-card" style="margin-top:14px"><h3>In-between quiz performance</h3><div class="lp-table-wrap"><table><thead><tr><th>Quiz</th><th>Score</th><th>Percent</th><th>Result</th><th>Date</th></tr></thead><tbody>${quizAttempts.map(a=>`<tr><td>${lpEsc(a.quizTitle||a.title||a.quizId)}</td><td>${lpEsc(a.score??'—')} / ${lpEsc(a.totalMarks??'—')}</td><td>${lpEsc(a.percentage??'—')}%</td><td>${a.passed?'Passed':'Not passed'}</td><td>${lpEsc(lpTime(a.submittedAt||a.createdAt))}</td></tr>`).join('')||'<tr><td colspan="5">No in-between quiz attempts found.</td></tr>'}</tbody></table></div></div>`;
+  }
+  function lpInstallNav(){
+    if(lpEl('lpAdminNav'))return;
+    const navs=[...document.querySelectorAll('.left-sidebar .nav-link,.sidebar .nav-link,.left-sidebar-body .nav-link')];
+    const anchor=navs.find(n=>/Reports/i.test(n.textContent))||navs.find(n=>/Videos/i.test(n.textContent));
+    if(!anchor)return;
+    const link=document.createElement('a');link.id='lpAdminNav';link.href='javascript:void(0)';link.className=anchor.className||'nav-link';link.innerHTML='<i class="fas fa-route"></i><span> Learning Path & Reports</span>';link.style.cursor='pointer';
+    link.onclick=e=>{e.preventDefault();lpShowTab('quizzes');document.querySelectorAll('.nav-link').forEach(n=>n.classList.remove('active'));link.classList.add('active');};anchor.insertAdjacentElement('afterend',link);
+  }
+  function lpBoot(){
+    if(!lpDb()||typeof ref!=='function'||typeof get!=='function'){setTimeout(lpBoot,400);return;}
+    lpInjectStyle();lpBuildRoot();lpInstallNav();
+    const mo=new MutationObserver(()=>{if(!lpEl('lpAdminNav'))lpInstallNav();});
+    mo.observe(document.body,{childList:true,subtree:true});
+    lpLoad();
+  }
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',lpBoot,{once:true});else lpBoot();
+})();
+
 </script>
 
 <script id="utom-ca-styled-selectors">
