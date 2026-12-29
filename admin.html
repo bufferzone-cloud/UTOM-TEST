@@ -7404,6 +7404,22 @@ input,select,textarea{max-width:100%}
 }
 </style>
 
+<style id="utom-working-actions-menus">
+/* Single, accessible Actions menus for course, topic and video cards. */
+.utom-item-actions,.utom-video-action-menu{position:relative;display:inline-block;z-index:8}
+.utom-item-actions>summary,.utom-video-action-menu>summary{list-style:none;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:7px;padding:7px 10px;border:1px solid var(--border,#dfe4ec);border-radius:9px;background:var(--card-bg,#fff);color:var(--text,#263449);font-size:11px;font-weight:750;white-space:nowrap;min-height:31px}
+.utom-item-actions>summary::-webkit-details-marker,.utom-video-action-menu>summary::-webkit-details-marker{display:none}
+.utom-item-actions[open]>summary,.utom-video-action-menu[open]>summary{border-color:var(--gold,#dca43b);background:var(--surface,#fff8eb)}
+.utom-item-actions-menu,.utom-video-action-list{position:absolute;right:0;top:calc(100% + 5px);z-index:99999;min-width:170px;max-width:min(250px,82vw);padding:6px;display:flex;flex-direction:column;gap:4px;background:var(--card-bg,#fff);border:1px solid var(--border,#e2e6ed);border-radius:11px;box-shadow:0 12px 32px #17243b26}
+.utom-item-actions-menu button,.utom-video-action-list button{width:100%!important;display:flex!important;align-items:center!important;justify-content:flex-start!important;gap:8px!important;padding:9px 10px!important;min-height:34px!important;border:0!important;border-radius:7px!important;background:transparent!important;color:var(--text,#263449)!important;font-size:11px!important;text-align:left!important;cursor:pointer!important;white-space:nowrap}
+.utom-item-actions-menu button:hover,.utom-video-action-list button:hover{background:var(--surface,#f4f6fa)!important}
+.utom-item-actions-menu .sf-delete,.utom-item-actions-menu .btn-delete-course,.utom-video-action-list .delete{color:#b42318!important}
+.course-folder{overflow:visible;position:relative}.course-folder:has(.utom-item-actions[open]){z-index:60}.course-header{position:relative;z-index:2}.course-header:has(.utom-item-actions[open]){z-index:70}.subfolder-item:has(.utom-item-actions[open]){position:relative;z-index:80;overflow:visible}.course-actions{display:flex;align-items:center;gap:9px}.course-expand-icon{pointer-events:none}.subfolder-actions{display:flex;align-items:center;justify-content:flex-end;overflow:visible}
+.video-card-actions{display:flex;justify-content:flex-end;position:relative;z-index:10}.video-card .info{overflow:visible}.video-card{overflow:visible}.video-card .utom-video-action-menu[open]{z-index:1000}
+@media(max-width:600px){.utom-item-actions-menu,.utom-video-action-list{min-width:160px}.utom-item-actions>summary,.utom-video-action-menu>summary{padding:7px 9px}}
+body.dark-mode .utom-item-actions>summary,body.dark-mode .utom-video-action-menu>summary,body.dark-mode .utom-item-actions-menu,body.dark-mode .utom-video-action-list{background:#25282e;color:#f0f2f5;border-color:#414650}
+body.dark-mode .utom-item-actions-menu button,body.dark-mode .utom-video-action-list button{color:#f0f2f5!important}
+</style>
 </head>
 <body>
     <!-- ===== LOADER ===== -->
@@ -11554,10 +11570,16 @@ function checkAndShowPendingPopup() {
                         <span><i class="fas fa-heart"></i> ${likes}</span>
                     </div>
                     ${withActions ? `
-                    <div class="actions">
-                        <button class="btn-sm edit edit-item-btn" data-id="${v.id}" data-type="video" title="Edit"><i class="fas fa-pen-to-square"></i></button>
-                        <button class="btn-sm delete delete-item-btn" data-id="${v.id}" data-type="video" title="Delete"><i class="fas fa-trash-alt"></i></button>
-                        <button class="btn-sm copy copy-video-btn" data-id="${v.id}" title="Copy to another course"><i class="fas fa-copy"></i></button>
+                    <div class="actions video-card-actions">
+                        <details class="utom-video-action-menu">
+                            <summary><i class="fas fa-ellipsis-vertical"></i> Actions</summary>
+                            <div class="utom-video-action-list">
+                                <button type="button" class="open-video-action" data-id="${v.id}"><i class="fas fa-play"></i> Open video</button>
+                                <button type="button" class="edit edit-item-btn" data-id="${v.id}" data-type="video"><i class="fas fa-pen-to-square"></i> Edit video</button>
+                                <button type="button" class="copy copy-video-btn" data-id="${v.id}"><i class="fas fa-copy"></i> Copy to another course</button>
+                                <button type="button" class="delete delete-item-btn" data-id="${v.id}" data-type="video"><i class="fas fa-trash-alt"></i> Remove video</button>
+                            </div>
+                        </details>
                     </div>` : ''}
                     <div class="comment-controls">
                         <div class="comment-toggle-row">
@@ -11640,9 +11662,17 @@ function loadCommentsForVideo(videoId, onChange) {
                     }
                 });
             });
+            document.querySelectorAll('.open-video-action').forEach(btn => {
+                btn.addEventListener('click', (e) => {
+                    e.preventDefault(); e.stopPropagation();
+                    const video = videos.find(v => v.id === btn.dataset.id);
+                    if (video) playVideoInPlayer(video, 0);
+                    const menu = btn.closest('details'); if (menu) menu.open = false;
+                });
+            });
             document.querySelectorAll('.video-card').forEach(card => {
                 card.addEventListener('click', (e) => {
-                    if (e.target.closest('.play-badge') || e.target.closest('button') || e.target.closest(
+                    if (e.target.closest('.play-badge') || e.target.closest('button') || e.target.closest('.utom-video-action-menu') || e.target.closest(
                             '.iphone-toggle') || e.target.closest('.comment-delete') || e.target.closest(
                             '.comment-view-btn') || e.target.closest('.comment-form') || e.target.closest(
                             '.comments-dropdown')) return;
@@ -17616,9 +17646,14 @@ function renderPopupRegisterList(searchTerm = '') {
             <div class="course-header" data-course-id="${course.id}">
                 <span>${progLabel}<i class="fas fa-book"></i> ${imgHtml} ${escapeHtml(course.name)} ${course.price > 0 ? '(ZMW '+course.price+')' : '(Free)'}${durationLabel}</span>
                         <div class="course-actions">
-                            <button class="btn-edit-course" data-course-id="${course.id}"><i class="fas fa-pen-to-square"></i> Edit</button>
-                            <button class="btn-delete-course" data-course-id="${course.id}" data-course-name="${escapeHtml(course.name)}"><i class="fas fa-trash-alt"></i> Delete</button>
-                            <i class="fas fa-chevron-down"></i>
+                            <details class="utom-item-actions">
+                                <summary><i class="fas fa-ellipsis"></i> Actions</summary>
+                                <div class="utom-item-actions-menu">
+                                    <button type="button" class="btn-edit-course" data-course-id="${course.id}"><i class="fas fa-pen-to-square"></i> Edit course</button>
+                                    <button type="button" class="btn-delete-course" data-course-id="${course.id}" data-course-name="${escapeHtml(course.name)}"><i class="fas fa-trash-alt"></i> Remove course</button>
+                                </div>
+                            </details>
+                            <i class="fas fa-chevron-down course-expand-icon"></i>
                         </div>
                     </div>
                     <div class="subfolders">
@@ -17637,8 +17672,13 @@ function renderPopupRegisterList(searchTerm = '') {
                                     ${priceBadge}
                                 </div>
                                 <div class="subfolder-actions">
-                                    <button class="sf-edit" data-subfolder-id="${sf.id}" data-course-id="${course.id}" title="Edit settings"><i class="fas fa-pen-to-square"></i></button>
-                                    <button class="sf-delete" data-subfolder-id="${sf.id}" data-course-id="${course.id}" title="Delete"><i class="fas fa-trash-alt"></i></button>
+                                    <details class="utom-item-actions">
+                                        <summary><i class="fas fa-ellipsis"></i> Actions</summary>
+                                        <div class="utom-item-actions-menu">
+                                            <button type="button" class="sf-edit" data-subfolder-id="${sf.id}" data-course-id="${course.id}"><i class="fas fa-pen-to-square"></i> Edit topic</button>
+                                            <button type="button" class="sf-delete" data-subfolder-id="${sf.id}" data-course-id="${course.id}"><i class="fas fa-trash-alt"></i> Remove topic</button>
+                                        </div>
+                                    </details>
                                 </div>
                             </div>`;
                         }).join('')}
@@ -17668,7 +17708,7 @@ function renderPopupRegisterList(searchTerm = '') {
 
             document.querySelectorAll('.course-header').forEach(header => {
                 header.addEventListener('click', (e) => {
-                    if (e.target.closest('.btn-edit-course') || e.target.closest('.btn-delete-course'))
+                    if (e.target.closest('.btn-edit-course') || e.target.closest('.btn-delete-course') || e.target.closest('.utom-item-actions'))
                         return;
                     const list = header.nextElementSibling;
                     list.classList.toggle('open');
@@ -17679,7 +17719,7 @@ function renderPopupRegisterList(searchTerm = '') {
 
             document.querySelectorAll('.subfolder-item').forEach(item => {
                 item.addEventListener('click', (e) => {
-                    if (e.target.closest('.subfolder-actions')) return;
+                    if (e.target.closest('.subfolder-actions') || e.target.closest('.utom-item-actions')) return;
                     e.stopPropagation();
                     const sfId = item.dataset.subfolderId;
                     const sf = subfolders.find(s => s.id === sfId);
@@ -23734,6 +23774,7 @@ function openBulkMarksModal(assId) {
 
 
 
+
 </body>
             </html>`;
 
@@ -25307,6 +25348,7 @@ function renderOngoingList() {
                     <div class="footer">Generated by UTOM</div>
                 </div>
             
+
 
 
 
@@ -28646,6 +28688,7 @@ body.dark-mode .payment-settings-status{background:#39281e!important;border-colo
 
 
 
+
 </body></html>`);
                 popup.document.close();
             };
@@ -30120,7 +30163,6 @@ else boot();
           <div class="lp-field"><label>Passing mark (%)</label><input id="lpQuizPass" type="number" min="1" max="100" value="60"></div>
           <div class="lp-field"><label>Maximum attempts (0 = unlimited retakes)</label><input id="lpQuizAttempts" type="number" min="0" value="0"></div>
           <div class="lp-field"><label>Quiz instructions</label><textarea id="lpQuizInstructions" placeholder="Explain what students must do..."></textarea></div>
-          <div class="lp-field"><label>Registers/classes required to watch and pass</label><div class="lp-checks" id="lpQuizAudience">${lpAudienceChecks()}</div><div class="lp-muted">Selected groups must complete the video and pass its linked quiz before continuing. Other students retain normal access.</div><label>Or select classes</label><div class="lp-checks" id="lpQuizClassAudience">${lpClassChecks()}</div></div>
           <div class="lp-actions"><button class="lp-btn" id="lpAddQuestion">+ Add question</button><button class="lp-btn secondary" id="lpQuizPreview">Preview</button></div>
           <div id="lpQuestionList"></div>
           <div class="lp-actions"><button class="lp-btn secondary" id="lpSaveQuizDraft">Save draft</button><button class="lp-btn" id="lpPublishQuiz">Publish quiz</button><button class="lp-btn danger" id="lpCancelQuiz" style="display:none">Cancel edit</button></div>
@@ -30166,10 +30208,9 @@ else boot();
       if(q.type==='range'){const bounds=String(q.answer).split(',').map(Number);if(bounds.length!==2||!bounds.every(Number.isFinite)||bounds[0]>bounds[1])return lpToast('Range Answer must use a valid minimum,maximum pair.','error');}
     }
     const video=lpVideos.find(v=>v.id===videoId),topicId=lpEl('lpQuizTopic').value||video?.subfolderId||'';
-    const requiredWatchRegisterIds=[...document.querySelectorAll('#lpQuizAudience .lp-audience:checked')].map(x=>x.value);const requiredWatchClassNames=[...document.querySelectorAll('#lpQuizClassAudience .lp-class-audience:checked')].map(x=>x.value);
     const id=lpEditingQuiz||push(lpRef('videoLearningQuizzes')).key;
     const previous=lpEditingQuiz?await lpRead(`videoLearningQuizzes/${id}`):{};
-    const data={...previous,id,title,videoId,videoTitle:video?.title||'',courseId:video?.courseId||'',topicId,requiredWatchRegisterIds,requiredWatchClassNames,
+    const data={...previous,id,title,videoId,videoTitle:video?.title||'',courseId:video?.courseId||'',topicId,
       accessType:lpEl('lpQuizPriceType').value,price:lpEl('lpQuizPrice').value?Number(lpEl('lpQuizPrice').value):0,
       passingMark:Math.min(100,Math.max(1,Number(lpEl('lpQuizPass').value)||60)),
       maxAttempts:Math.max(0,Number(lpEl('lpQuizAttempts').value)||0),instructions:lpEl('lpQuizInstructions').value,
@@ -30201,7 +30242,6 @@ else boot();
     lpEl('lpQuizVideo').value=q.videoId||'';lpEl('lpQuizTopic').value=q.topicId||'';lpEl('lpQuizTitle').value=q.title||'';
     lpEl('lpQuizPriceType').value=q.accessType||'free';lpEl('lpQuizPriceType').dispatchEvent(new Event('change'));
     lpEl('lpQuizPrice').value=q.price||0;lpEl('lpQuizPass').value=q.passingMark||60;lpEl('lpQuizAttempts').value=q.maxAttempts??0;lpEl('lpQuizInstructions').value=q.instructions||'';
-    document.querySelectorAll('#lpQuizAudience .lp-audience').forEach(x=>x.checked=(q.requiredWatchRegisterIds||[]).includes(x.value));document.querySelectorAll('#lpQuizClassAudience .lp-class-audience').forEach(x=>x.checked=(q.requiredWatchClassNames||[]).includes(x.value));
     lpEl('lpCancelQuiz').style.display='inline-block';lpDrawQuestions();
   }
   async function lpShowAnswers(id){
@@ -31894,6 +31934,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 })();
 </script>
 <!-- End institutional data and audience repair. -->
+
 </body>
 </html>
 
@@ -33752,7 +33793,8 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 function cleanName(v){return String(v||'UTOM Report').replace(/[^a-z0-9 _-]/gi,'').trim().replace(/\s+/g,'_')||'UTOM_Report';}
 window.downloadElementPDF=function(elementId,title){const el=document.getElementById(elementId);if(!el)return;printHTML(el.innerHTML,title||'UTOM Report');};
 window.downloadSectionPDF=function(sectionId,title){const el=document.getElementById(sectionId);if(!el)return;const clone=el.cloneNode(true);clone.querySelectorAll('.utom-no-print,.utom-section-pdf,[hidden]').forEach(n=>n.remove());printHTML(clone.innerHTML,title||'UTOM Report');};
-function printHTML(body,title){const w=window.open('','_blank','width=1000,height=800');if(!w){window.showToast?.('Allow pop-ups to create the PDF.','error');return;}const styles=`<style>body{font-family:Arial,sans-serif;color:#202b3d;padding:24px;font-size:11px}.utom-pdf-brand{background:#173b69;color:#fff;padding:17px 22px;border-radius:10px;border-bottom:5px solid #e5a52f;margin-bottom:14px}.utom-pdf-brand small{display:block;color:#f1c979;font-size:9px;letter-spacing:2px;font-weight:800}.utom-pdf-brand h1{font-size:20px;margin:6px 0 0;color:#fff}.utom-pdf-meta{color:#718096;font-size:9px;margin:0 0 16px}h2,h3{color:#27364c}p{color:#66758a}table{width:100%;border-collapse:collapse;font-size:10px}th{background:#173b69;color:#fff}th,td{border:1px solid #dce2ea;padding:7px;text-align:left}tr:nth-child(even){background:#f5f8fc}button{display:none!important}.utom-class-directory-grid,.utom-class-members-list,.utom-people-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}.utom-class-directory-card,.utom-class-member-row,.utom-person-row{border:1px solid #dce2ea;border-radius:7px;padding:9px;break-inside:avoid}.utom-class-directory-meta{display:flex;gap:5px;flex-wrap:wrap}.utom-class-directory-meta span{padding:3px 5px;background:#f1f3f6}.utom-class-directory-count{margin-top:6px}.utom-class-members-panel{display:block!important}*{box-sizing:border-box}@page{size:A4;margin:14mm}</style>`;w.document.open();w.document.write(`<!doctype html><html><head><title>${cleanName(title)}</title>${styles}</head><body><header class="utom-pdf-brand"><small>UTOM · ACADEMIC MANAGEMENT</small><h1>${String(title||'UTOM Report').replace(/[<>]/g,'')}</h1></header><p class="utom-pdf-meta">Generated ${new Date().toLocaleString()}</p>${body}</body></html>`);w.document.close();w.focus();setTimeout(()=>{w.print();},350);}
+function printHTML(body,title){const w=window.open('','_blank','width=1000,height=800');if(!w){window.showToast?.('Allow pop-ups to create the PDF.','error');return;}const styles=`<style>body{font-family:Arial,sans-serif;color:#202b3d;padding:24px;font-size:11px}.utom-pdf-brand{background:#173b69;color:#fff;padding:17px 22px;border-radius:10px;border-bottom:5px solid #e5a52f;margin-bottom:14px}.utom-pdf-brand small{display:block;color:#f1c979;font-size:9px;letter-spacing:2px;font-weight:800}.utom-pdf-brand h1{font-size:20px;margin:6px 0 0;color:#fff}.utom-pdf-meta{color:#718096;font-size:9px;margin:0 0 16px}h2,h3{color:#27364c}p{color:#66758a}table{width:100%;border-collapse:collapse;font-size:10px}th{background:#173b69;color:#fff}th,td{border:1px solid #dce2ea;padding:7px;text-align:left}tr:nth-child(even){background:#f5f8fc}button{display:none!important}.utom-class-directory-grid,.utom-class-members-list,.utom-people-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}.utom-class-directory-card,.utom-class-member-row,.utom-person-row{border:1px solid #dce2ea;border-radius:7px;padding:9px;break-inside:avoid}.utom-class-directory-meta{display:flex;gap:5px;flex-wrap:wrap}.utom-class-directory-meta span{padding:3px 5px;background:#f1f3f6}.utom-class-directory-count{margin-top:6px}.utom-class-members-panel{display:block!important}*{box-sizing:border-box}@page{size:A4;margin:14mm}</style>`;w.document.open();w.document.write(`<!doctype html><html><head><title>${cleanName(title)}</title>${styles}</head><body><header class="utom-pdf-brand"><small>UTOM · ACADEMIC MANAGEMENT</small><h1>${String(title||'UTOM Report').replace(/[<>]/g,'')}</h1></header><p class="utom-pdf-meta">Generated ${new Date().toLocaleString()}</p>${body}
+</body></html>`);w.document.close();w.focus();setTimeout(()=>{w.print();},350);}
 function attachSectionExports(){document.querySelectorAll('.app-content .section').forEach(section=>{if(section.querySelector(':scope > .utom-section-pdf'))return;const btn=document.createElement('button');btn.type='button';btn.className='btn-outline utom-section-pdf utom-no-print';btn.innerHTML='<i class="fas fa-file-pdf"></i> Download PDF';btn.addEventListener('click',()=>window.downloadSectionPDF(section.id||'','UTOM '+(section.querySelector('h2')?.textContent||section.id||'Admin Report')));section.insertBefore(btn,section.firstChild);});}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',()=>{attachSectionExports();new MutationObserver(attachSectionExports).observe(document.querySelector('.app-content')||document.body,{childList:true,subtree:true});});else{attachSectionExports();new MutationObserver(attachSectionExports).observe(document.querySelector('.app-content')||document.body,{childList:true,subtree:true});}
 })();
@@ -33769,7 +33811,8 @@ const entries=o=>Object.entries(o&&typeof o==='object'?o:{});
 const val=(o,keys)=>{for(const k of keys){if(o?.[k]!==undefined&&o?.[k]!==null&&String(o[k]).trim()!=='')return o[k];}return '';};
 const classes=()=> (bridge?.registers||[]).filter(r=>r?.isDerivedClass===true&&Array.isArray(r.members)&&r.members.length>0);
 function showSection(id){window.showSection?.(id);}
-function printReport(title,body){const w=window.open('','_blank','width=1000,height=800');if(!w){window.showToast?.('Allow pop-ups to download the PDF.','error');return;}w.document.write(`<!doctype html><html><head><title>${esc(title)}</title><style>@page{size:A4;margin:14mm}*{box-sizing:border-box}body{font:11px Arial,sans-serif;color:#26364d;padding:20px}.brand{background:#173b69;color:white;padding:18px 22px;border-radius:12px;border-bottom:5px solid #e5a52f}.brand small{display:block;color:#dbe6f4;letter-spacing:2px;font-weight:bold}.brand h1{margin:7px 0 0;font-size:21px}.meta{color:#738197;margin:12px 0 18px}table{width:100%;border-collapse:collapse;font-size:10px}th{background:#173b69;color:white;text-align:left}td,th{padding:8px;border:1px solid #dce3ec}tr:nth-child(even){background:#f5f8fc}.foot{margin-top:18px;border-top:2px solid #e5a52f;padding-top:8px;color:#7b8798;font-size:9px}</style></head><body><div class="brand"><small>UTOM · ACADEMIC MANAGEMENT</small><h1>${esc(title)}</h1></div><div class="meta">Generated ${new Date().toLocaleString()}</div>${body}<div class="foot">UTOM · Where learning meets opportunity</div></body></html>`);w.document.close();w.focus();setTimeout(()=>w.print(),300);}
+function printReport(title,body){const w=window.open('','_blank','width=1000,height=800');if(!w){window.showToast?.('Allow pop-ups to download the PDF.','error');return;}w.document.write(`<!doctype html><html><head><title>${esc(title)}</title><style>@page{size:A4;margin:14mm}*{box-sizing:border-box}body{font:11px Arial,sans-serif;color:#26364d;padding:20px}.brand{background:#173b69;color:white;padding:18px 22px;border-radius:12px;border-bottom:5px solid #e5a52f}.brand small{display:block;color:#dbe6f4;letter-spacing:2px;font-weight:bold}.brand h1{margin:7px 0 0;font-size:21px}.meta{color:#738197;margin:12px 0 18px}table{width:100%;border-collapse:collapse;font-size:10px}th{background:#173b69;color:white;text-align:left}td,th{padding:8px;border:1px solid #dce3ec}tr:nth-child(even){background:#f5f8fc}.foot{margin-top:18px;border-top:2px solid #e5a52f;padding-top:8px;color:#7b8798;font-size:9px}</style></head><body><div class="brand"><small>UTOM · ACADEMIC MANAGEMENT</small><h1>${esc(title)}</h1></div><div class="meta">Generated ${new Date().toLocaleString()}</div>${body}<div class="foot">UTOM · Where learning meets opportunity</div>
+</body></html>`);w.document.close();w.focus();setTimeout(()=>w.print(),300);}
 function addClassPickerModal(){if($('utomSharedClassPicker'))return;const m=document.createElement('div');m.id='utomSharedClassPicker';m.className='utom-class-modal';m.innerHTML=`<div class="utom-class-modal-card"><div class="utom-modal-head"><div><small>UTOM · CLASS AUDIENCE</small><h3>Select completed class</h3><p>Only classes with registered students or pupils are available.</p></div><button type="button" id="utomClassModalClose">×</button></div><div class="utom-class-modal-filters"><label>Institution type<select id="utomSharedType"><option value="">All institutions</option><option value="college">Colleges</option><option value="basic">Basic schools</option><option value="secondary">Secondary schools</option></select></label><label>Institution<select id="utomSharedInstitution"><option value="">All institutions</option></select></label><label>Program / Grade<select id="utomSharedProgram"><option value="">All programs / grades</option></select></label><label>Account type<select id="utomSharedRole"><option value="">Students and pupils</option><option value="college">College students</option><option value="school">School pupils</option></select></label><label>Academic year / intake<select id="utomSharedYear"><option value="">All years / intakes</option></select></label><label>Class category<select id="utomSharedCategory"><option value="">All categories</option></select></label><label class="wide">Search<input id="utomSharedSearch" type="search" placeholder="Search class, program or institution"></label></div><div class="utom-modal-tools"><span id="utomSharedCount">0 classes</span><button type="button" class="btn-outline" id="utomSharedClear">Clear filters</button></div><div id="utomSharedCards" class="utom-shared-class-grid"></div><div class="utom-modal-footer"><span id="utomSharedSelected">0 selected</span><button type="button" class="btn-outline" id="utomSharedCancel">Cancel</button><button type="button" class="btn-primary" id="utomSharedConfirm" disabled>Use selected classes</button></div></div>`;document.body.appendChild(m);
 const close=()=>m.classList.remove('open');$('utomClassModalClose').onclick=close;$('utomSharedCancel').onclick=close;$('utomSharedClear').onclick=()=>{['utomSharedType','utomSharedInstitution','utomSharedProgram','utomSharedRole','utomSharedYear','utomSharedCategory','utomSharedSearch'].forEach(id=>$(id).value='');renderClassPicker();};['utomSharedType','utomSharedInstitution','utomSharedProgram','utomSharedRole','utomSharedYear','utomSharedCategory','utomSharedSearch'].forEach(id=>$(id).addEventListener(id==='utomSharedSearch'?'input':'change',renderClassPicker));$('utomSharedConfirm').onclick=()=>{const selected=classes().filter(c=>selectedClassIds.has(c.id));const ids=[...new Set(selected.flatMap(c=>c.members||[]).map(String))];if(classCallback)classCallback(selected,ids);close();};m.addEventListener('click',e=>{if(e.target===m)close();});}
 function classMeta(c){return {type:c.institutionType||c.classType||'',inst:c.institutionName||'',program:c.programName||c.gradeName||'',year:c.intakeName||c.programYear||'',category:c.category||c.classType||'',count:(c.members||[]).length};}
@@ -33955,7 +33998,8 @@ function renderOngoing(){const list=papers.filter(a=>['published','ongoing'].inc
 function openPaper(id){activePaper=papers.find(a=>a.id===id);if(!activePaper)return;const registerIds=activePaper.registerIds||[];const memberIds=[...new Set(registers.filter(r=>registerIds.includes(String(r.id))).flatMap(r=>r.memberIds||[]).concat(activePaper.targetPupilIds||[]))];const all=pupils().filter(p=>memberIds.includes(uid(p)));const host=$('paPaperDetail');if(!host){const n=document.createElement('div');n.id='paPaperDetail';$('utomPupilAssessmentRoot').querySelector('.pa-shell').appendChild(n);}const target=$('paPaperDetail');target.innerHTML=`<div class="pa-card" style="margin-top:14px"><div class="pa-head"><div><h3>${esc(activePaper.title||activePaper.name)}</h3><p>${esc(activePaper.type)} · ${Number(activePaper.totalMarks)||0} marks · ${all.length} pupils · ${activePaper.isPaid?'Paid · ZMW '+Number(activePaper.price||0):'Free'}</p></div><button class="pa-btn alt" id="paClosePaper">Close</button></div><div class="pa-table-wrap"><table class="pa-table"><thead><tr><th>Pupil</th><th>Class</th><th>Marks / ${Number(activePaper.totalMarks)||0}</th><th>Percentage</th><th>Feedback</th><th>Status</th><th>Save</th></tr></thead><tbody>${all.map(p=>{const r=responses.find(x=>x.assessmentId===id&&x.pupilId===uid(p));return `<tr><td><b>${esc(fullName(p))}</b><small class="pa-subtle" style="display:block">${esc(p.pupilNumber||p.phone||uid(p))}</small></td><td>${esc(className(p))}</td><td><input class="pa-score-input" type="number" min="0" max="${Number(activePaper.totalMarks)||0}" data-pa-score="${esc(uid(p))}" value="${r&&r.score!==undefined?Number(r.score):''}" placeholder="0"></td><td data-pa-percent="${esc(uid(p))}">${r&&r.score!==undefined?Math.round(r.score/(Number(activePaper.totalMarks)||1)*100)+'%':'—'}</td><td><input type="text" data-pa-feedback="${esc(uid(p))}" value="${esc(r?.feedback||'')}" placeholder="Feedback"></td><td>${statusChip(r?.status||'not marked')}</td><td><button class="pa-btn" data-pa-save-mark="${esc(uid(p))}">Save mark</button> <button class="pa-btn alt" data-pa-auto-mark="${esc(uid(p))}">Auto mark</button></td></tr>`;}).join('')}</tbody></table></div><div class="pa-actions" style="margin-top:12px"><button class="pa-btn orange" id="paCompletePaper">Close assessment</button><button class="pa-btn alt" id="paPrintMarks">Print marksheet</button></div></div>`;$('paClosePaper').onclick=()=>target.remove();target.querySelectorAll('[data-pa-save-mark]').forEach(b=>b.onclick=()=>saveMark(id,b.dataset.paSaveMark));target.querySelectorAll('[data-pa-auto-mark]').forEach(b=>b.onclick=()=>autoMarkPupil(id,b.dataset.paAutoMark));$('paCompletePaper').onclick=async()=>{if(!confirm('Close this assessment? It will no longer appear in ongoing assessments.'))return;try{await write('papers',id,{...activePaper,status:'ended',updatedAt:Date.now()});await refresh();notify('Assessment closed.');render();}catch(e){notify('Could not close assessment.','error');}};$('paPrintMarks').onclick=()=>printMarks(activePaper,all);}
 async function autoMarkPupil(assessmentId,pupilId){const a=papers.find(x=>x.id===assessmentId);const r=responses.find(x=>x.assessmentId===assessmentId&&x.pupilId===pupilId);if(!a||!r){notify('No pupil submission was found to auto-mark.','error');return;}const answers=r.answers||r.responses||{};let score=0,marked=0;for(const q of (a.questions||[])){const given=answers[q.id]??answers[q.id?.replace(/^q/,'')]??'';const expected=String(q.answer??'').trim();if(!expected||q.type==='written')continue;let correct=false;if(q.type==='multiple_answers'){const g=(Array.isArray(given)?given:String(given).split(',')).map(x=>String(x).trim().toLowerCase()).filter(Boolean).sort();const e=expected.split(',').map(x=>x.trim().toLowerCase()).filter(Boolean).sort();correct=g.length===e.length&&g.every((x,i)=>x===e[i]);}else if(q.type==='range'){const [lo,hi]=expected.split(',').map(Number),v=Number(given);correct=Number.isFinite(v)&&v>=lo&&v<=hi;}else if(q.type==='matching'||q.type==='ordering'){const normVal=v=>Array.isArray(v)?v.join('|'):String(v).trim();correct=normVal(given).toLowerCase()===normVal(expected).toLowerCase();}else{correct=String(given).trim().toLowerCase()===expected.toLowerCase();}if(correct)score+=Number(q.marks)||0;marked+=Number(q.marks)||0;}if(!marked){notify('This assessment has no machine-markable answer keys or no answers were submitted.','error');return;}const max=Number(a.totalMarks)||marked;try{await write('responses',r.id,{...r,assessmentId,pupilId,score,totalMarks:max,autoMarked:true,autoMarkedAt:Date.now(),percentage:Math.round(score/max*10000)/100,status:'marked',markedAt:Date.now(),updatedAt:Date.now(),audienceType:'pupil'});notify('Automatic marking completed.');await refresh();openPaper(assessmentId);}catch(e){console.error(e);notify('Automatic marking could not be saved.','error');}}
 async function saveMark(assessmentId,pupilId){const scoreEl=root().querySelector(`[data-pa-score="${CSS.escape(pupilId)}"]`),feedbackEl=root().querySelector(`[data-pa-feedback="${CSS.escape(pupilId)}"]`);const score=Number(scoreEl?.value),max=Number(activePaper?.totalMarks)||0;if(!scoreEl||scoreEl.value===''||!Number.isFinite(score)||score<0||score>max){notify(`Enter a mark between 0 and ${max}.`,'error');return;}const pupil=pupils().find(p=>uid(p)===pupilId);const existing=responses.find(r=>r.assessmentId===assessmentId&&r.pupilId===pupilId);const payload={assessmentId,pupilId,pupilName:fullName(pupil||{}),pupilNumber:pupil?.pupilNumber||pupil?.studentNumber||'',score,totalMarks:max,percentage:Math.round(score/max*10000)/100,feedback:feedbackEl?.value||'',status:'marked',markedAt:Date.now(),markedBy:bridge.currentAdmin?.uid||'admin',submittedAt:existing?.submittedAt||null,updatedAt:Date.now(),audienceType:'pupil'};try{await write('responses',existing?.id||null,payload);notify('Mark saved.');await refresh();openPaper(assessmentId);}catch(e){console.error(e);notify('Unable to save mark.','error');}}
-function printMarks(a,people){const rows=people.map(p=>{const r=responses.find(x=>x.assessmentId===a.id&&x.pupilId===uid(p));return `<tr><td>${esc(fullName(p))}</td><td>${esc(className(p))}</td><td>${r?.score??''}</td><td>${r?.percentage??''}%</td><td>${esc(r?.feedback||'')}</td></tr>`;}).join('');const w=window.open('','_blank');if(!w){notify('Allow pop-ups to print.','error');return;}w.document.write(`<html><head><title>${esc(a.title)}</title><style>body{font:12px Arial;padding:24px}table{width:100%;border-collapse:collapse}th,td{border:1px solid #bbb;padding:8px;text-align:left}th{background:#eef2f7}</style></head><body><h2>${esc(a.title)} — Pupil Marksheet</h2><p>Total marks: ${Number(a.totalMarks)||0}</p><table><thead><tr><th>Pupil</th><th>Class</th><th>Score</th><th>%</th><th>Feedback</th></tr></thead><tbody>${rows}</tbody></table></body></html>`);w.document.close();w.print();}
+function printMarks(a,people){const rows=people.map(p=>{const r=responses.find(x=>x.assessmentId===a.id&&x.pupilId===uid(p));return `<tr><td>${esc(fullName(p))}</td><td>${esc(className(p))}</td><td>${r?.score??''}</td><td>${r?.percentage??''}%</td><td>${esc(r?.feedback||'')}</td></tr>`;}).join('');const w=window.open('','_blank');if(!w){notify('Allow pop-ups to print.','error');return;}w.document.write(`<html><head><title>${esc(a.title)}</title><style>body{font:12px Arial;padding:24px}table{width:100%;border-collapse:collapse}th,td{border:1px solid #bbb;padding:8px;text-align:left}th{background:#eef2f7}</style></head><body><h2>${esc(a.title)} — Pupil Marksheet</h2><p>Total marks: ${Number(a.totalMarks)||0}</p><table><thead><tr><th>Pupil</th><th>Class</th><th>Score</th><th>%</th><th>Feedback</th></tr></thead><tbody>${rows}</tbody></table>
+</body></html>`);w.document.close();w.print();}
 function editDraft(id){const a=papers.find(x=>x.id===id);if(!a)return;editingPaperId=id;questionRows=(a.questions||[]).map(q=>({...q,options:q.options||[]}));setPage('create');setTimeout(()=>{if(!$('paTitle'))return;$('paTitle').value=a.title||a.name||'';$('paType').value=a.type||'test';$('paCreateSchoolType').value=a.schoolType||'basic';$('paCreateSchoolType').dispatchEvent(new Event('change'));setTimeout(()=>{if($('paCreateSchool'))$('paCreateSchool').value=a.schoolId||'';$('paCreateSchool')?.dispatchEvent(new Event('change'));const rc=$('paRegisterChecks'),cc=$('paClassChecks');(a.registerIds||[]).forEach(id=>{const x=rc?.querySelector(`input[value="${CSS.escape(String(id))}"]`);if(x)x.checked=true;});(a.classNames||[]).forEach(n=>{const x=[...(cc?.querySelectorAll('input')||[])].find(v=>v.value===n);if(x)x.checked=true;});$('paPriceType').value=a.priceType|| (a.isPaid?'paid':'free');$('paPriceType').dispatchEvent(new Event('change'));$('paPrice').value=a.price||'';$('paTotal').value=a.totalMarks||100;$('paPass').value=a.passingScore||50;$('paDuration').value=a.duration||'';$('paInstructions').value=a.instructions||'';$('paStart').value=a.startAt?new Date(a.startAt).toISOString().slice(0,16):'';$('paDeadline').value=a.deadline?new Date(a.deadline).toISOString().slice(0,16):'';drawQuestions();$('paSaveAssessment').textContent='Update & publish assessment';$('paSaveDraft').textContent='Update draft';},0);},0);}
 function render(){if(!bridge){root().innerHTML='<div class="pa-empty">Connecting to UTOM data…</div>';return;}let content=page==='home'?renderHome():page==='registers'?renderRegisters():page==='create'?renderCreate():page==='ongoing'?renderOngoing():page==='drafts'?renderHistory(papers.filter(a=>norm(a.status)==='draft')):renderHistory();shell(content);if(page==='create')initCreate();if(page==='registers'){$('utomPupilAssessmentRoot').querySelector('[data-pa="new-register"]').onclick=openRegisterEditor;}root().querySelectorAll('[data-pa-open-paper]').forEach(b=>b.onclick=()=>openPaper(b.dataset.paOpenPaper));root().querySelectorAll('[data-pa-edit-draft]').forEach(b=>b.onclick=()=>editDraft(b.dataset.paEditDraft));root().querySelectorAll('[data-pa-view-register]').forEach(b=>b.onclick=()=>{const r=registers.find(x=>x.id===b.dataset.paViewRegister);if(r)alert(`${r.name}\n${(r.memberIds||[]).map(id=>{const p=pupils().find(x=>uid(x)===id);return p?fullName(p):id;}).join('\n')}`);});root().querySelectorAll('[data-pa-delete-register]').forEach(b=>b.onclick=async()=>{if(!confirm('Delete this pupil register? Existing assessment records will remain in history.'))return;try{await remove('registers',b.dataset.paDeleteRegister);await refresh();render();notify('Pupil register deleted.');}catch(e){notify('Could not delete register.','error');}});root().querySelectorAll('[data-pa-page]').forEach(b=>b.onclick=()=>setPage(b.dataset.paPage));}
 function showModule(){document.querySelectorAll('.section').forEach(s=>s.classList.remove('active'));root().style.display='block';root().classList.add('active');document.querySelectorAll('.nav-link').forEach(n=>n.classList.remove('active'));refresh().then(render);}
