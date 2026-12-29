@@ -13571,7 +13571,8 @@ if (sectionId === 'courseView') {
                             return;
                         }
                         showSection(section);
-                        closeSidebar();
+                        // Keep the navigation drawer open while switching admin pages.
+                        // The administrator can close it explicitly with the close button or overlay.
                     }
                 });
             });
@@ -23816,6 +23817,113 @@ function openBulkMarksModal(assId) {
 
 
 
+
+
+
+<!-- UTOM ADMIN RESPONSIVE + LIVE INTERACTION PATCH (2026-12-29) -->
+<style id="utom-admin-live-responsive-polish">
+:root{--utom-control-border:#d9e1eb;--utom-control-focus:#d39a36;--utom-control-ink:#26364b;--utom-control-muted:#748197}
+/* Consistent controls across every admin module, including injected pages. */
+.app-root input:not([type=checkbox]):not([type=radio]):not([type=file]),
+.app-root select,.app-root textarea,
+#utomLearningPathAdmin input,#utomLearningPathAdmin select,#utomLearningPathAdmin textarea,
+#utomPupilAssessmentRoot input,#utomPupilAssessmentRoot select,#utomPupilAssessmentRoot textarea{
+ box-sizing:border-box;max-width:100%;min-width:0;border:1px solid var(--utom-control-border);border-radius:10px;background:#fff;color:var(--utom-control-ink);font:500 13px Inter,Arial,sans-serif;transition:border-color .16s ease,box-shadow .16s ease,background .16s ease
+}
+.app-root input:not([type=checkbox]):not([type=radio]):not([type=file]),.app-root select,
+#utomLearningPathAdmin input,#utomLearningPathAdmin select,#utomPupilAssessmentRoot input,#utomPupilAssessmentRoot select{min-height:40px;padding:9px 11px}
+.app-root textarea,#utomLearningPathAdmin textarea,#utomPupilAssessmentRoot textarea{padding:10px 11px;line-height:1.5;resize:vertical}
+.app-root input:focus,.app-root select:focus,.app-root textarea:focus,
+#utomLearningPathAdmin input:focus,#utomLearningPathAdmin select:focus,#utomLearningPathAdmin textarea:focus,
+#utomPupilAssessmentRoot input:focus,#utomPupilAssessmentRoot select:focus,#utomPupilAssessmentRoot textarea:focus{outline:0;border-color:var(--utom-control-focus);box-shadow:0 0 0 3px rgba(211,154,54,.14)}
+.app-root select,#utomLearningPathAdmin select,#utomPupilAssessmentRoot select{appearance:none;padding-right:34px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%23748197' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 11px center;background-size:14px}
+.app-root select option,#utomLearningPathAdmin select option,#utomPupilAssessmentRoot select option{padding:9px;background:#fff;color:#26364b}
+.app-root button,#utomLearningPathAdmin button,#utomPupilAssessmentRoot button{touch-action:manipulation}
+.left-sidebar{z-index:10020}.left-sidebar-overlay{z-index:10010}
+#testExamsPopup .popup-item{width:100%;text-align:left;display:flex;align-items:center;gap:10px}
+#utomLearningPathAdmin .lp-search-dropdown-menu{z-index:10060}
+#utomLearningPathAdmin .lp-audience-picker{scrollbar-width:thin;overscroll-behavior:contain}
+#utomLearningPathAdmin .lp-audience-picker label{transition:border-color .15s,background .15s}
+#utomLearningPathAdmin .lp-audience-picker label:hover{border-color:#d6a34a;background:#fffaf1}
+#utomLearningPathAdmin .lp-search{width:100%;min-width:0}
+#utomLearningPathAdmin .lp-live-results-count{font-size:10px;color:var(--utom-control-muted);margin:5px 2px}
+#utomPupilAssessmentRoot .pa-table-wrap{max-width:100%;overflow:auto;overscroll-behavior:contain}
+#utomPupilAssessmentRoot .pa-nav{position:sticky;top:0;z-index:5;background:rgba(255,255,255,.96);backdrop-filter:blur(12px)}
+#utomPupilAssessmentRoot .pa-card,#utomPupilAssessmentRoot .pa-stat{min-width:0}
+@media(max-width:760px){
+ .app-content{min-width:0;width:100%;overflow-x:hidden}
+ #utomLearningPathAdmin{padding:12px!important}
+ #utomLearningPathAdmin .lp-head{align-items:flex-start;flex-direction:column}
+ #utomLearningPathAdmin .lp-head>button{width:100%}
+ #utomLearningPathAdmin .lp-grid,#utomLearningPathAdmin .lp-report-filter{grid-template-columns:minmax(0,1fr)!important}
+ #utomLearningPathAdmin .lp-tabs{overflow-x:auto;flex-wrap:nowrap;scrollbar-width:none}
+ #utomLearningPathAdmin .lp-tabs::-webkit-scrollbar{display:none}
+ #utomPupilAssessmentRoot .pa-head{align-items:flex-start;flex-direction:column}
+ #utomPupilAssessmentRoot .pa-nav{display:flex;overflow-x:auto;white-space:nowrap;scrollbar-width:thin}
+ #utomPupilAssessmentRoot .pa-nav button{flex:0 0 auto}
+ .form-card,.content-card{min-width:0;max-width:100%}
+}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;transition-duration:.01ms!important}}
+</style>
+<script id="utom-admin-live-search-and-realtime-ui">
+(function(){
+ 'use strict';
+ if(window.__utomAdminLiveUXInstalled)return;window.__utomAdminLiveUXInstalled=true;
+ const $=(s,r=document)=>r.querySelector(s);
+ const $$=(s,r=document)=>Array.from(r.querySelectorAll(s));
+ const debounce=(fn,wait=70)=>{let timer;return(...args)=>{clearTimeout(timer);timer=setTimeout(()=>fn(...args),wait);};};
+ const clean=v=>String(v??'').toLocaleLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim();
+ // Real-time filtering for Learning Path checklists. Filtering is local and immediate;
+ // it never waits for a server round-trip and never changes checkbox selections.
+ function filterAudience(input){
+  const id=input.id;
+  const map={
+   lpQuizRegisterSearch:'lpQuizRegisters',lpQuizClassSearch:'lpQuizClasses',lpQuizStudentSearch:'lpQuizStudents',
+   lpVideoRegisterSearch:'lpVideoAudience',lpVideoClassSearch:'lpVideoClassAudience',lpVideoStudentSearch:'lpVideoStudentAudience',
+   lpTopicRegisterSearch:'lpTopicAudience',lpTopicClassSearch:'lpTopicClassAudience',lpTopicStudentSearch:'lpTopicStudentAudience'
+  };
+  const host=document.getElementById(map[id]);if(!host)return false;
+  const q=clean(input.value);let shown=0;
+  const rows=$$('label,.lp-audience-option',host);
+  rows.forEach(row=>{
+   const text=clean(row.textContent);const match=!q||text.includes(q);
+   row.hidden=!match;row.style.display=match?'':'none';if(match)shown++;
+  });
+  let empty=$('.utom-live-search-empty',host);
+  if(!shown){if(!empty){empty=document.createElement('div');empty.className='utom-live-search-empty';empty.textContent='No matching results found';host.appendChild(empty);}}
+  else empty?.remove();
+  return true;
+ }
+ const handleSearch=debounce(input=>{
+  if(filterAudience(input))return;
+  const wrap=input.closest('.lp-search-dropdown');
+  if(wrap){input.dispatchEvent(new Event('input',{bubbles:true}));return;}
+  // Generic search fields inside an admin card filter the nearest list/table rows.
+  const host=input.closest('.form-card,.lp-card,.pa-card,.section')||input.parentElement?.parentElement;
+  if(!host)return;
+  const q=clean(input.value);const rows=$$('.lp-audience-option,.lp-audience-picker label,[data-search-text],tbody tr',host);
+  if(!rows.length)return;
+  let count=0;rows.forEach(row=>{const match=!q||clean(row.dataset.searchText||row.textContent).includes(q);row.hidden=!match;row.style.display=match?'':'none';if(match)count++;});
+ },45);
+ document.addEventListener('input',e=>{const input=e.target;if(!(input instanceof HTMLInputElement))return;if(input.matches('#utomLearningPathAdmin .lp-search,input[id$="Search"],input[data-live-search]'))handleSearch(input);},true);
+ // Re-apply current search text after a Firebase-driven render replaces result nodes.
+ const replay=()=>$$('#utomLearningPathAdmin input.lp-search').forEach(input=>{if(input.value)handleSearch(input);});
+ if(window.MutationObserver){const rootObserver=new MutationObserver(debounce(replay,90));const watch=()=>{const root=$('#utomLearningPathAdmin');if(root)rootObserver.observe(root,{childList:true,subtree:true});};watch();document.addEventListener('DOMContentLoaded',watch,{once:true});}
+ // Keep the Basic & Secondary pupil assessment in the existing Test/Exams workspace.
+ // This prevents the same module appearing as a duplicate top-level sidebar page.
+ function normalizePupilAssessmentEntry(){
+  const popup=$('#testExamsPopup'),entry=$('#paOpenModule');if(!popup||!entry)return;
+  if(!popup.contains(entry)){const group=popup.querySelector('.popup-group:last-of-type')||popup;group.appendChild(entry);}
+  entry.classList.add('popup-item');entry.classList.remove('nav-link');
+ }
+ normalizePupilAssessmentEntry();
+ const navObserver=new MutationObserver(normalizePupilAssessmentEntry);
+ if(document.body)navObserver.observe(document.body,{childList:true,subtree:true});
+ // Reduce duplicate layout work on rapid resize and keep content responsive.
+ let resizeFrame=0;window.addEventListener('resize',()=>{if(resizeFrame)return;resizeFrame=requestAnimationFrame(()=>{resizeFrame=0;document.documentElement.classList.toggle('utom-compact-viewport',innerWidth<760);});},{passive:true});
+ document.documentElement.classList.toggle('utom-compact-viewport',innerWidth<760);
+})();
+</script>
 
 </body>
             </html>`;
@@ -34186,7 +34294,20 @@ function printMarks(a,people){const rows=people.map(p=>{const r=responses.find(x
 function editDraft(id){const a=papers.find(x=>x.id===id);if(!a)return;editingPaperId=id;questionRows=(a.questions||[]).map(q=>({...q,options:q.options||[]}));setPage('create');setTimeout(()=>{if(!$('paTitle'))return;$('paTitle').value=a.title||a.name||'';$('paType').value=a.type||'test';$('paCreateSchoolType').value=a.schoolType||'basic';$('paCreateSchoolType').dispatchEvent(new Event('change'));setTimeout(()=>{if($('paCreateSchool'))$('paCreateSchool').value=a.schoolId||'';$('paCreateSchool')?.dispatchEvent(new Event('change'));const rc=$('paRegisterChecks'),cc=$('paClassChecks');(a.registerIds||[]).forEach(id=>{const x=rc?.querySelector(`input[value="${CSS.escape(String(id))}"]`);if(x)x.checked=true;});(a.classNames||[]).forEach(n=>{const x=[...(cc?.querySelectorAll('input')||[])].find(v=>v.value===n);if(x)x.checked=true;});$('paPriceType').value=a.priceType|| (a.isPaid?'paid':'free');$('paPriceType').dispatchEvent(new Event('change'));$('paPrice').value=a.price||'';$('paTotal').value=a.totalMarks||100;$('paPass').value=a.passingScore||50;$('paDuration').value=a.duration||'';$('paInstructions').value=a.instructions||'';$('paStart').value=a.startAt?new Date(a.startAt).toISOString().slice(0,16):'';$('paDeadline').value=a.deadline?new Date(a.deadline).toISOString().slice(0,16):'';drawQuestions();$('paSaveAssessment').textContent='Update & publish assessment';$('paSaveDraft').textContent='Update draft';},0);},0);}
 function render(){if(!bridge){root().innerHTML='<div class="pa-empty">Connecting to UTOM data…</div>';return;}let content=page==='home'?renderHome():page==='registers'?renderRegisters():page==='create'?renderCreate():page==='ongoing'?renderOngoing():page==='drafts'?renderHistory(papers.filter(a=>norm(a.status)==='draft')):renderHistory();shell(content);if(page==='create')initCreate();if(page==='registers'){$('utomPupilAssessmentRoot').querySelector('[data-pa="new-register"]').onclick=openRegisterEditor;}root().querySelectorAll('[data-pa-open-paper]').forEach(b=>b.onclick=()=>openPaper(b.dataset.paOpenPaper));root().querySelectorAll('[data-pa-edit-draft]').forEach(b=>b.onclick=()=>editDraft(b.dataset.paEditDraft));root().querySelectorAll('[data-pa-view-register]').forEach(b=>b.onclick=()=>{const r=registers.find(x=>x.id===b.dataset.paViewRegister);if(r)alert(`${r.name}\n${(r.memberIds||[]).map(id=>{const p=pupils().find(x=>uid(x)===id);return p?fullName(p):id;}).join('\n')}`);});root().querySelectorAll('[data-pa-delete-register]').forEach(b=>b.onclick=async()=>{if(!confirm('Delete this pupil register? Existing assessment records will remain in history.'))return;try{await remove('registers',b.dataset.paDeleteRegister);await refresh();render();notify('Pupil register deleted.');}catch(e){notify('Could not delete register.','error');}});root().querySelectorAll('[data-pa-page]').forEach(b=>b.onclick=()=>setPage(b.dataset.paPage));}
 function showModule(){document.querySelectorAll('.section').forEach(s=>s.classList.remove('active'));root().style.display='block';root().classList.add('active');document.querySelectorAll('.nav-link').forEach(n=>n.classList.remove('active'));refresh().then(render);}
-function installEntry(){const existing=$('paOpenModule');if(existing)return;const mainNav=document.querySelector('.nav-link[data-section="testExams"]')||document.querySelector('.nav-link[data-section="test-exams"]');if(!mainNav)return;const nav=document.createElement('a');nav.id='paOpenModule';nav.href='javascript:void(0)';nav.className=mainNav.className||'nav-link';nav.innerHTML='<i class="fas fa-school"></i><span> Pupil Assessments</span>';nav.style.cssText='cursor:pointer';nav.onclick=e=>{e.preventDefault();showModule();};mainNav.insertAdjacentElement('afterend',nav);}
+function installEntry(){
+ const popup=document.getElementById('testExamsPopup');
+ if(!popup)return;
+ let nav=document.getElementById('paOpenModule');
+ if(!nav){
+  const group=popup.querySelector('.popup-group:last-of-type')||popup;
+  nav=document.createElement('button');nav.type='button';nav.id='paOpenModule';nav.className='popup-item';
+  nav.innerHTML='<i class="fas fa-school"></i> Basic & Secondary Assessment';
+  group.appendChild(nav);
+ }
+ nav.onclick=e=>{e.preventDefault();popup.classList.remove('open');showModule();};
+ // Remove a legacy top-level duplicate if an earlier version inserted it.
+ document.querySelectorAll('.left-sidebar-body #paOpenModule').forEach(x=>{if(x!==nav)x.remove();});
+}
 function boot(){bridge=window.utomAdminBridge;if(!bridge||typeof bridge.readPath!=='function'||typeof bridge.writePupilAssessment!=='function'){setTimeout(boot,250);return;}installEntry();window.addEventListener('utom:institution-data',installEntry);window.addEventListener('utom:pupil-assessment-updated',()=>refresh().then(()=>{if(root().style.display!=='none')render();}));}
 boot();
 })();
