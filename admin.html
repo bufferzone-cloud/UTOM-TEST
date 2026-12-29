@@ -8225,7 +8225,7 @@ body.dark-mode #settingsSection input,body.dark-mode #settingsSection select,bod
                 <span id="promoRecipientBadge" class="recipient-badge" style="background:rgba(245,176,66,0.10);padding:4px 16px;border-radius:30px;font-size:11px;font-weight:700;color:#d4952a;">👥 All Users</span>
                 <button class="btn-outline" id="promoComposeBack" style="padding:6px 18px;font-size:10px;">Back</button>
             </div>
-            <form id="promoForm">
+            <form id="promoForm" novalidate>
                 <input type="hidden" id="promoTargetType" value="all">
                 <input type="hidden" id="promoTargetUsers" value="">
                 <input type="hidden" id="promoTargetRegisters" value="">
@@ -10632,6 +10632,7 @@ function formatAssessmentSchedule(ass) {
                 renderScheduled = true;
                 requestAnimationFrame(() => {
                     pendingRenders.forEach(sec => {
+                        try {
                         switch (sec) {
                             case 'home': renderAdminHome(); break;
                             case 'videos': renderPostedGrid(); break;
@@ -10651,6 +10652,9 @@ function formatAssessmentSchedule(ass) {
                                                         case 'assessments': renderAssessmentsList(); break;
                             case 'drafts': renderDraftsList(); break;
                             default: break;
+                        }
+                        } catch (renderError) {
+                            console.error(`UTOM render failed (${sec}):`, renderError);
                         }
                     });
                     pendingRenders.clear();
@@ -18544,79 +18548,122 @@ document.getElementById('promoGenerateCodeBtn').addEventListener('click', () => 
     document.getElementById('promoCode').value = promoGenerateCode();
 });
 
-document.getElementById('promoForm').addEventListener('submit', async (e) => {
-    e.preventDefault();
+const promoFormEl = document.getElementById('promoForm');
+let promoSubmitBusy = false;
+
+async function savePromotionFromReview(e) {
+    if (e) e.preventDefault();
+    if (promoSubmitBusy) return;
+
+    const form = document.getElementById('promoForm');
+    const submitButton = form?.querySelector('button[type="submit"]');
+    if (!form) return;
+
     const name = document.getElementById('promoName').value.trim();
-    if (!name) { showToast('Promotion name is required.', 'error'); return; }
+    if (!name) { showToast('Promotion name is required.', 'error'); promoWizardGo(2); return; }
 
     const type = document.getElementById('promoType').value;
     const discountType = document.getElementById('promoDiscountType').value;
-    const discountValue = parseFloat(document.getElementById('promoDiscountValue').value) || 0;
-    if (type === 'discount' && discountValue <= 0) { showToast('Enter a discount value.', 'error'); return; }
+    const discountValue = Number(document.getElementById('promoDiscountValue').value) || 0;
+    if (type === 'discount' && discountValue <= 0) {
+        showToast('Enter a valid discount value.', 'error'); promoWizardGo(2); return;
+    }
+    if (type === 'discount' && discountType === 'percentage' && discountValue > 100) {
+        showToast('Percentage discount cannot exceed 100%.', 'error'); promoWizardGo(2); return;
+    }
 
-    // ---- NEW: validate specific course / subfolder ----
-    const audienceScope = document.getElementById('promoScopeType')?.value || 'all';
+    const audience = promoAudienceData();
+    const audienceError = promoAudienceError();
+    if (audienceError) {
+        showToast(audienceError, 'error');
+        promoWizardGo(1);
+        return;
+    }
+
     const applicableTo = document.getElementById('promoApplicableTo').value;
     const applicableProgramId = applicableTo === 'specific-program' ? document.getElementById('promoSpecificProgramId').value : '';
     const applicableCourseId = applicableTo === 'specific-course' ? document.getElementById('promoSpecificCourseId').value : '';
     const applicableSubfolderId = applicableTo === 'specific-subfolder' ? document.getElementById('promoSpecificSubfolderId').value : '';
+    if (applicableTo === 'specific-program' && !applicableProgramId) { showToast('Please select a program.', 'error'); promoWizardGo(2); return; }
+    if (applicableTo === 'specific-course' && !applicableCourseId) { showToast('Please select a course.', 'error'); promoWizardGo(2); return; }
+    if (applicableTo === 'specific-subfolder' && !applicableSubfolderId) { showToast('Please select a topic.', 'error'); promoWizardGo(2); return; }
 
-    if (applicableTo === 'specific-program' && !applicableProgramId) {
-        showToast('Please select a program.', 'error'); return;
-    }
-    if (applicableTo === 'specific-course' && !applicableCourseId) {
-        showToast('Please select a course.', 'error'); return;
-    }
-    if (applicableTo === 'specific-subfolder' && !applicableSubfolderId) {
-        showToast('Please select a topic.', 'error'); return;
-    }
+    const startRaw = document.getElementById('promoStartDate').value;
+    const endRaw = document.getElementById('promoEndDate').value;
+    const startDate = startRaw ? new Date(startRaw).getTime() : null;
+    const endDate = endRaw ? new Date(endRaw).getTime() : null;
+    if (startDate && Number.isNaN(startDate)) { showToast('Enter a valid start date.', 'error'); promoWizardGo(2); return; }
+    if (endDate && Number.isNaN(endDate)) { showToast('Enter a valid end date.', 'error'); promoWizardGo(2); return; }
+    if (startDate && endDate && endDate <= startDate) { showToast('End date must be after start date.', 'error'); promoWizardGo(2); return; }
 
     const payload = {
-        name,
-        type,
-        discountType,
-        discountValue,
-        applicableTo,                        // all | courses | subfolders | specific-program | specific-course | specific-subfolder
-        applicableProgramId,                 // selected learning program, separate from recipient audience
-        applicableCourseId,
-        applicableSubfolderId,
+        name, type, discountType, discountValue, applicableTo,
+        applicableProgramId, applicableCourseId, applicableSubfolderId,
         promoCode: (document.getElementById('promoCode').value || '').trim().toUpperCase(),
-        startDate: document.getElementById('promoStartDate').value ? new Date(document.getElementById('promoStartDate').value).getTime() : null,
-        endDate:   document.getElementById('promoEndDate').value   ? new Date(document.getElementById('promoEndDate').value).getTime()   : null,
-        maxUsers: parseInt(document.getElementById('promoMaxUsers').value) || 0,
+        startDate, endDate,
+        maxUsers: Math.max(0, parseInt(document.getElementById('promoMaxUsers').value, 10) || 0),
         usageLimitPerUser: document.getElementById('promoUsageLimitPerUser')?.value !== 'multiple',
-        targetType: document.getElementById('promoTargetType').value,
-        targetScopeType: document.getElementById('promoScopeType')?.value || document.getElementById('promoTargetType').value,
-        targetScopeId: document.getElementById('promoScopeId')?.value || '',
-        targetQualification: document.getElementById('promoAudienceType')?.value==='qualification' ? document.getElementById('promoQualificationTarget').value : '',
-        targetProgramId: document.getElementById('promoAudienceType')?.value==='program' ? document.getElementById('promoProgramTarget').value : '',
-        targetCourseId: document.getElementById('promoAudienceType')?.value==='course' ? document.getElementById('promoCourseTarget').value : '',
-        targetSubfolderId: document.getElementById('promoAudienceType')?.value==='subfolder' ? document.getElementById('promoSubfolderTarget').value : '',
-        targetCollegeId: document.getElementById('promoAudienceType')?.value==='college' ? document.getElementById('promoCollegeTarget').value : '',
-        targetUserIds: (() => { try { return JSON.parse(document.getElementById('promoTargetUsers').value||'[]'); } catch { return []; } })(),
-        targetRegisterIds: (() => { try { return JSON.parse(document.getElementById('promoTargetRegisters').value||'[]'); } catch { return []; } })(),
-        createdBy: currentAdmin?.email || 'admin'
+        targetType: audience.targetType,
+        targetScopeType: audience.targetScopeType,
+        targetScopeId: audience.targetScopeId,
+        targetQualification: audience.targetQualification,
+        targetProgramId: audience.targetProgramId,
+        targetCourseId: audience.targetCourseId,
+        targetSubfolderId: audience.targetSubfolderId,
+        targetCollegeId: document.getElementById('promoAudienceType')?.value === 'college' ? document.getElementById('promoCollegeTarget')?.value || '' : '',
+        targetUserIds: audience.targetUserIds,
+        targetRegisterIds: audience.targetRegisterIds,
+        createdBy: currentAdmin?.email || 'admin',
+        updatedAt: Date.now()
     };
 
+    promoSubmitBusy = true;
+    if (submitButton) {
+        submitButton.disabled = true;
+        submitButton.dataset.originalText = submitButton.innerHTML;
+        submitButton.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Publishing…';
+    }
     try {
         if (promoEditId) {
             await update(ref(db, `promotions/${promoEditId}`), payload);
-            showToast('Promotion updated!', 'success');
+            showToast('Promotion updated successfully.', 'success');
         } else {
             payload.status = 'active';
             payload.usageCount = 0;
             payload.usedBy = {};
             payload.createdAt = Date.now();
-            const r = push(promotionsRef);
-            await set(r, payload);
-            showToast('Promotion created!', 'success');
-            push(notificationsRef, { message: `🎉 Promotion "${name}" launched`, timestamp: serverTimestamp() });
+            const newPromoRef = push(promotionsRef);
+            await set(newPromoRef, payload);
+            try {
+                await set(push(notificationsRef), {
+                    message: `🎉 Promotion "${name}" launched`,
+                    timestamp: serverTimestamp()
+                });
+            } catch (notificationError) {
+                console.warn('Promotion saved; launch notification could not be sent:', notificationError);
+            }
+            showToast('Promotion published successfully.', 'success');
         }
         resetPromoFlow();
+        scheduleRender('promotions');
+        scheduleRender('home');
     } catch (err) {
-        showToast('Error: ' + err.message, 'error');
+        console.error('Promotion publish failed:', err);
+        showToast('Promotion was not published: ' + (err?.message || 'Database write failed.'), 'error');
+    } finally {
+        promoSubmitBusy = false;
+        if (submitButton) {
+            submitButton.disabled = false;
+            if (submitButton.dataset.originalText) submitButton.innerHTML = submitButton.dataset.originalText;
+        }
     }
-});
+}
+
+promoFormEl?.addEventListener('submit', savePromotionFromReview);
+// Some embedded browsers suppress submit when a wizard step is hidden. Keep the
+// final review action reliable by invoking the same validated save routine.
+promoFormEl?.querySelector('button[type="submit"]')?.addEventListener('click', savePromotionFromReview);
+
 
         // =================================================================
 // PROGRAMS
