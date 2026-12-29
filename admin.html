@@ -8225,7 +8225,7 @@ body.dark-mode #settingsSection input,body.dark-mode #settingsSection select,bod
                 <span id="promoRecipientBadge" class="recipient-badge" style="background:rgba(245,176,66,0.10);padding:4px 16px;border-radius:30px;font-size:11px;font-weight:700;color:#d4952a;">👥 All Users</span>
                 <button class="btn-outline" id="promoComposeBack" style="padding:6px 18px;font-size:10px;">Back</button>
             </div>
-            <form id="promoForm" novalidate>
+            <form id="promoForm">
                 <input type="hidden" id="promoTargetType" value="all">
                 <input type="hidden" id="promoTargetUsers" value="">
                 <input type="hidden" id="promoTargetRegisters" value="">
@@ -10632,7 +10632,6 @@ function formatAssessmentSchedule(ass) {
                 renderScheduled = true;
                 requestAnimationFrame(() => {
                     pendingRenders.forEach(sec => {
-                        try {
                         switch (sec) {
                             case 'home': renderAdminHome(); break;
                             case 'videos': renderPostedGrid(); break;
@@ -10652,9 +10651,6 @@ function formatAssessmentSchedule(ass) {
                                                         case 'assessments': renderAssessmentsList(); break;
                             case 'drafts': renderDraftsList(); break;
                             default: break;
-                        }
-                        } catch (renderError) {
-                            console.error(`UTOM render failed (${sec}):`, renderError);
                         }
                     });
                     pendingRenders.clear();
@@ -18548,122 +18544,79 @@ document.getElementById('promoGenerateCodeBtn').addEventListener('click', () => 
     document.getElementById('promoCode').value = promoGenerateCode();
 });
 
-const promoFormEl = document.getElementById('promoForm');
-let promoSubmitBusy = false;
-
-async function savePromotionFromReview(e) {
-    if (e) e.preventDefault();
-    if (promoSubmitBusy) return;
-
-    const form = document.getElementById('promoForm');
-    const submitButton = form?.querySelector('button[type="submit"]');
-    if (!form) return;
-
+document.getElementById('promoForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
     const name = document.getElementById('promoName').value.trim();
-    if (!name) { showToast('Promotion name is required.', 'error'); promoWizardGo(2); return; }
+    if (!name) { showToast('Promotion name is required.', 'error'); return; }
 
     const type = document.getElementById('promoType').value;
     const discountType = document.getElementById('promoDiscountType').value;
-    const discountValue = Number(document.getElementById('promoDiscountValue').value) || 0;
-    if (type === 'discount' && discountValue <= 0) {
-        showToast('Enter a valid discount value.', 'error'); promoWizardGo(2); return;
-    }
-    if (type === 'discount' && discountType === 'percentage' && discountValue > 100) {
-        showToast('Percentage discount cannot exceed 100%.', 'error'); promoWizardGo(2); return;
-    }
+    const discountValue = parseFloat(document.getElementById('promoDiscountValue').value) || 0;
+    if (type === 'discount' && discountValue <= 0) { showToast('Enter a discount value.', 'error'); return; }
 
-    const audience = promoAudienceData();
-    const audienceError = promoAudienceError();
-    if (audienceError) {
-        showToast(audienceError, 'error');
-        promoWizardGo(1);
-        return;
-    }
-
+    // ---- NEW: validate specific course / subfolder ----
+    const audienceScope = document.getElementById('promoScopeType')?.value || 'all';
     const applicableTo = document.getElementById('promoApplicableTo').value;
     const applicableProgramId = applicableTo === 'specific-program' ? document.getElementById('promoSpecificProgramId').value : '';
     const applicableCourseId = applicableTo === 'specific-course' ? document.getElementById('promoSpecificCourseId').value : '';
     const applicableSubfolderId = applicableTo === 'specific-subfolder' ? document.getElementById('promoSpecificSubfolderId').value : '';
-    if (applicableTo === 'specific-program' && !applicableProgramId) { showToast('Please select a program.', 'error'); promoWizardGo(2); return; }
-    if (applicableTo === 'specific-course' && !applicableCourseId) { showToast('Please select a course.', 'error'); promoWizardGo(2); return; }
-    if (applicableTo === 'specific-subfolder' && !applicableSubfolderId) { showToast('Please select a topic.', 'error'); promoWizardGo(2); return; }
 
-    const startRaw = document.getElementById('promoStartDate').value;
-    const endRaw = document.getElementById('promoEndDate').value;
-    const startDate = startRaw ? new Date(startRaw).getTime() : null;
-    const endDate = endRaw ? new Date(endRaw).getTime() : null;
-    if (startDate && Number.isNaN(startDate)) { showToast('Enter a valid start date.', 'error'); promoWizardGo(2); return; }
-    if (endDate && Number.isNaN(endDate)) { showToast('Enter a valid end date.', 'error'); promoWizardGo(2); return; }
-    if (startDate && endDate && endDate <= startDate) { showToast('End date must be after start date.', 'error'); promoWizardGo(2); return; }
+    if (applicableTo === 'specific-program' && !applicableProgramId) {
+        showToast('Please select a program.', 'error'); return;
+    }
+    if (applicableTo === 'specific-course' && !applicableCourseId) {
+        showToast('Please select a course.', 'error'); return;
+    }
+    if (applicableTo === 'specific-subfolder' && !applicableSubfolderId) {
+        showToast('Please select a topic.', 'error'); return;
+    }
 
     const payload = {
-        name, type, discountType, discountValue, applicableTo,
-        applicableProgramId, applicableCourseId, applicableSubfolderId,
+        name,
+        type,
+        discountType,
+        discountValue,
+        applicableTo,                        // all | courses | subfolders | specific-program | specific-course | specific-subfolder
+        applicableProgramId,                 // selected learning program, separate from recipient audience
+        applicableCourseId,
+        applicableSubfolderId,
         promoCode: (document.getElementById('promoCode').value || '').trim().toUpperCase(),
-        startDate, endDate,
-        maxUsers: Math.max(0, parseInt(document.getElementById('promoMaxUsers').value, 10) || 0),
+        startDate: document.getElementById('promoStartDate').value ? new Date(document.getElementById('promoStartDate').value).getTime() : null,
+        endDate:   document.getElementById('promoEndDate').value   ? new Date(document.getElementById('promoEndDate').value).getTime()   : null,
+        maxUsers: parseInt(document.getElementById('promoMaxUsers').value) || 0,
         usageLimitPerUser: document.getElementById('promoUsageLimitPerUser')?.value !== 'multiple',
-        targetType: audience.targetType,
-        targetScopeType: audience.targetScopeType,
-        targetScopeId: audience.targetScopeId,
-        targetQualification: audience.targetQualification,
-        targetProgramId: audience.targetProgramId,
-        targetCourseId: audience.targetCourseId,
-        targetSubfolderId: audience.targetSubfolderId,
-        targetCollegeId: document.getElementById('promoAudienceType')?.value === 'college' ? document.getElementById('promoCollegeTarget')?.value || '' : '',
-        targetUserIds: audience.targetUserIds,
-        targetRegisterIds: audience.targetRegisterIds,
-        createdBy: currentAdmin?.email || 'admin',
-        updatedAt: Date.now()
+        targetType: document.getElementById('promoTargetType').value,
+        targetScopeType: document.getElementById('promoScopeType')?.value || document.getElementById('promoTargetType').value,
+        targetScopeId: document.getElementById('promoScopeId')?.value || '',
+        targetQualification: document.getElementById('promoAudienceType')?.value==='qualification' ? document.getElementById('promoQualificationTarget').value : '',
+        targetProgramId: document.getElementById('promoAudienceType')?.value==='program' ? document.getElementById('promoProgramTarget').value : '',
+        targetCourseId: document.getElementById('promoAudienceType')?.value==='course' ? document.getElementById('promoCourseTarget').value : '',
+        targetSubfolderId: document.getElementById('promoAudienceType')?.value==='subfolder' ? document.getElementById('promoSubfolderTarget').value : '',
+        targetCollegeId: document.getElementById('promoAudienceType')?.value==='college' ? document.getElementById('promoCollegeTarget').value : '',
+        targetUserIds: (() => { try { return JSON.parse(document.getElementById('promoTargetUsers').value||'[]'); } catch { return []; } })(),
+        targetRegisterIds: (() => { try { return JSON.parse(document.getElementById('promoTargetRegisters').value||'[]'); } catch { return []; } })(),
+        createdBy: currentAdmin?.email || 'admin'
     };
 
-    promoSubmitBusy = true;
-    if (submitButton) {
-        submitButton.disabled = true;
-        submitButton.dataset.originalText = submitButton.innerHTML;
-        submitButton.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Publishing…';
-    }
     try {
         if (promoEditId) {
             await update(ref(db, `promotions/${promoEditId}`), payload);
-            showToast('Promotion updated successfully.', 'success');
+            showToast('Promotion updated!', 'success');
         } else {
             payload.status = 'active';
             payload.usageCount = 0;
             payload.usedBy = {};
             payload.createdAt = Date.now();
-            const newPromoRef = push(promotionsRef);
-            await set(newPromoRef, payload);
-            try {
-                await set(push(notificationsRef), {
-                    message: `🎉 Promotion "${name}" launched`,
-                    timestamp: serverTimestamp()
-                });
-            } catch (notificationError) {
-                console.warn('Promotion saved; launch notification could not be sent:', notificationError);
-            }
-            showToast('Promotion published successfully.', 'success');
+            const r = push(promotionsRef);
+            await set(r, payload);
+            showToast('Promotion created!', 'success');
+            push(notificationsRef, { message: `🎉 Promotion "${name}" launched`, timestamp: serverTimestamp() });
         }
         resetPromoFlow();
-        scheduleRender('promotions');
-        scheduleRender('home');
     } catch (err) {
-        console.error('Promotion publish failed:', err);
-        showToast('Promotion was not published: ' + (err?.message || 'Database write failed.'), 'error');
-    } finally {
-        promoSubmitBusy = false;
-        if (submitButton) {
-            submitButton.disabled = false;
-            if (submitButton.dataset.originalText) submitButton.innerHTML = submitButton.dataset.originalText;
-        }
+        showToast('Error: ' + err.message, 'error');
     }
-}
-
-promoFormEl?.addEventListener('submit', savePromotionFromReview);
-// Some embedded browsers suppress submit when a wizard step is hidden. Keep the
-// final review action reliable by invoking the same validated save routine.
-promoFormEl?.querySelector('button[type="submit"]')?.addEventListener('click', savePromotionFromReview);
-
+});
 
         // =================================================================
 // PROGRAMS
@@ -30126,7 +30079,6 @@ function boot(){
     ensureCollegeAudience();
     addPageMarkup();
     patchAudienceLogic();
-    window.setPromoStep=setPromoStep;
     const originalFill=fillPromoTargetLists;
     if(typeof originalFill==='function'&&!originalFill.__utomWrapped){
         const wrapped=function(){originalFill();fillCollegeSelect(byId('promoCollegeTarget')?.value);};
@@ -34381,6 +34333,221 @@ button,a,input,select,textarea{-webkit-tap-highlight-color:transparent}
 })();
 </script>
 
+
+<script id="utom-promotion-page-architecture-v2">
+/* UTOM PROMOTIONS — PAGE ARCHITECTURE PATCH
+   Presentation/navigation only. Keeps the existing Firebase promotions node,
+   promotion payload fields, and original create/update/pause/delete handlers. */
+(function installUtomPromotionPages(){
+  'use strict';
+  const $ = id => document.getElementById(id);
+  let installed = false;
+  let activeView = 'home';
+
+  function addStyles(){
+    if($('utom-promo-architecture-style')) return;
+    const style=document.createElement('style');
+    style.id='utom-promo-architecture-style';
+    style.textContent=`
+      #promotionsSection .utom-promo-view{width:100%;max-width:1320px;margin:0 auto;padding:clamp(12px,2vw,26px);box-sizing:border-box}
+      #promotionsSection .utom-promo-landing-head{margin:0 0 22px}
+      #promotionsSection .utom-promo-landing-head h2{font-size:clamp(22px,3vw,30px);font-weight:850;margin:0 0 7px;color:var(--text,#263247)}
+      #promotionsSection .utom-promo-landing-head p{font-size:13px;color:var(--muted,#7c8797);margin:0;line-height:1.6}
+      #promotionsSection .utom-promo-choice-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+      #promotionsSection .utom-promo-choice{min-height:205px;border:1px solid var(--border,#e4e9f0);border-radius:18px;padding:25px;background:var(--card-bg,#fff);box-shadow:0 8px 28px rgba(25,40,65,.06);display:flex;flex-direction:column;align-items:flex-start;text-align:left;cursor:pointer;transition:transform .18s,box-shadow .18s,border-color .18s;color:var(--text,#263247)}
+      #promotionsSection .utom-promo-choice:hover{transform:translateY(-3px);box-shadow:0 14px 34px rgba(25,40,65,.11);border-color:#d6a348}
+      #promotionsSection .utom-promo-choice-icon{width:48px;height:48px;border-radius:14px;display:grid;place-items:center;background:#fff4df;color:#a66d13;font-size:21px;margin-bottom:19px}
+      #promotionsSection .utom-promo-choice strong{font-size:19px;font-weight:850;margin-bottom:7px}
+      #promotionsSection .utom-promo-choice small{font-size:12px;line-height:1.55;color:var(--muted,#7c8797)}
+      #promotionsSection .utom-promo-view-head{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:16px}
+      #promotionsSection .utom-promo-view-head h2{font-size:21px;font-weight:850;margin:0;color:var(--text,#263247)}
+      #promotionsSection .utom-promo-back{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--border,#dfe5ed);background:var(--card-bg,#fff);color:var(--text,#34445b);padding:9px 15px;border-radius:10px;font-weight:750;font-size:12px;cursor:pointer}
+      #promotionsSection .utom-promo-create-view #promoComposeWrap{display:block!important;width:100%;box-sizing:border-box;margin:0}
+      #promotionsSection .utom-promo-create-view #promoUserSelectWrap{display:none!important}
+      #promotionsSection .utom-promo-running-card{margin:0!important}
+      #promotionsSection .utom-promo-status-tabs{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 15px}
+      #promotionsSection .utom-promo-status-tab{border:1px solid var(--border,#dfe5ed);border-radius:10px;padding:9px 16px;background:var(--card-bg,#fff);color:var(--text,#4b596c);font-size:12px;font-weight:800;cursor:pointer}
+      #promotionsSection .utom-promo-status-tab.active{background:#fff3dc;border-color:#e1b45f;color:#87570e}
+      #promotionsSection .utom-promo-previous-summary{border:1px solid #ead8b8;background:#fffaf1;border-radius:12px;padding:13px 15px;margin:0 0 16px;color:#604b2d;font-size:12px;line-height:1.65}
+      #promotionsSection .utom-promo-previous-summary strong{display:block;font-size:10px;letter-spacing:.07em;text-transform:uppercase;color:#a16d1c;margin-bottom:5px}
+      #promotionsSection .utom-promo-create-view .utom-promo-page{min-height:220px}
+      #promotionsSection .utom-promo-create-view .utom-promo-heading{margin-bottom:18px}
+      #promotionsSection .utom-promo-create-view .utom-promo-progress{margin-bottom:18px}
+      @media(max-width:650px){#promotionsSection .utom-promo-choice-grid{grid-template-columns:1fr}#promotionsSection .utom-promo-choice{min-height:170px;padding:20px}#promotionsSection .utom-promo-view{padding:10px}}
+    `;
+    document.head.appendChild(style);
+  }
+
+  function switchView(name){
+    activeView=name;
+    ['home','create','running'].forEach(key=>{
+      const view=$('utomPromoView_'+key);
+      if(view)view.style.display=key===name?'block':'none';
+    });
+    const content=document.querySelector('.app-content');
+    if(content)content.scrollTop=0;
+    if(name==='running'&&typeof renderPromotionsList==='function'){
+      if(typeof promoFilterStatus!=='undefined')promoFilterStatus='active';
+      updateTabState('active');
+      renderPromotionsList();
+    }
+  }
+  function updateTabState(status){
+    document.querySelectorAll('#utomPromoView_running [data-utom-promo-status]').forEach(b=>b.classList.toggle('active',b.dataset.utomPromoStatus===status));
+  }
+  function buildViews(){
+    const section=$('promotionsSection');
+    const main=section?.querySelector(':scope > div');
+    const compose=$('promoComposeWrap');
+    const userSelect=$('promoUserSelectWrap');
+    const list=$('promotionsListContainer');
+    if(!section||!main||!compose||!list)return false;
+    const reportCard=list.closest('.form-card');
+    if(!reportCard)return false;
+
+    const home=document.createElement('section');home.id='utomPromoView_home';home.className='utom-promo-view';
+    home.innerHTML=`
+      <header class="utom-promo-landing-head">
+        <h2><i class="fas fa-tags" style="color:#d4952a;margin-right:8px"></i>Promotions</h2>
+        <p>Create promotional offers for students and manage every campaign from one place.</p>
+      </header>
+      <div class="utom-promo-choice-grid">
+        <button type="button" class="utom-promo-choice" id="utomPromoOpenCreate">
+          <span class="utom-promo-choice-icon"><i class="fas fa-wand-magic-sparkles"></i></span>
+          <strong>Create Promotion</strong>
+          <small>Build a new promotion through a guided, full-page process. Choose recipients, offer, learning content and schedule.</small>
+        </button>
+        <button type="button" class="utom-promo-choice" id="utomPromoOpenRunning">
+          <span class="utom-promo-choice-icon"><i class="fas fa-chart-line"></i></span>
+          <strong>Running Promotions</strong>
+          <small>Review existing promotions, check usage, pause or resume campaigns, edit details and remove promotions.</small>
+        </button>
+      </div>`;
+
+    const create=document.createElement('section');create.id='utomPromoView_create';create.className='utom-promo-view utom-promo-create-view';create.style.display='none';
+    create.innerHTML=`<div class="utom-promo-view-head"><div><h2>Create Promotion</h2><div style="font-size:12px;color:var(--muted,#7c8797);margin-top:4px">Complete each stage. Your earlier choices remain visible as you continue.</div></div><button type="button" class="utom-promo-back" data-utom-promo-home><i class="fas fa-arrow-left"></i> Promotions</button></div>`;
+    if(userSelect)create.appendChild(userSelect);
+    create.appendChild(compose);
+
+    const running=document.createElement('section');running.id='utomPromoView_running';running.className='utom-promo-view';running.style.display='none';
+    running.innerHTML=`
+      <div class="utom-promo-view-head"><div><h2>Running Promotions</h2><div style="font-size:12px;color:var(--muted,#7c8797);margin-top:4px">Manage active, expired and paused promotions.</div></div><button type="button" class="utom-promo-back" data-utom-promo-home><i class="fas fa-arrow-left"></i> Promotions</button></div>
+      <div class="utom-promo-status-tabs" role="tablist" aria-label="Promotion status">
+        <button type="button" class="utom-promo-status-tab active" data-utom-promo-status="active">Running</button>
+        <button type="button" class="utom-promo-status-tab" data-utom-promo-status="expired">Expired</button>
+        <button type="button" class="utom-promo-status-tab" data-utom-promo-status="paused">Paused</button>
+      </div>`;
+    reportCard.classList.add('utom-promo-running-card');
+    // Remove the old all/active/paused/expired toolbar; the dedicated tabs above own filtering.
+    reportCard.querySelectorAll('.promo-filter-btn').forEach(b=>b.remove());
+    const reportHead=reportCard.querySelector('h3');
+    if(reportHead)reportHead.closest('div').style.marginBottom='10px';
+    running.appendChild(reportCard);
+
+    main.replaceChildren(home,create,running);
+    $('utomPromoOpenCreate').addEventListener('click',()=>{
+      if(typeof resetPromoFlow==='function')resetPromoFlow();
+      switchView('create');
+      if($('promoTargetType'))$('promoTargetType').value='all';
+      if($('promoAudienceType')){$('promoAudienceType').value='all';$('promoAudienceType').dispatchEvent(new Event('change',{bubbles:true}));}
+      if(typeof fillPromoTargetLists==='function')fillPromoTargetLists();
+      if(typeof openPromoForm==='function')openPromoForm(null,false);
+      if(typeof setPromoStep==='function')setPromoStep(1);
+    });
+    $('utomPromoOpenRunning').addEventListener('click',()=>switchView('running'));
+    create.querySelectorAll('[data-utom-promo-home]').forEach(b=>b.addEventListener('click',()=>{
+      if(typeof resetPromoFlow==='function')resetPromoFlow();
+      switchView('home');
+    }));
+    running.querySelectorAll('[data-utom-promo-home]').forEach(b=>b.addEventListener('click',()=>switchView('home')));
+    running.querySelectorAll('[data-utom-promo-status]').forEach(b=>b.addEventListener('click',()=>{
+      const status=b.dataset.utomPromoStatus;
+      if(typeof promoFilterStatus!=='undefined')promoFilterStatus=status;
+      updateTabState(status);
+      if(typeof renderPromotionsList==='function')renderPromotionsList();
+    }));
+    return true;
+  }
+
+  function audienceSummary(){
+    const type=$('promoAudienceType')?.value||'all';
+    const names={all:'All students',register:'Register',students:'Selected students',qualification:'Qualification',program:'Program',course:'Course',subfolder:'Topic',college:'College'};
+    let detail=names[type]||type;
+    const ids={register:'promoAudienceRegister',qualification:'promoQualificationTarget',program:'promoProgramTarget',course:'promoCourseTarget',subfolder:'promoSubfolderTarget',college:'promoCollegeTarget'};
+    if(ids[type]){const el=$(ids[type]);detail+=': '+(el?.selectedOptions?.[0]?.textContent||'Not selected');}
+    if(type==='students')detail+=': '+[...($('promoAudienceStudents')?.selectedOptions||[])].map(o=>o.textContent.split(' · ')[0]).join(', ');
+    return detail;
+  }
+  function offerSummary(){
+    const type=$('promoType')?.value||'discount';
+    const value=type==='free'?'Free access':`${$('promoDiscountValue')?.value||'0'}${$('promoDiscountType')?.value==='percentage'?'%':' ZMW'} discount`;
+    return `${$('promoName')?.value||'Untitled promotion'} · ${value}`;
+  }
+  function contentSummary(){
+    const select=$('promoApplicableTo');
+    let label=select?.selectedOptions?.[0]?.textContent||'All learning content';
+    const specific={ 'specific-program':'promoSpecificProgramId','specific-course':'promoSpecificCourseId','specific-subfolder':'promoSpecificSubfolderId' };
+    const id=specific[select?.value];
+    if(id)label+=' — '+($(id)?.selectedOptions?.[0]?.textContent||'Not selected');
+    return label;
+  }
+  function addPreviousSummaries(){
+    const pages=[2,3,4,5].map(n=>$('utomPromoPage'+n));
+    if(pages.some(p=>!p))return;
+    const specs=[
+      {page:2,title:'Previous stage · Audience',get:audienceSummary},
+      {page:3,title:'Previous stages · Audience and offer',get:()=>audienceSummary()+'\n'+offerSummary()},
+      {page:4,title:'Previous stages · Audience, offer and content',get:()=>audienceSummary()+'\n'+offerSummary()+'\n'+contentSummary()},
+      {page:5,title:'Promotion details being submitted',get:()=>audienceSummary()+'\n'+offerSummary()+'\n'+contentSummary()}
+    ];
+    specs.forEach(spec=>{
+      const page=$('utomPromoPage'+spec.page);
+      let box=page.querySelector('.utom-promo-previous-summary');
+      if(!box){box=document.createElement('div');box.className='utom-promo-previous-summary';page.insertBefore(box,page.firstChild);}
+      box.innerHTML='<strong>'+spec.title+'</strong>'+spec.get().split('\n').map(x=>String(x).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))).join('<br>');
+    });
+  }
+  function bindStageSummaries(){
+    ['utomPromoNext1','utomPromoNext2','utomPromoNext3','utomPromoNext4'].forEach(id=>{
+      const button=$(id);if(!button||button.dataset.utomSummaryBound)return;
+      button.dataset.utomSummaryBound='1';
+      button.addEventListener('click',()=>setTimeout(addPreviousSummaries,0),true);
+    });
+    ['promoAudienceType','promoAudienceRegister','promoAudienceStudents','promoQualificationTarget','promoProgramTarget','promoCourseTarget','promoSubfolderTarget','promoCollegeTarget','promoName','promoType','promoDiscountType','promoDiscountValue','promoApplicableTo','promoSpecificProgramId','promoSpecificCourseId','promoSpecificSubfolderId'].forEach(id=>{
+      const el=$(id);if(el&&!el.dataset.utomSummaryInput){el.dataset.utomSummaryInput='1';el.addEventListener('change',addPreviousSummaries);el.addEventListener('input',addPreviousSummaries);}
+    });
+    addPreviousSummaries();
+  }
+  function wrapExistingFunctions(){
+    if(typeof window.openPromoForm==='function'&&!window.openPromoForm.__utomArchitectureWrapped){
+      const original=window.openPromoForm;
+      const wrapped=function(editId=null,preserve=false){switchView('create');const result=original(editId,preserve);setTimeout(addPreviousSummaries,0);return result;};
+      wrapped.__utomArchitectureWrapped=true;window.openPromoForm=wrapped;
+    }
+    if(typeof window.resetPromoFlow==='function'&&!window.resetPromoFlow.__utomArchitectureWrapped){
+      const original=window.resetPromoFlow;
+      const wrapped=function(){const result=original();if(activeView==='create')switchView('home');return result;};
+      wrapped.__utomArchitectureWrapped=true;window.resetPromoFlow=wrapped;
+    }
+  }
+  function install(){
+    if(installed)return true;
+    if(!$('promotionsSection')||!$('promoForm')||!$('promotionsListContainer'))return false;
+    addStyles();
+    if(!buildViews())return false;
+    installed=true;
+    wrapExistingFunctions();
+    bindStageSummaries();
+    switchView('home');
+    // The original Firebase listener continues to refresh the same promotions array.
+    window.addEventListener('utom:institution-data',()=>{if(activeView==='running'&&typeof renderPromotionsList==='function')renderPromotionsList();});
+    return true;
+  }
+  function boot(){if(install())return;setTimeout(boot,300);}
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot,{once:true});else boot();
+})();
+
+</script>
 </body></html>`);w.document.close();w.print();}
 function editDraft(id){const a=papers.find(x=>x.id===id);if(!a)return;editingPaperId=id;questionRows=(a.questions||[]).map(q=>({...q,options:q.options||[]}));setPage('create');setTimeout(()=>{if(!$('paTitle'))return;$('paTitle').value=a.title||a.name||'';$('paType').value=a.type||'test';$('paCreateSchoolType').value=a.schoolType||'basic';$('paCreateSchoolType').dispatchEvent(new Event('change'));setTimeout(()=>{if($('paCreateSchool'))$('paCreateSchool').value=a.schoolId||'';$('paCreateSchool')?.dispatchEvent(new Event('change'));const rc=$('paRegisterChecks'),cc=$('paClassChecks');(a.registerIds||[]).forEach(id=>{const x=rc?.querySelector(`input[value="${CSS.escape(String(id))}"]`);if(x)x.checked=true;});(a.classNames||[]).forEach(n=>{const x=[...(cc?.querySelectorAll('input')||[])].find(v=>v.value===n);if(x)x.checked=true;});$('paPriceType').value=a.priceType|| (a.isPaid?'paid':'free');$('paPriceType').dispatchEvent(new Event('change'));$('paPrice').value=a.price||'';$('paTotal').value=a.totalMarks||100;$('paPass').value=a.passingScore||50;$('paDuration').value=a.duration||'';$('paInstructions').value=a.instructions||'';$('paStart').value=a.startAt?new Date(a.startAt).toISOString().slice(0,16):'';$('paDeadline').value=a.deadline?new Date(a.deadline).toISOString().slice(0,16):'';drawQuestions();$('paSaveAssessment').textContent='Update & publish assessment';$('paSaveDraft').textContent='Update draft';},0);},0);}
 function render(){if(!bridge){root().innerHTML='<div class="pa-empty">Connecting to UTOM data…</div>';return;}let content=page==='home'?renderHome():page==='registers'?renderRegisters():page==='create'?renderCreate():page==='ongoing'?renderOngoing():page==='drafts'?renderHistory(papers.filter(a=>norm(a.status)==='draft')):renderHistory();shell(content);if(page==='create')initCreate();if(page==='registers'){$('utomPupilAssessmentRoot').querySelector('[data-pa="new-register"]').onclick=openRegisterEditor;}root().querySelectorAll('[data-pa-open-paper]').forEach(b=>b.onclick=()=>openPaper(b.dataset.paOpenPaper));root().querySelectorAll('[data-pa-edit-draft]').forEach(b=>b.onclick=()=>editDraft(b.dataset.paEditDraft));root().querySelectorAll('[data-pa-view-register]').forEach(b=>b.onclick=()=>{const r=registers.find(x=>x.id===b.dataset.paViewRegister);if(r)alert(`${r.name}\n${(r.memberIds||[]).map(id=>{const p=pupils().find(x=>uid(x)===id);return p?fullName(p):id;}).join('\n')}`);});root().querySelectorAll('[data-pa-delete-register]').forEach(b=>b.onclick=async()=>{if(!confirm('Delete this pupil register? Existing assessment records will remain in history.'))return;try{await remove('registers',b.dataset.paDeleteRegister);await refresh();render();notify('Pupil register deleted.');}catch(e){notify('Could not delete register.','error');}});root().querySelectorAll('[data-pa-page]').forEach(b=>b.onclick=()=>setPage(b.dataset.paPage));}
@@ -34478,142 +34645,3 @@ setTimeout(boot,500);setTimeout(boot,1500);
 #utomLearningPathAdmin .lp-audience-student small{color:#8591a1;text-align:right;overflow-wrap:anywhere}
 #utomLearningPathAdmin .lp-audience-empty{font-size:11px;color:#9a5a35;line-height:1.5}
 </style>
-
-<!-- UTOM PROMOTIONS ARCHITECTURE REPLACEMENT: dedicated landing, creation and status views -->
-<style id="utom-promotions-architecture-v2">
-#promotionsSection .utom-promo-home{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin:4px 0 18px}
-#promotionsSection .utom-promo-home-card{display:flex;flex-direction:column;align-items:flex-start;justify-content:space-between;gap:16px;min-height:185px;padding:22px;border:1px solid #e5eaf1;border-radius:18px;background:var(--card,#fff);box-shadow:0 8px 24px rgba(22,40,65,.06)}
-#promotionsSection .utom-promo-home-card .icon{display:grid;place-items:center;width:44px;height:44px;border-radius:14px;background:#fff3df;color:#a66c17;font-size:19px}
-#promotionsSection .utom-promo-home-card h3{margin:12px 0 5px;font-size:17px;color:var(--text,#24364e)}
-#promotionsSection .utom-promo-home-card p{margin:0;color:var(--muted,#7b8798);font-size:11px;line-height:1.6}
-#promotionsSection .utom-promo-home-card button{width:100%;min-height:42px}
-#promotionsSection .utom-promo-subview{display:none}
-#promotionsSection .utom-promo-subview.active{display:block}
-#promotionsSection .utom-promo-viewhead{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:0 0 14px}
-#promotionsSection .utom-promo-viewhead h2{margin:0;font-size:19px;color:var(--text,#24364e)}
-#promotionsSection .utom-promo-viewhead p{margin:4px 0 0;color:var(--muted,#7b8798);font-size:11px}
-#promotionsSection .utom-promo-back{display:inline-flex;align-items:center;gap:7px;min-height:36px;padding:7px 14px;border:1px solid #dce3eb;border-radius:10px;background:#fff;color:#42536a;font-size:11px;font-weight:800;cursor:pointer}
-#promotionsSection .utom-promo-status-tabs{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 14px}
-#promotionsSection .utom-promo-status-tabs button{padding:9px 16px;border:1px solid #dfe5ed;border-radius:999px;background:#fff;color:#64748b;font-size:11px;font-weight:800;cursor:pointer}
-#promotionsSection .utom-promo-status-tabs button.active{border-color:#d6a04b;background:#fff5e5;color:#956116}
-#promotionsSection #promoComposeWrap{width:100%;box-sizing:border-box;margin:0}
-#promotionsSection .utom-promo-carry{margin:0 0 18px;padding:13px 15px;border:1px solid #e6eaf0;border-radius:13px;background:#f8fafc}
-#promotionsSection .utom-promo-carry-title{margin:0 0 8px;color:#9a6b1c;font-size:9px;font-weight:900;letter-spacing:.09em;text-transform:uppercase}
-#promotionsSection .utom-promo-carry-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px 14px}
-#promotionsSection .utom-promo-carry-item{min-width:0;color:#475569;font-size:11px;line-height:1.45;overflow-wrap:anywhere}
-#promotionsSection .utom-promo-carry-item b{display:block;margin-bottom:2px;color:#8491a3;font-size:9px;text-transform:uppercase;letter-spacing:.04em}
-#promotionsSection .utom-promo-page .form-row>label{display:block;margin:0 0 6px}
-#promotionsSection .utom-promo-page .form-row input,#promotionsSection .utom-promo-page .form-row select{box-sizing:border-box;max-width:100%}
-@media(max-width:620px){#promotionsSection .utom-promo-home{grid-template-columns:1fr}#promotionsSection .utom-promo-carry-grid{grid-template-columns:1fr}}
-</style>
-<script id="utom-promotions-architecture-v2-script">
-(function(){
-'use strict';
-const $=id=>document.getElementById(id);
-const root=$('promotionsSection');
-if(!root||root.dataset.utomArchitectureV2==='1')return;
-root.dataset.utomArchitectureV2='1';
-const oldDashboard=root.querySelector(':scope > div');
-const userWrap=$('promoUserSelectWrap');
-const composeWrap=$('promoComposeWrap');
-const reportCard=$('promotionsListContainer')?.closest('.form-card');
-if(!userWrap||!composeWrap||!reportCard)return;
-
-// Keep the existing form controls, Firebase references, promotion listeners and writer intact.
-const home=document.createElement('div');home.className='utom-promo-subview active';home.id='utomPromoHomeView';
-home.innerHTML=`<div class="utom-promo-viewhead"><div><h2>Promotions</h2><p>Create campaigns or manage promotions that have already been published.</p></div></div>
-<div class="utom-promo-home">
- <article class="utom-promo-home-card"><div><div class="icon"><i class="fas fa-wand-magic-sparkles"></i></div><h3>Create Promotion</h3><p>Build a promotion in clear stages. Your choices remain visible as you move through the next pages.</p></div><button type="button" class="btn-primary" id="utomPromoOpenCreate">Create Promotion <i class="fas fa-arrow-right"></i></button></article>
- <article class="utom-promo-home-card"><div><div class="icon"><i class="fas fa-bullhorn"></i></div><h3>Running Promotions</h3><p>Review current campaigns, check expired promotions, and pause or resume a promotion.</p></div><button type="button" class="btn-primary" id="utomPromoOpenRunning">Running Promotions <i class="fas fa-arrow-right"></i></button></article>
-</div>`;
-const create=document.createElement('div');create.className='utom-promo-subview';create.id='utomPromoCreateView';
-create.innerHTML=`<div class="utom-promo-viewhead"><div><h2>Create Promotion</h2><p>Complete each page. Your previous choices are carried forward automatically.</p></div><button type="button" class="utom-promo-back" data-promo-return><i class="fas fa-arrow-left"></i> Promotions</button></div>`;
-const running=document.createElement('div');running.className='utom-promo-subview';running.id='utomPromoRunningView';
-running.innerHTML=`<div class="utom-promo-viewhead"><div><h2>Running Promotions</h2><p>Filter campaigns by their current status and manage them below.</p></div><button type="button" class="utom-promo-back" data-promo-return><i class="fas fa-arrow-left"></i> Promotions</button></div>
-<div class="utom-promo-status-tabs" role="tablist" aria-label="Promotion status">
- <button type="button" class="active" data-promo-status="active">Running</button>
- <button type="button" data-promo-status="expired">Expired</button>
- <button type="button" data-promo-status="paused">Paused</button>
-</div>`;
-
-// Replace the old mixed dashboard while preserving its live creation and reporting nodes.
-if(oldDashboard)oldDashboard.remove();
-root.append(home,create,running);
-create.append(userWrap,composeWrap);
-running.append(reportCard);
-composeWrap.classList.add('utom-promo-workspace');
-userWrap.style.display='none';
-composeWrap.style.display='none';
-
-function showView(name){
- ['Home','Create','Running'].forEach(v=>$('utomPromo'+v+'View')?.classList.toggle('active',v===name));
- const app=document.querySelector('.app-content');if(app)app.scrollTo({top:0,behavior:'instant'});
-}
-function selectStatus(status){
- const tab=[...running.querySelectorAll('[data-promo-status]')].find(x=>x.dataset.promoStatus===status);
- running.querySelectorAll('[data-promo-status]').forEach(x=>x.classList.toggle('active',x===tab));
- const legacyStatus=status==='active'?'active':status;
- const legacy=root.querySelector(`.promo-filter-btn[data-status="${legacyStatus}"]`);
- if(legacy)legacy.click();
- else if(typeof window.renderPromotionsList==='function')window.renderPromotionsList();
-}
-$('utomPromoOpenCreate').addEventListener('click',()=>{
- showView('Create');
- if(typeof window.openPromoForm==='function')window.openPromoForm(null,false);
- else {userWrap.style.display='none';composeWrap.style.display='block';}
- if(typeof window.fillPromoTargetLists==='function')window.fillPromoTargetLists();
- if(typeof window.setPromoStep==='function')window.setPromoStep(1);
- else if(typeof window.promoWizardGo==='function')window.promoWizardGo(1);
- refreshCarrySummaries();
-});
-$('utomPromoOpenRunning').addEventListener('click',()=>{showView('Running');selectStatus('active');});
-root.querySelectorAll('[data-promo-return]').forEach(b=>b.addEventListener('click',()=>showView('Home')));
-running.querySelectorAll('[data-promo-status]').forEach(b=>b.addEventListener('click',()=>selectStatus(b.dataset.promoStatus)));
-
-// A small read-only summary on each later page carries the prior page's selections forward.
-function chosenText(id){const el=$(id);if(!el)return '';if(el.tagName==='SELECT'){if(el.multiple)return [...el.selectedOptions].map(o=>o.textContent.trim()).join(', ');return el.selectedOptions[0]?.textContent?.trim()||'';}return String(el.value||'').trim();}
-function audienceText(){
- const type=chosenText('promoAudienceType');
- const map={all:'All students',register:chosenText('promoAudienceRegister'),students:( $('promoAudienceStudents')?[...$('promoAudienceStudents').selectedOptions].length:0)+' selected student(s)',qualification:chosenText('promoQualificationTarget'),program:chosenText('promoProgramTarget'),course:chosenText('promoCourseTarget'),subfolder:chosenText('promoSubfolderTarget'),college:chosenText('promoCollegeTarget')};
- return map[type]||'Not selected';
-}
-function offerText(){const type=chosenText('promoType');return type==='free'?'Free access':`${chosenText('promoDiscountValue')||'0'} ${chosenText('promoDiscountType')==='percentage'?'%':'ZMW'} discount`;}
-function contentText(){const v=chosenText('promoApplicableTo');const map={all:'All learning content',courses:'All courses',subfolders:'All topics','specific-program':chosenText('promoSpecificProgramId'),'specific-course':chosenText('promoSpecificCourseId'),'specific-subfolder':chosenText('promoSpecificSubfolderId')};return map[v]||'All learning content';}
-function carryHtml(step){
- const rows=[['Audience',audienceText()]];
- if(step>=3)rows.push(['Promotion',chosenText('promoName')||'Not entered'],['Offer',offerText()]);
- if(step>=4)rows.push(['Learning content',contentText()]);
- if(step>=5)rows.push(['Promo code',chosenText('promoCode')||'No code'],['Validity',`${chosenText('promoStartDate')||'Start not set'} → ${chosenText('promoEndDate')||'No end date'}`]);
- return `<div class="utom-promo-carry"><div class="utom-promo-carry-title"><i class="fas fa-check-circle"></i> Previous page details</div><div class="utom-promo-carry-grid">${rows.map(([k,v])=>`<div class="utom-promo-carry-item"><b>${k}</b>${escapeHtml(v||'Not selected')}</div>`).join('')}</div></div>`;
-}
-function refreshCarrySummaries(){
- for(let step=2;step<=5;step++){
-  const page=$('utomPromoPage'+step);if(!page)continue;
-  let box=page.querySelector('.utom-promo-carry');if(!box){box=document.createElement('div');page.insertBefore(box,page.firstChild);}
-  box.outerHTML=carryHtml(step);
- }
-}
-// Wrap the existing page switcher without touching the form payload or database writer.
-if(typeof window.setPromoStep==='function'&&!window.setPromoStep.__utomCarry){
- const original=window.setPromoStep;
- const wrapped=function(step){original(step);refreshCarrySummaries();};
- wrapped.__utomCarry=true;window.setPromoStep=wrapped;
-}
-// Keep summaries current when the user edits an earlier selection and returns to a later page.
-root.addEventListener('input',refreshCarrySummaries);
-root.addEventListener('change',refreshCarrySummaries);
-
-// The edit action in the existing promotion list opens the full-page editor rather than the old mixed dashboard.
-reportCard.addEventListener('click',e=>{
- const edit=e.target.closest('.promo-edit-btn');if(!edit)return;
- showView('Create');
- setTimeout(()=>{if(typeof window.setPromoStep==='function')window.setPromoStep(1);refreshCarrySummaries();},0);
-});
-// The old top-level report filter is replaced by the three requested status tabs.
-const legacyFilters=reportCard.querySelectorAll('.promo-filter-btn');
-legacyFilters.forEach(b=>{if(b.dataset.status==='all')b.remove();else b.style.display='none';});
-// Initial list load and status selection. Existing Firebase onValue listener remains the source of truth.
-setTimeout(()=>{if(typeof window.renderPromotionsList==='function')window.renderPromotionsList();selectStatus('active');},0);
-})();
-</script>
-
