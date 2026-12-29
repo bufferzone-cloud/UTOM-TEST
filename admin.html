@@ -34477,3 +34477,174 @@ setTimeout(boot,500);setTimeout(boot,1500);
 #utomLearningPathAdmin .lp-audience-student small{color:#8591a1;text-align:right;overflow-wrap:anywhere}
 #utomLearningPathAdmin .lp-audience-empty{font-size:11px;color:#9a5a35;line-height:1.5}
 </style>
+
+
+<!-- UTOM PROMOTIONS ARCHITECTURE FIX -->
+<style id="utom-promotion-architecture-v2">
+#promotionsSection .utom-promo-home{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin:12px 0 18px}
+#promotionsSection .utom-promo-home button{min-height:132px;border:1px solid #e9ebf0;border-radius:18px;background:#fff;box-shadow:0 7px 22px #1820330a;padding:22px;text-align:left;display:flex;flex-direction:column;align-items:flex-start;gap:9px;cursor:pointer;color:#202536}
+#promotionsSection .utom-promo-home button:hover{border-color:#efb34f;transform:translateY(-1px)}
+#promotionsSection .utom-promo-home i{font-size:22px;color:#d99024}
+#promotionsSection .utom-promo-home strong{font-size:16px}
+#promotionsSection .utom-promo-home small{font-size:11px;color:#7b8190}
+#promotionsSection .utom-promo-view{display:none}
+#promotionsSection .utom-promo-view.active{display:block}
+#promotionsSection .utom-promo-back{margin:0 0 12px}
+#promotionsSection .utom-promo-page{display:none}
+#promotionsSection .utom-promo-page.active{display:block}
+#promotionsSection .utom-promo-page #promoWizardStep1{display:block!important}
+#promotionsSection .utom-promo-page #promoWizardStep3{display:block!important}
+#promotionsSection .utom-promo-progress{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin:14px 0 20px}
+#promotionsSection .utom-promo-progress button{border:1px solid #e8eaf0;background:#f8f9fb;border-radius:12px;padding:9px 5px;font-size:10px;font-weight:800;color:#858b99;cursor:pointer}
+#promotionsSection .utom-promo-progress button.active{background:#fff3dc;border-color:#efbd67;color:#9b6518}
+#promotionsSection .utom-promo-progress button.done{background:#edf8f1;border-color:#ccebd7;color:#25804a}
+#promotionsSection .utom-promo-nav{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-top:18px}
+#promotionsSection .utom-promo-heading{display:flex;align-items:center;gap:12px}
+#promotionsSection .utom-promo-heading h3{font-size:17px;margin:0}
+#promotionsSection .utom-promo-heading p{font-size:11px;color:#7b8190;margin:3px 0 0}
+#promotionsSection .utom-promo-mark{width:42px;height:42px;border-radius:13px;background:#fff1d8;color:#bd7a18;display:grid;place-items:center}
+@media(max-width:600px){#promotionsSection .utom-promo-home{grid-template-columns:1fr}#promotionsSection .utom-promo-progress button{font-size:9px;padding:8px 2px}}
+</style>
+<script>
+(function(){
+'use strict';
+function el(id){return document.getElementById(id);}
+function installPromotionHome(){
+  const section=el('promotionsSection');
+  if(!section || el('utomPromoHome')) return;
+  const topCard=section.querySelector('.form-card');
+  const compose=el('promoComposeWrap');
+  const selection=el('promoUserSelectWrap');
+  const report=el('promotionsListContainer')?.closest('.form-card');
+  if(!topCard || !compose || !report) return;
+
+  const home=document.createElement('section');
+  home.id='utomPromoHome';
+  home.className='utom-promo-view active';
+  home.innerHTML=`
+    <div class="form-card">
+      <h2 style="font-size:19px;font-weight:850;margin-bottom:5px"><i class="fas fa-tags" style="color:#d99024"></i> Promotions</h2>
+      <p style="font-size:12px;color:#7b8190">Create and manage student promotions from one place.</p>
+      <div class="utom-promo-home">
+        <button type="button" id="utomPromoHomeCreate"><i class="fas fa-circle-plus"></i><strong>Create Promotion</strong><small>Build a new promotion in guided stages.</small></button>
+        <button type="button" id="utomPromoHomeRunning"><i class="fas fa-chart-line"></i><strong>Running Promotions</strong><small>View running, expired and paused promotions.</small></button>
+      </div>
+    </div>`;
+  const createView=document.createElement('section');
+  createView.id='utomPromoCreateView';
+  createView.className='utom-promo-view';
+  const runningView=document.createElement('section');
+  runningView.id='utomPromoRunningView';
+  runningView.className='utom-promo-view';
+  const backCreate='<button type="button" class="btn-outline utom-promo-back" data-promo-home><i class="fas fa-arrow-left"></i> Promotions</button>';
+  const backRunning=backCreate;
+
+  // Preserve original elements and all original IDs/database handlers.
+  createView.innerHTML=backCreate;
+  runningView.innerHTML=backRunning;
+  // Keep the original audience shortcuts (All / Selected / Register) available
+  // inside the dedicated Create Promotion page.
+  createView.appendChild(topCard);
+  createView.appendChild(selection);
+  createView.appendChild(compose);
+  runningView.appendChild(report);
+
+  topCard.replaceWith(home);
+  section.insertBefore(createView, home.nextSibling);
+  section.insertBefore(runningView, createView.nextSibling);
+
+  function show(view){
+    [home,createView,runningView].forEach(v=>v.classList.toggle('active',v===view));
+    if(view===runningView){
+      if(typeof renderPromotionsList==='function') { try{renderPromotionsList();}catch(e){console.warn(e);} }
+      if(typeof scheduleRender==='function') { try{scheduleRender('promotions');}catch(e){} }
+    }
+  }
+  el('utomPromoHomeCreate').addEventListener('click',()=>{
+    show(createView);
+    // Use the existing audience entry point and preserve its established handlers.
+    if(el('promoAllBtn')) el('promoAllBtn').click();
+    else if(typeof openPromoForm==='function') openPromoForm();
+  });
+  el('utomPromoHomeRunning').addEventListener('click',()=>show(runningView));
+  section.querySelectorAll('[data-promo-home]').forEach(b=>b.addEventListener('click',()=>{
+    if(typeof resetPromoFlow==='function') resetPromoFlow();
+    show(home);
+  }));
+
+  // Existing selection shortcuts now stay inside the create view.
+  ['promoAllBtn','promoSelectedBtn','promoRegisterBtn'].forEach(id=>{
+    const b=el(id);
+    if(b) b.addEventListener('click',()=>show(createView));
+  });
+  const reportTitle=report.querySelector('h3');
+  if(reportTitle) reportTitle.innerHTML='<i class="fas fa-chart-line"></i> Promotion Report';
+  const filters=report.querySelectorAll('.promo-filter-btn');
+  filters.forEach(b=>{
+    const status=b.dataset.status;
+    if(status==='all') b.textContent='All';
+    if(status==='active') b.textContent='Running';
+    if(status==='expired') b.textContent='Expired';
+    if(status==='paused') b.textContent='Paused';
+  });
+}
+function fixPromotionWizard(){
+  const form=el('promoForm');
+  if(!form || !el('utomPromoPage1')) return;
+  // Correct the original bug: the old step wrappers were hidden permanently
+  // after being moved into the new five-page wizard.
+  window.setPromoStep=function(step){
+    step=Math.max(1,Math.min(5,Number(step)||1));
+    form.dataset.utomPage=String(step);
+    for(let i=1;i<=5;i++){
+      const page=el('utomPromoPage'+i);
+      const button=el('utomPromoProgress'+i);
+      if(page) page.classList.toggle('active',i===step);
+      if(button){
+        button.classList.toggle('active',i===step);
+        button.classList.toggle('done',i<step);
+        button.setAttribute('aria-current',i===step?'step':'false');
+      }
+    }
+    const old1=el('promoWizardStep1');
+    const old3=el('promoWizardStep3');
+    if(old1) old1.style.display=step===1?'block':'none';
+    if(old3) old3.style.display=step===5?'block':'none';
+    if(step===5 && typeof buildPromoPreview==='function'){
+      try{buildPromoPreview();}catch(err){console.error('Promotion preview failed',err);}
+    }
+    const active=el('utomPromoPage'+step);
+    if(active) active.scrollIntoView({behavior:'smooth',block:'start'});
+  };
+  // Do not let the legacy 3-step controls intercept or submit the new wizard.
+  ['promoWizardNext1','promoWizardBack2','promoWizardNext2','promoWizardBack3'].forEach(id=>{
+    const b=el(id); if(b) b.remove();
+  });
+  const submit=form.querySelector('button[type="submit"]');
+  if(submit && !submit.dataset.utomSafeSubmit){
+    submit.dataset.utomSafeSubmit='1';
+    // Native form submit is the sole save path. Prevent duplicate click + submit writes.
+    submit.addEventListener('click',function(e){
+      if(form.requestSubmit) return;
+      e.preventDefault();
+      form.dispatchEvent(new Event('submit',{bubbles:true,cancelable:true}));
+    });
+  }
+  window.setPromoStep(1);
+}
+function boot(){
+  installPromotionHome();
+  fixPromotionWizard();
+  // Refresh the report only when entering its view; avoid repeated full-page redraws.
+  const list=el('promotionsListContainer');
+  if(list && typeof MutationObserver!=='undefined' && !list.dataset.utomObserver){
+    list.dataset.utomObserver='1';
+    const observer=new MutationObserver(()=>{});
+    observer.observe(list,{childList:true,subtree:true});
+  }
+}
+if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',boot,{once:true});
+else boot();
+})();
+</script>
+
