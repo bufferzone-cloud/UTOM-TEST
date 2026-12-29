@@ -30187,7 +30187,7 @@ else boot();
         <div id="lpQuizWizardBody"></div>
       </div>
       <div class="lp-card"><h3>Published & draft quizzes</h3><div class="lp-muted">Open any quiz to edit, preview, republish, or inspect student answers.</div><div id="lpQuizLibrary" style="margin-top:12px">Loading…</div></div>`;
-    lpEl('lpNewQuiz').onclick=()=>{lpEditingQuiz='';lpQuestions=[];lpQuizStep=1;lpQuizCover='';lpQuizCoverName='';lpQuizForm={videoId:'',topicId:'',title:'',accessType:'free',price:0,passingMark:60,maxAttempts:0,durationMinutes:0,instructions:''};lpRenderQuizzes();};
+    lpEl('lpNewQuiz').onclick=()=>{lpEditingQuiz='';lpQuestions=[];lpSections=['Section 1'];lpCurrentSection='Section 1';lpQuizStep=1;lpQuizCover='';lpQuizCoverName='';lpQuizForm={videoId:'',topicId:'',title:'',accessType:'free',price:0,passingMark:60,maxAttempts:0,durationMinutes:0,instructions:''};lpRenderQuizzes();};
     lpRenderQuizStep();lpLoadQuizLibrary();
   }
   function lpRenderQuizStep(){
@@ -30211,7 +30211,7 @@ else boot();
       filter('lpVideoSearch','lpQuizVideo',lpVideos,arr=>'<option value="">Choose video</option>'+arr.map(v=>`<option value="${lpEsc(v.id)}">${lpEsc(v.title||'Untitled video')} — ${lpEsc(v.courseName||lpCourses.find(c=>c.id===v.courseId)?.name||'Course')}</option>`).join(''));
       filter('lpTopicSearch','lpQuizTopic',lpTopics,arr=>'<option value="">Use selected video\'s topic</option>'+arr.map(t=>`<option value="${lpEsc(t.id)}">${lpEsc(t.name||'Topic')} — ${lpEsc(lpCourses.find(c=>c.id===t.courseId)?.name||'Course')}</option>`).join(''));
       lpEl('lpQuizPriceType').onchange=()=>lpEl('lpQuizPriceWrap').style.display=lpEl('lpQuizPriceType').value==='paid'?'block':'none';
-    }else if(lpQuizStep===3){host.innerHTML=`<h3>Step 3: Questions</h3><p class="lp-muted">Build the quiz using the same nine question types and answer-key approach as the assessment builder.</p><div class="lp-actions"><button class="lp-btn" id="lpAddQuestion">＋ Add question</button></div><div id="lpQuestionList"></div>${footer(true,true,'Preview All')}`;lpDrawQuestions();lpEl('lpAddQuestion').onclick=()=>{lpQuestions.push({type:'mcq',text:'',marks:1,options:['Option 1','Option 2'],answer:''});lpDrawQuestions();};
+    }else if(lpQuizStep===3){host.innerHTML=`<h3>Step 3: Sections & Questions</h3><p class="lp-muted">Organise the quiz into sections. Add each question directly under its section, choose the answer choices and select the correct answer.</p><div class="lp-section-toolbar"><button class="lp-btn secondary" id="lpAddSection">＋ Add section</button><button class="lp-btn" id="lpAddQuestion">＋ Add question</button></div><div id="lpQuestionList"></div>${footer(true,true,'Preview All')}`;lpDrawQuestions();lpEl('lpAddSection').onclick=()=>{const name=prompt('Enter the section name:',`Section ${lpSections.length+1}`);if(!name||!name.trim())return;lpCurrentSection=name.trim();if(!lpSections.includes(lpCurrentSection))lpSections.push(lpCurrentSection);lpDrawQuestions();};lpEl('lpAddQuestion').onclick=()=>{if(!lpSections.includes(lpCurrentSection))lpSections.push(lpCurrentSection);lpQuestions.push({type:'mcq',text:'',marks:1,options:['Option 1','Option 2'],answer:'',section:lpCurrentSection});lpDrawQuestions();};
     }else{
       const video=lpVideos.find(v=>v.id===lpQuizForm.videoId),topic=lpTopics.find(t=>t.id===lpQuizForm.topicId),title=lpQuizForm.title||'';
       host.innerHTML=`<h3>Step 4: Preview & Publish</h3><div class="lp-card" style="box-shadow:none;border:1px solid #e5eaf1">${lpQuizCover?`<img class="lp-cover-preview" src="${lpQuizCover}" alt="Quiz cover">`:''}<h2 style="margin:14px 0 5px">${lpEsc(title||'Untitled quiz')}</h2><p class="lp-muted">${lpEsc(video?.title||'No video selected')} · ${lpEsc(topic?.name||'Video topic')} · ${lpQuizForm.accessType==='paid'?'Paid':'Free'}</p><p>${lpEsc(lpQuizForm.instructions||'No instructions provided.')}</p><div class="lp-grid"><div><b>${lpQuestions.length}</b><div class="lp-muted">Questions</div></div><div><b>${lpQuestions.reduce((n,q)=>n+(Number(q.marks)||0),0)}</b><div class="lp-muted">Total marks</div></div><div><b>${lpEsc(lpQuizForm.passingMark||60)}%</b><div class="lp-muted">Passing mark</div></div><div><b>${lpEsc(lpQuizForm.maxAttempts||0)}</b><div class="lp-muted">Maximum attempts</div></div></div></div><div class="lp-card" style="margin-top:12px;box-shadow:none"><h3>Question paper preview</h3>${lpQuestions.map((q,i)=>`<div class="lp-question"><b>Question ${i+1} · ${lpEsc(q.type)} · ${Number(q.marks)||0} marks</b><p>${lpEsc(q.text)}</p>${(q.options||[]).length?`<ul>${q.options.map(o=>`<li>${lpEsc(o)}</li>`).join('')}</ul>`:''}</div>`).join('')}</div><div class="lp-wizard-actions"><button class="lp-btn secondary" id="lpQuizBack">← Back to Questions</button><div class="lp-actions" style="margin:0"><button class="lp-btn secondary" id="lpSaveQuizDraft">Save as Draft</button><button class="lp-btn" id="lpPublishQuiz">Publish Quiz</button></div></div>`;
@@ -30220,26 +30220,33 @@ else boot();
     lpEl('lpQuizBack')?.addEventListener('click',()=>{lpQuizStep=Math.max(1,lpQuizStep-1);lpRenderQuizStep();});
     lpEl('lpQuizNext')?.addEventListener('click',()=>{if(lpQuizStep===2){if(!lpEl('lpQuizVideo').value||!lpEl('lpQuizTitle').value.trim())return lpToast('Select a video and enter a quiz title before continuing.','error');if(lpEl('lpQuizPriceType').value==='paid'&&Number(lpEl('lpQuizPrice').value)<=0)return lpToast('Enter a valid price for this paid quiz.','error');lpQuizForm={videoId:lpEl('lpQuizVideo').value,topicId:lpEl('lpQuizTopic').value,title:lpEl('lpQuizTitle').value.trim(),accessType:lpEl('lpQuizPriceType').value,price:Number(lpEl('lpQuizPrice').value)||0,passingMark:Number(lpEl('lpQuizPass').value)||60,maxAttempts:Number(lpEl('lpQuizAttempts').value)||0,durationMinutes:Number(lpEl('lpQuizDuration').value)||0,instructions:lpEl('lpQuizInstructions').value};}if(lpQuizStep===3){if(!lpQuestions.length||lpQuestions.some(q=>!q.text?.trim()))return lpToast('Add and complete at least one question.','error');}lpQuizStep=Math.min(4,lpQuizStep+1);lpRenderQuizStep();});
   }
+  let lpCurrentSection='Section 1';
+  let lpSections=['Section 1'];
   function lpDrawQuestions(){
     const box=lpEl('lpQuestionList');if(!box)return;
     const types=[['mcq','Multiple Choice'],['multiple_answers','Multiple Answers'],['truefalse','True / False'],['matching','Matching'],['fill_blank','Fill in the Blank'],['ordering','Ordering'],['short','Short Answer'],['written','Text Box / Long Answer'],['range','Range Answer']];
-    box.innerHTML=lpQuestions.map((q,i)=>`<div class="lp-question" data-q="${i}">
-      <div style="display:flex;justify-content:space-between;gap:8px;align-items:center"><b>Question ${i+1}</b><button type="button" class="lp-btn danger" data-remove-q="${i}">Remove</button></div>
-      <div class="lp-field"><label>Question text *</label><textarea data-qtext="${i}" placeholder="Enter question">${lpEsc(q.text)}</textarea></div>
-      <div class="lp-grid"><div class="lp-field"><label>Question type</label><select data-qtype="${i}">${types.map(([v,t])=>`<option value="${v}" ${q.type===v?'selected':''}>${t}</option>`).join('')}</select></div>
-      <div class="lp-field"><label>Marks</label><input type="number" min="0" step="0.5" data-qmarks="${i}" value="${Number(q.marks)||1}"></div></div>
-      ${['mcq','multiple_answers','matching','ordering'].includes(q.type)?`<div class="lp-field"><label>${q.type==='matching'?'Matching pairs (one pair per line; separate left and right with =)':q.type==='ordering'?'Items in the correct order (one per line)':'Answer options (one per line)'}</label><textarea data-qoptions="${i}" placeholder="${q.type==='matching'?'Term = Definition\\nTerm = Definition':'One option per line'}">${lpEsc((q.options||[]).join('\n'))}</textarea></div>`:''}
+    const groups=lpSections.map(section=>({section,items:lpQuestions.map((q,i)=>({...q,_i:i})).filter(q=>(q.section||'Section 1')===section)}));
+    lpQuestions.forEach((q,i)=>{const section=q.section||'Section 1';if(!groups.some(g=>g.section===section))groups.push({section,items:[{...q,_i:i}]});});
+    box.innerHTML=groups.map(group=>`<section class="lp-question-section"><div class="lp-section-heading"><span><small>LEARNING PATH SECTION</small><b>${lpEsc(group.section)}</b></span><span>${group.items.length} question(s)</span></div>${group.items.map(q=>{const i=q._i;return `<div class="lp-question" data-q="${i}">
+      <div class="lp-question-top"><b>Question ${i+1}</b><button type="button" class="lp-btn danger" data-remove-q="${i}">Remove question</button></div>
+      <div class="lp-field"><label>Question text *</label><textarea data-qtext="${i}" placeholder="Enter the question">${lpEsc(q.text)}</textarea></div>
+      <div class="lp-grid"><div class="lp-field"><label>Question type</label><select data-qtype="${i}">${types.map(([v,t])=>`<option value="${v}" ${q.type===v?'selected':''}>${t}</option>`).join('')}</select></div><div class="lp-field"><label>Marks</label><input type="number" min="0" step="0.5" data-qmarks="${i}" value="${Number(q.marks)||1}"></div></div>
+      ${['mcq','multiple_answers'].includes(q.type)?`<div class="lp-field"><label>Answer choices</label><div class="lp-choice-list" data-choice-list="${i}">${(q.options||[]).map((o,j)=>`<div class="lp-choice-row"><span class="lp-choice-letter">${String.fromCharCode(65+j)}</span><input data-choice="${i}" data-choice-index="${j}" value="${lpEsc(o)}" placeholder="Enter choice ${j+1}"><button type="button" class="lp-choice-remove" data-choice-remove="${i}" data-choice-index="${j}" title="Remove choice">×</button></div>`).join('')}</div><button type="button" class="lp-btn secondary lp-add-choice" data-add-choice="${i}">＋ Add choice</button><div class="lp-field lp-correct-answer"><label>${q.type==='mcq'?'Correct answer':'Correct answers'}</label><select data-correct-choice="${i}" ${!(q.options||[]).length?'disabled':''}>${(q.options||[]).map((o,j)=>`<option value="${lpEsc(o)}" ${String(q.answer||'')===String(o)?'selected':''}>${String.fromCharCode(65+j)} · ${lpEsc(o||'Choice '+(j+1))}</option>`).join('')}</select><small>Choose the correct option from the choices above.</small></div></div>`:''}
+      ${['matching','ordering'].includes(q.type)?`<div class="lp-field"><label>${q.type==='matching'?'Matching pairs — one pair per line, use = between pair':'Items in the correct order — one per line'}</label><textarea data-qoptions="${i}" placeholder="${q.type==='matching'?'Term = Definition\\nTerm = Definition':'One item per line'}">${lpEsc((q.options||[]).join('\n'))}</textarea></div><div class="lp-field"><label>Correct answer / answer key</label><input data-qanswer="${i}" value="${lpEsc(q.answer||'')}" placeholder="Enter the answer key"></div>`:''}
       ${q.type==='truefalse'?`<div class="lp-field"><label>Correct answer</label><select data-qanswer="${i}"><option value="true" ${String(q.answer)==='true'?'selected':''}>True</option><option value="false" ${String(q.answer)==='false'?'selected':''}>False</option></select></div>`:''}
-      ${['mcq','multiple_answers','matching','ordering','fill_blank','short','range'].includes(q.type)?`<div class="lp-field"><label>${q.type==='range'?'Accepted numeric range (minimum,maximum)':q.type==='multiple_answers'?'Correct answers (comma-separated)':q.type==='matching'?'Correct pairs / answer key':q.type==='ordering'?'Correct order / answer key':q.type==='fill_blank'?'Accepted answer':'Correct answer / answer key'}</label><input data-qanswer="${i}" value="${lpEsc(q.answer||'')}" placeholder="${q.type==='range'?'e.g. 10,20':q.type==='multiple_answers'?'e.g. A,C':'Enter answer key'}"></div>`:''}
+      ${['fill_blank','short','range'].includes(q.type)?`<div class="lp-field"><label>${q.type==='range'?'Accepted numeric range (minimum, maximum)':q.type==='fill_blank'?'Accepted answer':'Correct answer / answer key'}</label><input data-qanswer="${i}" value="${lpEsc(q.answer||'')}" placeholder="${q.type==='range'?'e.g. 10,20':'Enter accepted answer'}"></div>`:''}
       ${q.type==='written'?`<div class="lp-field"><label>Marking guide (manual marking)</label><textarea data-qanswer="${i}" placeholder="Guidance for the person marking">${lpEsc(q.answer||'')}</textarea></div>`:''}
-      ${q.type==='range'?'<div class="lp-muted">Use a minimum and maximum separated by a comma. The student player should award marks when the numeric response falls inside this range.</div>':''}
-    </div>`).join('')||'<p class="lp-muted">No questions added yet. Add at least one question before publishing.</p>';
+    </div>`;}).join('')||'<p class="lp-muted lp-empty-section">No questions in this section yet. Use Add Question below.</p>'}</section>`).join('')||'<p class="lp-muted">Add a section to begin.</p>';
     box.querySelectorAll('[data-remove-q]').forEach(b=>b.onclick=()=>{lpQuestions.splice(Number(b.dataset.removeQ),1);lpDrawQuestions();});
     box.querySelectorAll('[data-qtext]').forEach(e=>e.oninput=()=>lpQuestions[Number(e.dataset.qtext)].text=e.value);
     box.querySelectorAll('[data-qtype]').forEach(e=>e.onchange=()=>{const q=lpQuestions[Number(e.dataset.qtype)];q.type=e.value;q.answer='';q.options=['mcq','multiple_answers'].includes(q.type)?['Option 1','Option 2']:[];lpDrawQuestions();});
     box.querySelectorAll('[data-qmarks]').forEach(e=>e.oninput=()=>lpQuestions[Number(e.dataset.qmarks)].marks=Math.max(0,Number(e.value)||0));
     box.querySelectorAll('[data-qoptions]').forEach(e=>e.oninput=()=>lpQuestions[Number(e.dataset.qoptions)].options=e.value.split('\n').map(v=>v.trim()).filter(Boolean));
-    box.querySelectorAll('[data-qanswer]').forEach(e=>{const save=()=>lpQuestions[Number(e.closest('[data-q]').dataset.q)].answer=e.value;e.oninput=save;e.onchange=save;});
+    box.querySelectorAll('[data-qanswer]').forEach(e=>{const save=()=>lpQuestions[Number(e.dataset.qanswer)].answer=e.value;e.oninput=save;e.onchange=save;});
+    box.querySelectorAll('[data-choice]').forEach(e=>e.oninput=()=>{const q=lpQuestions[Number(e.dataset.choice)],idx=Number(e.dataset.choiceIndex);q.options[idx]=e.value;const correct=box.querySelector(`[data-correct-choice="${e.dataset.choice}"]`);if(correct){const old=q.answer;correct.innerHTML=q.options.map((o,j)=>`<option value="${lpEsc(o)}" ${old===o?'selected':''}>${String.fromCharCode(65+j)} · ${lpEsc(o||'Choice '+(j+1))}</option>`).join('');}});
+    box.querySelectorAll('[data-correct-choice]').forEach(e=>e.onchange=()=>lpQuestions[Number(e.dataset.correctChoice)].answer=e.value);
+    box.querySelectorAll('[data-add-choice]').forEach(b=>b.onclick=()=>{const q=lpQuestions[Number(b.dataset.addChoice)];q.options=q.options||[];q.options.push('');lpDrawQuestions();});
+    box.querySelectorAll('[data-choice-remove]').forEach(b=>b.onclick=()=>{const q=lpQuestions[Number(b.dataset.choiceRemove)];q.options.splice(Number(b.dataset.choiceIndex),1);if(q.answer&&!q.options.includes(q.answer))q.answer='';lpDrawQuestions();});
   }
   async function lpSaveQuiz(status){
     const videoId=lpQuizForm.videoId,title=String(lpQuizForm.title||'').trim();
@@ -30257,7 +30264,7 @@ else boot();
       accessType:lpQuizForm.accessType||previous.accessType||'free',price:Number(lpQuizForm.price)||Number(previous.price)||0,coverImage:lpQuizCover||previous.coverImage||'',coverName:lpQuizCoverName||previous.coverName||'',durationMinutes:Number(lpQuizForm.durationMinutes)||Number(previous.durationMinutes)||0,
       passingMark:Math.min(100,Math.max(1,Number(lpQuizForm.passingMark)||60)),
       maxAttempts:Math.max(0,Number(lpQuizForm.maxAttempts)||0),instructions:lpQuizForm.instructions||'',
-      questions:lpQuestions.map((q,i)=>({...q,id:q.id||'q'+(i+1),marks:Number(q.marks)||0,options:q.options||[],answer:q.answer??''})),totalMarks:lpQuestions.reduce((n,q)=>n+(Number(q.marks)||0),0),status,updatedAt:Date.now(),
+      questions:lpQuestions.map((q,i)=>({...q,id:q.id||'q'+(i+1),section:q.section||'Section 1',marks:Number(q.marks)||0,options:q.options||[],answer:q.answer??''})),totalMarks:lpQuestions.reduce((n,q)=>n+(Number(q.marks)||0),0),status,updatedAt:Date.now(),
       publishedAt:status==='published'?Date.now():(previous.publishedAt||null),
       version:(Number(previous.version)||0)+(status==='published'?1:0),
       createdAt:previous.createdAt||Date.now()};
@@ -30267,7 +30274,7 @@ else boot();
       await update(lpRef(`videos/${videoId}`),{learningQuizId:id,hasLearningQuiz:true});
       if(topicId)await update(lpRef(`subfolders/${topicId}`),{learningQuizIds:{...(await lpRead(`subfolders/${topicId}/learningQuizIds`)||{}),[id]:true}});
       lpToast(status==='published'?'Quiz published.':'Quiz draft saved.');
-      lpEditingQuiz='';lpQuestions=[];lpQuizStep=1;lpQuizCover='';lpQuizCoverName='';lpQuizForm={videoId:'',topicId:'',title:'',accessType:'free',price:0,passingMark:60,maxAttempts:0,durationMinutes:0,instructions:''};lpRenderQuizzes();
+      lpEditingQuiz='';lpQuestions=[];lpSections=['Section 1'];lpCurrentSection='Section 1';lpQuizStep=1;lpQuizCover='';lpQuizCoverName='';lpQuizForm={videoId:'',topicId:'',title:'',accessType:'free',price:0,passingMark:60,maxAttempts:0,durationMinutes:0,instructions:''};lpRenderQuizzes();
     }catch(e){console.error(e);lpToast('Could not save quiz: '+e.message,'error');}
   }
   async function lpLoadQuizLibrary(){
@@ -30282,7 +30289,7 @@ else boot();
   }
   async function lpEditQuiz(id){
     const q=await lpRead(`videoLearningQuizzes/${id}`);if(!q||!q.id)return;
-    lpEditingQuiz=id;lpQuestions=(q.questions||[]).map(x=>({...x,options:[...(x.options||[])]}));lpQuizCover=q.coverImage||'';lpQuizCoverName=q.coverName||'';lpQuizForm={videoId:q.videoId||'',topicId:q.topicId||'',title:q.title||'',accessType:q.accessType||'free',price:q.price||0,passingMark:q.passingMark||60,maxAttempts:q.maxAttempts??0,durationMinutes:q.durationMinutes||0,instructions:q.instructions||''};lpQuizStep=2;lpRenderQuizzes();
+    lpEditingQuiz=id;lpQuestions=(q.questions||[]).map(x=>({...x,section:x.section||'Section 1',options:[...(x.options||[])]}));lpSections=[...new Set(lpQuestions.map(x=>x.section||'Section 1'))];if(!lpSections.length)lpSections=['Section 1'];lpCurrentSection=lpSections[lpSections.length-1];lpQuizCover=q.coverImage||'';lpQuizCoverName=q.coverName||'';lpQuizForm={videoId:q.videoId||'',topicId:q.topicId||'',title:q.title||'',accessType:q.accessType||'free',price:q.price||0,passingMark:q.passingMark||60,maxAttempts:q.maxAttempts??0,durationMinutes:q.durationMinutes||0,instructions:q.instructions||''};lpQuizStep=2;lpRenderQuizzes();
     lpEl('lpQuizVideo').value=q.videoId||'';lpEl('lpQuizTopic').value=q.topicId||'';lpEl('lpQuizTitle').value=q.title||'';
     lpEl('lpQuizPriceType').value=q.accessType||'free';lpEl('lpQuizPriceType').dispatchEvent(new Event('change'));
     lpEl('lpQuizPrice').value=q.price||0;lpEl('lpQuizPass').value=q.passingMark||60;lpEl('lpQuizAttempts').value=q.maxAttempts??0;lpEl('lpQuizDuration').value=q.durationMinutes||0;lpEl('lpQuizInstructions').value=q.instructions||'';
@@ -34067,5 +34074,81 @@ function showModule(){document.querySelectorAll('.section').forEach(s=>s.classLi
 function installEntry(){const existing=$('paOpenModule');if(existing)return;const mainNav=document.querySelector('.nav-link[data-section="testExams"]')||document.querySelector('.nav-link[data-section="test-exams"]');if(!mainNav)return;const nav=document.createElement('a');nav.id='paOpenModule';nav.href='javascript:void(0)';nav.className=mainNav.className||'nav-link';nav.innerHTML='<i class="fas fa-school"></i><span> Pupil Assessments</span>';nav.style.cssText='cursor:pointer';nav.onclick=e=>{e.preventDefault();showModule();};mainNav.insertAdjacentElement('afterend',nav);}
 function boot(){bridge=window.utomAdminBridge;if(!bridge||typeof bridge.readPath!=='function'||typeof bridge.writePupilAssessment!=='function'){setTimeout(boot,250);return;}installEntry();window.addEventListener('utom:institution-data',installEntry);window.addEventListener('utom:pupil-assessment-updated',()=>refresh().then(()=>{if(root().style.display!=='none')render();}));}
 boot();
+})();
+</script>
+
+
+
+<style id="utom-learning-path-assessment-match">
+/* Learning Path question builder — aligned with the assessment form language */
+#lpPanel .lp-section-toolbar{display:flex;gap:10px;flex-wrap:wrap;margin:14px 0 18px}
+#lpPanel .lp-question-section{border:1px solid var(--border,#e1e7ef);border-radius:14px;background:var(--card,#fff);padding:14px;margin:14px 0;box-shadow:0 3px 12px rgba(23,43,77,.045)}
+#lpPanel .lp-section-heading{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:2px 2px 13px;border-bottom:1px solid var(--border,#e7ebf1);margin-bottom:13px}
+#lpPanel .lp-section-heading span:first-child{display:flex;flex-direction:column;gap:3px}
+#lpPanel .lp-section-heading small{font-size:9px;font-weight:800;letter-spacing:.12em;color:#bd8424}
+#lpPanel .lp-section-heading b{font-size:15px;color:var(--text,#25364d)}
+#lpPanel .lp-section-heading span:last-child{font-size:11px;color:var(--muted,#8491a3)}
+#lpPanel .lp-question{border:1px solid var(--border,#e4e9f0);border-radius:12px;padding:14px;margin:12px 0;background:var(--surface,#fff)}
+#lpPanel .lp-question-top{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}
+#lpPanel .lp-question-top>b{font-size:13px;color:var(--text,#26364d)}
+#lpPanel .lp-field{min-width:0}
+#lpPanel .lp-field label{display:block;font-size:11px;font-weight:750;color:var(--text,#34465f);margin:0 0 6px}
+#lpPanel .lp-field input,#lpPanel .lp-field select,#lpPanel .lp-field textarea{width:100%;min-width:0;box-sizing:border-box;border:1px solid var(--border,#dce4ee);border-radius:9px;padding:10px 11px;background:var(--input-bg,#fff);color:var(--text,#26364d);font:500 12px Inter,Arial,sans-serif;outline:none;transition:border-color .18s,box-shadow .18s}
+#lpPanel .lp-field input:focus,#lpPanel .lp-field select:focus,#lpPanel .lp-field textarea:focus{border-color:#bd8424;box-shadow:0 0 0 3px rgba(189,132,36,.12)}
+#lpPanel .lp-field textarea{min-height:76px;resize:vertical}
+#lpPanel .lp-choice-list{display:grid;gap:8px;margin-bottom:9px}
+#lpPanel .lp-choice-row{display:grid;grid-template-columns:30px minmax(0,1fr) 34px;gap:8px;align-items:center}
+#lpPanel .lp-choice-letter{width:28px;height:28px;border-radius:8px;display:grid;place-items:center;background:#edf2f8;color:#425a76;font-size:11px;font-weight:800}
+#lpPanel .lp-choice-remove{height:34px;border:1px solid #f0d6d6;background:#fff7f7;color:#bd4444;border-radius:8px;font-size:19px;cursor:pointer}
+#lpPanel .lp-add-choice{margin:0 0 12px}
+#lpPanel .lp-correct-answer{padding:12px;border-radius:10px;background:rgba(42,139,88,.06);border:1px solid rgba(42,139,88,.18)}
+#lpPanel .lp-correct-answer label{color:#28784d}
+#lpPanel .lp-correct-answer small{display:block;color:var(--muted,#8491a3);font-size:10px;margin-top:6px}
+#lpPanel .lp-empty-section{padding:12px;border:1px dashed var(--border,#dce4ee);border-radius:9px}
+#lpPanel .lp-question .lp-grid{gap:12px}
+#lpPanel .lp-btn{border-radius:9px;font-weight:750;transition:transform .15s,filter .15s}
+#lpPanel .lp-btn:hover{filter:brightness(.97);transform:translateY(-1px)}
+#lpPanel .lp-field select{min-height:40px;cursor:pointer}
+@media(max-width:620px){#lpPanel .lp-question-section{padding:10px}#lpPanel .lp-question{padding:10px}#lpPanel .lp-section-toolbar{display:grid;grid-template-columns:1fr 1fr}#lpPanel .lp-question-top{align-items:flex-start}}
+/* Searchable, anchored dropdowns for video, topic and course selection */
+.lp-search-dropdown{position:relative;width:100%;min-width:0}
+.lp-search-dropdown>input{width:100%;box-sizing:border-box;min-height:42px;padding:10px 12px;border:1px solid #dce4ee;border-radius:10px;background:#fff;color:#26364d;font:600 12px Inter,Arial,sans-serif;outline:none}
+.lp-search-dropdown>input:focus{border-color:#bd8424;box-shadow:0 0 0 3px rgba(189,132,36,.12)}
+.lp-search-dropdown-menu{position:absolute;z-index:10050;top:calc(100% + 5px);left:0;right:0;max-height:250px;overflow:auto;background:#fff;border:1px solid #dce4ee;border-radius:11px;box-shadow:0 12px 32px rgba(20,35,55,.16);padding:5px}
+.lp-search-dropdown-menu button{display:block;width:100%;padding:10px 11px;border:0;border-radius:7px;background:#fff;text-align:left;color:#34465f;font:600 12px Inter,Arial,sans-serif;cursor:pointer}
+.lp-search-dropdown-menu button:hover,.lp-search-dropdown-menu button[aria-selected=true]{background:#eef4fa;color:#214d78}
+.lp-search-dropdown-menu .lp-search-empty{padding:14px;text-align:center;color:#8a96a6;font-size:11px}
+</style>
+<script id="utom-learning-path-searchable-pickers">
+(function(){
+'use strict';
+function enhanceSearchable(selectId,inputId,placeholder){
+ const select=document.getElementById(selectId),input=document.getElementById(inputId);
+ if(!select||!input||input.parentElement.classList.contains('lp-search-dropdown'))return;
+ const wrap=document.createElement('div');wrap.className='lp-search-dropdown';
+ select.parentNode.insertBefore(wrap,select);wrap.append(input,select);
+ select.style.display='none';input.placeholder=placeholder;
+ const menu=document.createElement('div');menu.className='lp-search-dropdown-menu';menu.hidden=true;wrap.appendChild(menu);
+ function render(){
+  const term=input.value.trim().toLowerCase();const options=[...select.options].filter((o,i)=>i>0&&(!term||o.textContent.toLowerCase().includes(term)));
+  menu.innerHTML='';
+  if(!options.length){const empty=document.createElement('div');empty.className='lp-search-empty';empty.textContent='No matching results found';menu.appendChild(empty);}
+  options.forEach(o=>{const b=document.createElement('button');b.type='button';b.textContent=o.textContent;b.setAttribute('aria-selected',String(o.value===select.value));b.onclick=()=>{select.value=o.value;select.dispatchEvent(new Event('change',{bubbles:true}));input.value=o.textContent;menu.hidden=true;};menu.appendChild(b);});
+  menu.hidden=false;
+ }
+ input.addEventListener('focus',render);input.addEventListener('input',render);
+ input.addEventListener('keydown',e=>{if(e.key==='Escape')menu.hidden=true;if(e.key==='ArrowDown'){e.preventDefault();menu.querySelector('button')?.focus();}});
+ document.addEventListener('click',e=>{if(!wrap.contains(e.target))menu.hidden=true;});
+ select.addEventListener('change',()=>{const o=select.options[select.selectedIndex];if(o&&o.value)input.value=o.textContent;});
+ const chosen=select.options[select.selectedIndex];if(chosen&&chosen.value)input.value=chosen.textContent;
+}
+function boot(){
+ enhanceSearchable('lpQuizVideo','lpVideoSearch','Search videos, course or title...');
+ enhanceSearchable('lpQuizTopic','lpTopicSearch','Search topics or course...');
+}
+const observer=new MutationObserver(()=>boot());
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot);else boot();
+observer.observe(document.body,{childList:true,subtree:true});
+setTimeout(boot,500);setTimeout(boot,1500);
 })();
 </script>
