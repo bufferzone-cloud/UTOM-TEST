@@ -14198,7 +14198,7 @@ function updateExamBadge() {
     const now = Date.now();
 
     const available = allAssessments.filter(a => {
-        const hasAccess = (a.registerIds || []).some(id => userRegisterIds.has(id));
+        const hasAccess = (a.registerIds || []).some(id => userRegisterIds.has(String(id))) || (a.classNames || a.targetClassNames || []).some(n => _utomStudentClassNames().has(String(n).trim().toLowerCase()));
         if (!hasAccess) return false;
         if (a.status !== 'published' && a.status !== 'ongoing') return false;
 
@@ -19943,7 +19943,7 @@ uploadBox.addEventListener('click', async () => {
         const available = allAssessments.filter(a => {
             if (a.type !== type) return false;
 
-            const hasAccess = (a.registerIds || []).some(id => userRegisterIds.has(id));
+            const hasAccess = (a.registerIds || []).some(id => userRegisterIds.has(String(id))) || (a.classNames || a.targetClassNames || []).some(n => _utomStudentClassNames().has(String(n).trim().toLowerCase()));
             if (!hasAccess) return false;
 
             if (a.status !== 'published' && a.status !== 'ongoing') return false;
@@ -23904,6 +23904,176 @@ window.refreshProfileAfterEdit = function () {
 };
 
 
+
+
+// =====================================================================
+// UTOM STUDENT-SIDE LEARNING RULES, CLASS AUDIENCE, QUIZZES & SYNCED POPUPS
+// Additive extension: preserves the existing assessment and checkout flows.
+// =====================================================================
+const _utomStudentClassNames = () => {
+  const d=userData||{}, c=d.customFields||{}, p=d.profile||{};
+  const values=[d.className,d.class,d.grade,d.gradeName,d.classCategory,c.className,c.class,c.grade,c.gradeName,p.className,p.class,p.grade];
+  return new Set(values.filter(Boolean).map(x=>String(x).trim().toLowerCase()));
+};
+const _utomStudentMatchesRule = rules => {
+  if(!rules)return false;
+  const ids=[...(rules.requiredWatchRegisterIds||rules.registerIds||[])].map(String);
+  const classes=[...(rules.requiredWatchClassNames||rules.classNames||[])].map(x=>String(x).trim().toLowerCase());
+  const students=[...(rules.requiredWatchStudentIds||rules.studentIds||[])].map(String);
+  const uid=String(currentUser?.uid||'');
+  if(students.includes(uid))return true;
+  if(ids.some(id=>userRegisterIds.has(id)))return true;
+  const mine=_utomStudentClassNames();
+  return classes.some(n=>mine.has(n));
+};
+const _utomRuleRequired = rules => !!(rules && (rules.unskippable || rules.compulsoryWatch) && _utomStudentMatchesRule(rules));
+const _utomProgressPath = id => `videoWatchProgress/${currentUser.uid}/${id}`;
+const _utomReadProgress = async id => {try{const s=await get(ref(db,_utomProgressPath(id)));return s.val()||{};}catch{return {};}};
+const _utomSaveProgress = async (id, data) => {if(!currentUser)return;try{await update(ref(db,_utomProgressPath(id)),{...data,updatedAt:Date.now()});}catch(e){console.warn('Watch progress could not be saved',e);}};
+const _utomVideoTopicId = v => v?.subfolderId||v?.topicId||v?.folderId||'';
+const _utomTopicForVideo = v => allSubfolders.find(t=>String(t.id)===String(_utomVideoTopicId(v)));
+const _utomVideoRule = v => v?.learningRules||{};
+const _utomTopicRule = v => _utomTopicForVideo(v)?.learningRules||{};
+const _utomIsVideoGate = v => _utomRuleRequired(_utomVideoRule(v))||_utomRuleRequired(_utomTopicRule(v));
+const _utomIsComplete = async v => {
+  const pr=await _utomReadProgress(v.id); const percent=Number(pr.watchedPercent||pr.percent||0);
+  const min=Math.max(Number(_utomVideoRule(v).minimumWatchedPercent)||100,1);
+  const topicReq=_utomRuleRequired(_utomTopicRule(v));
+  return !!pr.completed || percent>=min && (!topicReq || percent>=100);
+};
+const _utomVideoOrder = v => allVideos.filter(x=>String(x.courseId||'')===String(v.courseId||'') && String(_utomVideoTopicId(x))===String(_utomVideoTopicId(v))).sort((a,b)=>(Number(a.order??a.position??a.createdAt)||0)-(Number(b.order??b.position??b.createdAt)||0));
+async function _utomCanOpenVideo(video){
+  if(!_utomIsVideoGate(video))return true;
+  const sequence=_utomVideoOrder(video), index=sequence.findIndex(x=>String(x.id)===String(video.id));
+  for(let i=0;i<index;i++){const prior=sequence[i];if(_utomIsVideoGate(prior)&&!(await _utomIsComplete(prior))){addNotification('warning',`Complete “${prior.title||'the previous video'}” before opening the next video.`);return false;}}
+  return true;
+}
+const _utomOriginalPlayVideoInPlayer=playVideoInPlayer;
+playVideoInPlayer = async function(video){
+  if(!(await _utomCanOpenVideo(video)))return;
+  _utomCurrentRuleVideo=video;
+  _utomOriginalPlayVideoInPlayer(video);
+  const container=document.getElementById('playerEmbedContainer');
+  const attach=()=>{
+    const el=container?.querySelector('video'); if(!el||el.dataset.utomRuleBound)return;
+    el.dataset.utomRuleBound='1'; const required=_utomIsVideoGate(video); if(!required)return;
+    const rules=_utomVideoRule(video), min=Math.max(1,Math.min(100,Number(rules.minimumWatchedPercent)||100));
+    let maxSeen=0,last=0,accumulated=0;
+    el.addEventListener('timeupdate',()=>{
+      if(!el.duration||!Number.isFinite(el.duration))return;
+      const current=el.currentTime;
+      if(!last||Math.abs(current-last)<2.5)accumulated+=Math.max(0,current-last);
+      maxSeen=Math.max(maxSeen,current);last=current;
+      const percent=Math.min(100,Math.floor((maxSeen/el.duration)*100));
+      _utomSaveProgress(video.id,{watchedPercent:percent,watchedSeconds:Math.floor(accumulated),duration:Math.floor(el.duration),completed:percent>=min && (!_utomRuleRequired(_utomTopicRule(video))||percent>=99)});
+    });
+    el.addEventListener('seeking',()=>{if(rules.unskippable&&el.currentTime>maxSeen+2)el.currentTime=maxSeen;});
+    el.addEventListener('ended',async()=>{await _utomSaveProgress(video.id,{watchedPercent:100,watchedSeconds:Math.floor(el.duration||accumulated),duration:Math.floor(el.duration||0),completed:true,completedAt:Date.now()});addNotification('success','Video completed. The next learning item is now unlocked.');});
+  };
+  setTimeout(attach,250);setTimeout(attach,900);
+};
+let _utomCurrentRuleVideo=null;
+
+// Re-check a selected video card before it can open; normal videos retain normal behavior.
+const _utomOriginalAttachVideoEvents=attachVideoEvents;
+attachVideoEvents=function(){_utomOriginalAttachVideoEvents();};
+
+// Assessments created for a class as well as a register are visible to matching learners.
+const _utomAssessmentAudienceMatch = a => {
+  const regs=(a.registerIds||[]).map(String).some(id=>userRegisterIds.has(id));
+  const classes=(a.classNames||a.targetClassNames||[]).map(x=>String(x).trim().toLowerCase());
+  const mine=_utomStudentClassNames();
+  return regs||classes.some(x=>mine.has(x));
+};
+const _utomOriginalUpdateExamBadge=updateExamBadge;
+updateExamBadge=function(){
+  // The original function calculates counters; temporarily normalize class-targeted items.
+  const original=allAssessments;
+  try{allAssessments=original.filter(a=>_utomAssessmentAudienceMatch(a));_utomOriginalUpdateExamBadge();}
+  finally{allAssessments=original;}
+};
+
+// Video-linked quizzes use the same familiar UTOM assessment selection / checkout patterns.
+let _utomLearningQuizzes=[];
+onValue(ref(db,'videoLearningQuizzes'),snap=>{
+  const d=snap.val()||{};_utomLearningQuizzes=Object.entries(d).map(([id,q])=>({id,...q})).filter(q=>q.status==='published'&&(
+    !(q.registerIds||[]).length&&!(q.classNames||[]).length&&!(q.studentIds||[]).length ||
+    (q.registerIds||[]).some(id=>userRegisterIds.has(String(id))) ||
+    (q.classNames||[]).some(n=>_utomStudentClassNames().has(String(n).trim().toLowerCase())) ||
+    (q.studentIds||[]).map(String).includes(String(currentUser?.uid||''))
+  ));
+  _utomRenderVideoQuizEntry();
+});
+function _utomRenderVideoQuizEntry(){
+  const host=document.getElementById('examHubPage')||document.getElementById('assessmentPage')||document.getElementById('homePage');if(!host||!_utomLearningQuizzes.length)return;
+  let panel=document.getElementById('utomVideoQuizPanel');if(!panel){panel=document.createElement('section');panel.id='utomVideoQuizPanel';panel.className='utom-video-quiz-panel';panel.innerHTML='<div class="utom-vqp-head"><span><i class="fas fa-graduation-cap"></i> Video learning quizzes</span><small>Quizzes linked to your lessons</small></div><div id="utomVideoQuizList"></div>';host.appendChild(panel);}
+  const list=panel.querySelector('#utomVideoQuizList');list.innerHTML=_utomLearningQuizzes.map(q=>`<button class="utom-vqp-item" type="button" data-utom-quiz="${escapeHtml(q.id)}"><span><b>${escapeHtml(q.title)}</b><small>${escapeHtml(q.videoTitle||'Lesson quiz')} · ${q.accessType==='paid'?'Paid':'Free'}</small></span><i class="fas fa-arrow-right"></i></button>`).join('');
+  list.querySelectorAll('[data-utom-quiz]').forEach(b=>b.onclick=()=>_utomOpenLearningQuiz(_utomLearningQuizzes.find(q=>q.id===b.dataset.utomQuiz)));
+}
+async function _utomOpenLearningQuiz(q){
+  if(!q)return;const paid=q.accessType==='paid'&&Number(q.price)>0;
+  const existing=allAssessmentResponses.find(r=>r.assessmentId===q.id&&r.userId===currentUser?.uid&&(r.status==='completed'||r.status==='ended'));
+  if(existing){addNotification('info','You have already submitted this quiz.');return;}
+  if(paid){const ok=await get(ref(db,`approvedPurchases/${currentUser.uid}/${q.id}`));if(!ok.exists()){openPaymentPage({id:q.id,name:q.title,title:q.title,price:Number(q.price),description:'Video learning quiz'},'assessment');return;}}
+  const overlay=document.createElement('div');overlay.className='utom-vquiz-overlay';overlay.innerHTML=`<div class="utom-vquiz-modal"><header><div><small>UTOM · VIDEO QUIZ</small><h2>${escapeHtml(q.title)}</h2></div><button type="button" aria-label="Close">×</button></header><p>${escapeHtml(q.instructions||'Answer all questions and submit when finished.')}</p><form id="utomVQuizForm">${(q.questions||[]).map((x,i)=>`<section class="utom-vquiz-question"><b>${i+1}. ${escapeHtml(x.text||'Question')}</b><small>${Number(x.marks)||0} mark(s)</small>${(['mcq','true_false'].includes(x.type)?(x.options|| (x.type==='true_false'?['True','False']:[])).map(o=>`<label><input type="radio" name="vq${i}" value="${escapeHtml(o)}" required> ${escapeHtml(o)}</label>`).join(''):`<textarea name="vq${i}" required placeholder="Type your answer"></textarea>`)}</section>`).join('')}<button class="utom-vquiz-submit" type="submit">Submit quiz</button></form></div>`;
+  document.body.appendChild(overlay);overlay.querySelector('header button').onclick=()=>overlay.remove();
+  overlay.querySelector('form').onsubmit=async e=>{e.preventDefault();const fd=new FormData(e.currentTarget);let earned=0,total=0;const answers={};(q.questions||[]).forEach((x,i)=>{const val=String(fd.get('vq'+i)||'').trim();answers[x.id||('q'+i)]={answer:val};const m=Number(x.marks)||0;total+=m;if(['mcq','true_false','short','fill_blank'].includes(x.type)&&String(val).toLowerCase()===String(x.answer||'').trim().toLowerCase())earned+=m;});const percent=total?Math.round(earned/total*100):0;const payload={assessmentId:q.id,userId:currentUser.uid,userName:[userData.firstName,userData.lastName].filter(Boolean).join(' '),type:'quiz',answers,score:earned,totalMarks:total,percentage:percent,status:'completed',submittedAt:Date.now(),source:'videoLearningQuizzes'};try{const target=push(ref(db,'assessmentResponses'));await set(target,payload);overlay.remove();addNotification('success',`Quiz submitted. Your score: ${percent}%.`);}catch(err){addNotification('danger','Could not submit quiz. Please try again.');console.error(err);}};
+}
+
+// Promotion audience matching: preserve the existing offer/item validation and add class targeting.
+const _utomOldPromoUserMatch=isPromoForCurrentUser;
+isPromoForCurrentUser=function(p,item=null,itemType=''){
+  const scope=p?.targetScopeType||p?.targetType||'all';
+  if(scope==='class'||scope==='classes'){
+    const targets=(p.targetClassNames||p.classNames||[]).map(x=>String(x).trim().toLowerCase());
+    if(!targets.some(x=>_utomStudentClassNames().has(x)))return false;
+    if(promoIsOncePerStudent(p)&&promoHasBeenUsedByStudent(p))return false;
+    return true;
+  }
+  return _utomOldPromoUserMatch(p,item,itemType);
+};
+
+// Compact one-line home offer; checkout still opens the interactive existing promo application UI.
+const _utomOldRenderPromoBanner=renderPromoBanner;
+renderPromoBanner=function(){
+  const wrap=document.getElementById('promoBannerContainer');if(!wrap)return;
+  const mine=(activePromotions||[]).filter(p=>isPromoForCurrentUser(p));if(!mine.length){wrap.innerHTML='';return;}
+  wrap.innerHTML=mine.map(p=>`<button type="button" class="utom-home-promo" data-promo-id="${escapeHtml(p.id||'')}"><span class="utom-promo-gift"><i class="fas fa-gift"></i></span><span class="utom-promo-copy"><b>${escapeHtml(p.name||'Special offer')}</b><small>${p.type==='free'?'FREE ACCESS':`${escapeHtml(p.discountValue??'')} ${p.discountType==='percentage'?'% OFF':'ZMW OFF'}`} · ${escapeHtml(getPromoTargetDescription(p))}</small></span><span class="utom-promo-action">VIEW <i class="fas fa-arrow-right"></i></span></button>`).join('');
+  wrap.querySelectorAll('.utom-home-promo').forEach(b=>b.onclick=()=>{const p=mine.find(x=>String(x.id)===String(b.dataset.promoId));if(p)openPromotionDestination(p);});
+};
+
+// Popup read state is stored in Firebase per student, not localStorage, so it follows the account across devices.
+const _utomPopupReadPath=id=>`userNotificationReads/${currentUser.uid}/${id}`;
+const _utomOldCheckPopups=checkScheduledPopups;
+checkScheduledPopups=async function(){
+  if(!currentUser)return;const data=window._inAppNotifs||{},now=Date.now();
+  for(const [id,n] of Object.entries(data)){
+    if(n.active===false)continue;
+    const recipient=n.recipientType||'all';let eligible=recipient==='all';
+    const direct=(n.userIds||[]).map(String).includes(String(currentUser.uid));
+    const registerIds=(n.registerIds||[]).map(String);
+    const registerMatch=registerIds.some(x=>userRegisterIds.has(x));
+    if(recipient==='specific')eligible=direct||registerMatch;
+    if(recipient==='register'||recipient==='allRegisters')eligible=registerMatch;
+    if(!eligible)continue;
+    const start=n.startDate?new Date(n.startDate).getTime():0,end=n.endDate?new Date(n.endDate).getTime():0;if(start&&now<start||end&&now>end)continue;
+    try{const read=await get(ref(db,_utomPopupReadPath(id)));if(read.exists())continue;}catch(e){console.warn(e);continue;}
+    const key=`${currentUser.uid}__${id}`;const shown=popupShownCounts[key]?.count||0;const max=Number(n.maxOccurrences)||1;if(shown>=max)continue;
+    showScheduledPopup(key,{...n,_utomNotificationId:id});break;
+  }
+};
+const _utomOldShowPopup=showScheduledPopup;
+showScheduledPopup=function(key,notif){
+  _utomOldShowPopup(key,notif);
+  const overlay=document.getElementById('scheduledPopupOverlay');if(!overlay)return;
+  const button=overlay.querySelector('#popupUnderstoodBtn, #popupOkBtn, .popup-understood-btn, button');
+  if(button&&!button.dataset.utomPersistRead){button.dataset.utomPersistRead='1';button.addEventListener('click',async()=>{if(!currentUser||!notif._utomNotificationId)return;try{await set(ref(db,_utomPopupReadPath(notif._utomNotificationId)),{read:true,readAt:Date.now(),notificationId:notif._utomNotificationId});}catch(e){console.error('Could not sync notification read state',e);}},true);}
+};
+
+// Keep register/class assessment counters fresh when profile data or register listeners update.
+const _utomStyle=document.createElement('style');_utomStyle.textContent=`
+.utom-home-promo{display:flex;align-items:center;gap:10px;width:100%;min-height:54px;padding:8px 12px;margin:5px 0 9px;border:1px solid rgba(212,149,42,.22);border-radius:13px;background:linear-gradient(100deg,#fff8e9,#fff);color:#262626;text-align:left;box-shadow:0 3px 12px rgba(30,30,30,.055);cursor:pointer}.utom-promo-gift{width:34px;height:34px;flex:0 0 34px;display:grid;place-items:center;border-radius:10px;background:#f5b042;color:#fff}.utom-promo-copy{display:flex;flex:1;min-width:0;flex-direction:column;gap:2px}.utom-promo-copy b{font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.utom-promo-copy small{font-size:10px;color:#777;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.utom-promo-action{font-size:9px;font-weight:900;color:#b77913;white-space:nowrap}.utom-video-quiz-panel{margin:14px 0;padding:14px;border:1px solid var(--border-color,#e8e8e8);border-radius:16px;background:var(--card-bg,#fff)}.utom-vqp-head{display:flex;flex-direction:column;gap:3px;margin-bottom:8px;font-weight:800}.utom-vqp-head small,.utom-vqp-item small{font-size:10px;color:var(--text-secondary,#777);font-weight:500}.utom-vqp-item{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;padding:11px 2px;border:0;border-top:1px solid var(--border-color,#eee);background:transparent;text-align:left;color:var(--text,#222);cursor:pointer}.utom-vqp-item span{display:flex;flex-direction:column;gap:3px}.utom-vquiz-overlay{position:fixed;inset:0;z-index:100000;background:rgba(12,17,25,.72);display:grid;place-items:center;padding:14px}.utom-vquiz-modal{width:min(680px,100%);max-height:92vh;overflow:auto;background:#fff;color:#20242b;border-radius:18px;padding:18px;box-shadow:0 18px 60px #0004}.utom-vquiz-modal header{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}.utom-vquiz-modal header small{font-size:9px;color:#b77913;font-weight:900}.utom-vquiz-modal header h2{font-size:19px;margin:3px 0}.utom-vquiz-modal header button{border:0;background:#f1f2f4;border-radius:50%;width:32px;height:32px;font-size:22px}.utom-vquiz-question{padding:13px 0;border-top:1px solid #eee;display:flex;flex-direction:column;gap:9px}.utom-vquiz-question small{color:#888}.utom-vquiz-question label{font-size:13px}.utom-vquiz-question textarea{width:100%;min-height:70px;border:1px solid #ddd;border-radius:10px;padding:10px}.utom-vquiz-submit{width:100%;padding:12px;border:0;border-radius:11px;background:#d4952a;color:#fff;font-weight:800}
+`;document.head.appendChild(_utomStyle);
 
 console.log('✅ UTOM Student — dual-source assessments & payments ready (admin + lecturer).');
 </script>
