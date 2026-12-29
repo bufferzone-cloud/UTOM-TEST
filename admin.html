@@ -34645,3 +34645,191 @@ setTimeout(boot,500);setTimeout(boot,1500);
 #utomLearningPathAdmin .lp-audience-student small{color:#8591a1;text-align:right;overflow-wrap:anywhere}
 #utomLearningPathAdmin .lp-audience-empty{font-size:11px;color:#9a5a35;line-height:1.5}
 </style>
+
+<script id="utom-promotion-final-fixes-v3">
+(function fixUtomPromotionFlow(){
+  'use strict';
+  const $ = id => document.getElementById(id);
+  const esc = value => String(value == null ? '' : value).replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+  const getVal = id => $(id)?.value || '';
+  const getSelectedText = id => $(id)?.selectedOptions?.[0]?.textContent?.trim() || '';
+  const formatDate = value => value ? new Date(value).toLocaleString() : 'Not set';
+
+  function removeDuplicateCreateActions(){
+    // The landing-page Create Promotion card is the sole entry point.
+    // Remove the legacy create button/picker toolbar left by the original dashboard.
+    $('promoAllBtn')?.remove();
+    document.querySelectorAll('#promotionsSection .popup-choice-buttons').forEach(el=>el.remove());
+    document.querySelectorAll('#promotionsSection button').forEach(button=>{
+      if(button.type === 'submit') return;
+      const label=(button.innerText||button.textContent||'').replace(/\s+/g,' ').trim().toLowerCase();
+      if(label === 'create promotion' && button.id !== 'utomPromoOpenCreate') button.remove();
+    });
+    // This legacy picker belongs to the old popup flow. The wizard now selects
+    // all audience types directly on its first page.
+    const legacyPicker=$('promoUserSelectWrap');
+    if(legacyPicker) legacyPicker.style.display='none';
+  }
+
+  function forceWizardPage(step){
+    const form=$('promoForm');
+    for(let i=1;i<=5;i++){
+      const page=$('utomPromoPage'+i);
+      if(page){
+        page.classList.toggle('active',i===step);
+        page.style.display=i===step?'block':'none';
+        page.setAttribute('aria-hidden',i===step?'false':'true');
+      }
+      const progress=$('utomPromoProgress'+i);
+      if(progress){
+        progress.classList.toggle('active',i===step);
+        progress.classList.toggle('done',i<step);
+      }
+    }
+    if(form) form.dataset.utomPage=String(step);
+    // Hide the legacy three-step containers if any old styles/scripts revive them.
+    ['promoWizardStep1','promoWizardStep2','promoWizardStep3'].forEach(id=>{
+      const el=$(id); if(el) el.style.display='none';
+    });
+    if(step===5) detailedPreview();
+  }
+
+  function syncAudienceRows(){
+    const type=getVal('promoAudienceType');
+    const rows={
+      register:'promoAudienceRegisterRow', students:'promoAudienceStudentsRow',
+      qualification:'promoAudienceQualificationRow', program:'promoAudienceProgramRow',
+      course:'promoAudienceCourseRow', subfolder:'promoAudienceSubfolderRow', college:'promoAudienceCollegeRow'
+    };
+    Object.entries(rows).forEach(([key,id])=>{
+      const row=$(id); if(row) row.style.display=type===key?'':'none';
+    });
+  }
+
+  function detailedPreview(){
+    const card=$('promoPreviewCard');
+    if(!card) return;
+    let audience={targetScopeType:getVal('promoScopeType')||'all',targetScopeId:getVal('promoScopeId'),targetUserIds:[],targetRegisterIds:[]};
+    try{ if(typeof window.promoAudienceData==='function') audience=window.promoAudienceData()||audience; }catch(e){}
+    const type=audience.targetScopeType||getVal('promoAudienceType')||'all';
+    const userIds=audience.targetUserIds||(()=>{try{return JSON.parse(getVal('promoTargetUsers')||'[]')}catch(e){return []}})();
+    const registerIds=audience.targetRegisterIds||(()=>{try{return JSON.parse(getVal('promoTargetRegisters')||'[]')}catch(e){return []}})();
+    const userRows=Array.isArray(window.users)?window.users:[];
+    const registerRows=Array.isArray(window.registers)?window.registers:[];
+    const programRows=Array.isArray(window.programs)?window.programs:[];
+    const courseRows=Array.isArray(window.courses)?window.courses:[];
+    const topicRows=Array.isArray(window.subfolders)?window.subfolders:[];
+    const selectedNames=userIds.map(id=>{
+      const u=userRows.find(x=>String(x.uid||x.id||x.userId)===String(id));
+      return u?(`${u.firstName||''} ${u.lastName||''}`.trim()||u.email||id):id;
+    });
+    const audienceNames={
+      all:'All students', students:`${userIds.length} selected student(s)${selectedNames.length?': '+selectedNames.join(', '):''}`,
+      selected:`${userIds.length} selected student(s)${selectedNames.length?': '+selectedNames.join(', '):''}`,
+      register:registerIds.map(id=>registerRows.find(x=>String(x.id)===String(id))?.name||id).join(', ')||registerRows.find(x=>String(x.id)===String(audience.targetScopeId))?.name||'Selected register',
+      qualification:getSelectedText('promoQualificationTarget')||audience.targetQualification||'Selected qualification',
+      program:getSelectedText('promoProgramTarget')||programRows.find(x=>String(x.id)===String(audience.targetProgramId||audience.targetScopeId))?.name||'Selected program',
+      course:getSelectedText('promoCourseTarget')||courseRows.find(x=>String(x.id)===String(audience.targetCourseId||audience.targetScopeId))?.name||'Selected course',
+      subfolder:getSelectedText('promoSubfolderTarget')||topicRows.find(x=>String(x.id)===String(audience.targetSubfolderId||audience.targetScopeId))?.name||'Selected topic',
+      college:getSelectedText('promoCollegeTarget')||'Selected college'
+    };
+    const audienceLabel=audienceNames[type]||audienceNames.all;
+    const promoType=getVal('promoType')||'discount';
+    const discountType=getVal('promoDiscountType')||'percentage';
+    const discountValue=getVal('promoDiscountValue')||'0';
+    const offer=promoType==='free'?'Free access':`${discountValue}${discountType==='percentage'?'%':' ZMW'} discount`;
+    const applies=getVal('promoApplicableTo')||'all';
+    const contentNames={
+      all:'All learning content (programs, courses and topics)', courses:'All courses', subfolders:'All topics',
+      'specific-program':`Specific program: ${getSelectedText('promoSpecificProgramId')||programRows.find(x=>String(x.id)===getVal('promoSpecificProgramId'))?.name||'Not selected'}`,
+      'specific-course':`Specific course: ${getSelectedText('promoSpecificCourseId')||courseRows.find(x=>String(x.id)===getVal('promoSpecificCourseId'))?.name||'Not selected'}`,
+      'specific-subfolder':`Specific topic: ${getSelectedText('promoSpecificSubfolderId')||topicRows.find(x=>String(x.id)===getVal('promoSpecificSubfolderId'))?.name||'Not selected'}`
+    };
+    const rows=[
+      ['Promotion name',getVal('promoName')||'Untitled promotion'],
+      ['Audience',audienceLabel],
+      ['Promotion type',promoType==='free'?'Free access':'Discount'],
+      ['Offer',offer],
+      ['Learning content',contentNames[applies]||contentNames.all],
+      ['Promo code',getVal('promoCode')||'No promo code'],
+      ['Start date',formatDate(getVal('promoStartDate'))],
+      ['End date',formatDate(getVal('promoEndDate'))],
+      ['Maximum users',Number(getVal('promoMaxUsers'))>0?getVal('promoMaxUsers'):'Unlimited'],
+      ['Usage per student',getVal('promoUsageLimitPerUser')==='multiple'?'Multiple uses allowed':'Once per student']
+    ];
+    card.innerHTML=`
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:14px">
+        <div><small style="font-weight:900;letter-spacing:.12em;color:#a36b17">FINAL PROMOTION REVIEW</small><h3 style="font-size:22px;margin:5px 0;color:#1d2b40">${esc(getVal('promoName')||'Untitled promotion')}</h3></div>
+        <span style="background:#fff1d8;color:#895b17;border-radius:999px;padding:8px 13px;font-size:13px;font-weight:900">${esc(offer)}</span>
+      </div>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px">
+        ${rows.map(([label,value])=>`<div style="padding:11px 12px;border:1px solid #e6ebf1;border-radius:11px;background:#fff"><div style="font-size:10px;color:#7b8798;font-weight:800;text-transform:uppercase;letter-spacing:.04em;margin-bottom:5px">${esc(label)}</div><div style="font-size:12px;line-height:1.55;color:#26364d;font-weight:650;overflow-wrap:anywhere">${esc(value)}</div></div>`).join('')}
+      </div>
+      <p style="font-size:11px;color:#718096;margin:14px 0 0">Check all details before posting. Posting will publish this promotion to the selected audience.</p>`;
+  }
+
+  function preparePostButton(){
+    const form=$('promoForm');
+    const submit=form?.querySelector('button[type="submit"]');
+    if(submit){
+      submit.style.display='inline-flex';
+      submit.style.alignItems='center';
+      submit.style.justifyContent='center';
+      if(!/post promotion/i.test(submit.textContent||'')) submit.innerHTML='<i class="fas fa-paper-plane"></i> <span id="promoSubmitLabel">Post Promotion</span>';
+      submit.setAttribute('aria-label','Post Promotion');
+    }
+    const label=$('promoSubmitLabel'); if(label)label.textContent='Post Promotion';
+  }
+
+  function install(){
+    if(!$('promoForm')||!$('utomPromoPage1'))return false;
+    removeDuplicateCreateActions();
+    if(!$('utom-promo-final-fix-style')){
+      const style=document.createElement('style');style.id='utom-promo-final-fix-style';
+      style.textContent='#promotionsSection .utom-promo-page{display:none!important}#promotionsSection .utom-promo-page.active{display:block!important}#promotionsSection #promoComposeWrap{display:block!important}#promotionsSection #promoPreviewCard{width:100%;box-sizing:border-box}#promotionsSection #promoForm button[type=submit]{display:inline-flex!important}';
+      document.head.appendChild(style);
+    }
+    const originalSet=window.setPromoStep;
+    if(typeof originalSet==='function'&&!originalSet.__utomFinalFix){
+      const wrapped=function(step){originalSet(step);forceWizardPage(Number(step)||1);};
+      wrapped.__utomFinalFix=true;window.setPromoStep=wrapped;
+    }
+    const originalPreview=window.buildPromoPreview;
+    if(typeof originalPreview==='function'&&!originalPreview.__utomFinalFix){
+      const wrappedPreview=function(){detailedPreview();};
+      wrappedPreview.__utomFinalFix=true;window.buildPromoPreview=wrappedPreview;
+    } else if(typeof originalPreview!=='function') window.buildPromoPreview=detailedPreview;
+
+    const audience=$('promoAudienceType');
+    if(audience&&!audience.dataset.utomFinalAudience){
+      audience.dataset.utomFinalAudience='1';
+      audience.addEventListener('change',syncAudienceRows);
+    }
+    syncAudienceRows();
+    // Re-run after the existing page builder's initial and reset operations.
+    const next1=$('utomPromoNext1');
+    if(next1&&!next1.dataset.utomFinalBound){
+      next1.dataset.utomFinalBound='1';
+      next1.addEventListener('click',()=>setTimeout(()=>forceWizardPage(Number($('promoForm')?.dataset.utomPage||2)),0),true);
+    }
+    ['utomPromoNext2','utomPromoNext3','utomPromoNext4'].forEach((id,index)=>{
+      const b=$(id);if(b&&!b.dataset.utomFinalBound){b.dataset.utomFinalBound='1';b.addEventListener('click',()=>setTimeout(()=>{const step=Number($('promoForm')?.dataset.utomPage||index+3);forceWizardPage(step);if(step===5)detailedPreview();},0),true);}
+    });
+    preparePostButton();
+    // The page architecture is re-rendered after some admin data refreshes.
+    const section=$('promotionsSection');
+    if(section&&!section.dataset.utomFinalObserver){
+      section.dataset.utomFinalObserver='1';
+      new MutationObserver(()=>{
+        removeDuplicateCreateActions();
+        preparePostButton();
+      }).observe(section,{childList:true,subtree:true});
+    }
+    forceWizardPage(Number($('promoForm')?.dataset.utomPage||1));
+    return true;
+  }
+  function boot(){if(install())return;setTimeout(boot,250);}
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot,{once:true});else boot();
+})();
+</script>
+
