@@ -24079,35 +24079,36 @@ function _utomBindVimeo(iframe,video){
 // The learner acknowledges the notice, watches the complete video, then the quiz opens.
 function _utomShowVideoQuizNotice(quizName){
   return new Promise(resolve=>{
-    const overlay=document.createElement('div');
-    overlay.className='utom-video-quiz-notice';
-    overlay.style.cssText='position:fixed;inset:0;z-index:100100;background:rgba(10,16,25,.76);display:grid;place-items:center;padding:18px;';
-    const modal=document.createElement('section');
-    modal.setAttribute('role','alertdialog');
-    modal.setAttribute('aria-modal','true');
-    modal.setAttribute('aria-labelledby','utomVideoQuizNoticeTitle');
-    modal.style.cssText='width:min(440px,100%);background:var(--card-bg,#fff);color:var(--text,#222);border-radius:18px;padding:24px 20px;text-align:center;box-shadow:0 22px 70px rgba(0,0,0,.32);';
+    // A blocking modal popup (not an in-app notification/toast).
+    const dialog=document.createElement('dialog');
+    dialog.className='utom-video-quiz-popup';
+    dialog.setAttribute('aria-labelledby','utomVideoQuizPopupTitle');
+    dialog.style.cssText='width:min(440px,calc(100% - 32px));max-width:440px;border:0;border-radius:20px;padding:0;overflow:hidden;background:var(--card-bg,#fff);color:var(--text,#222);box-shadow:0 24px 90px rgba(0,0,0,.42);';
+    const content=document.createElement('div');
+    content.style.cssText='padding:28px 22px 22px;text-align:center;';
     const icon=document.createElement('div');
     icon.textContent='📝';
-    icon.style.cssText='font-size:34px;margin-bottom:8px;';
+    icon.style.cssText='font-size:42px;margin-bottom:10px;';
     const heading=document.createElement('h2');
-    heading.id='utomVideoQuizNoticeTitle';
+    heading.id='utomVideoQuizPopupTitle';
     heading.textContent='QUIZ AFTER THIS VIDEO';
-    heading.style.cssText='font-size:17px;font-weight:900;margin:0 0 12px;';
+    heading.style.cssText='font-size:19px;font-weight:900;letter-spacing:.3px;margin:0 0 14px;';
     const name=document.createElement('p');
     name.textContent=quizName;
-    name.style.cssText='font-size:16px;font-weight:800;color:#d4952a;margin:0 0 12px;overflow-wrap:anywhere;';
+    name.style.cssText='font-size:17px;font-weight:900;color:#d4952a;margin:0 0 14px;overflow-wrap:anywhere;';
     const message=document.createElement('p');
-    message.textContent='Please focus and watch the full video. Your quiz will open automatically when the video finishes.';
-    message.style.cssText='font-size:14px;line-height:1.6;margin:0 0 20px;';
+    message.textContent='Please focus and watch the full video. Your quiz will pop up automatically when the video finishes.';
+    message.style.cssText='font-size:14px;line-height:1.65;margin:0 0 22px;';
     const button=document.createElement('button');
     button.type='button';
-    button.textContent='OK, OPEN VIDEO';
-    button.style.cssText='width:100%;padding:13px 18px;border:0;border-radius:12px;background:#d4952a;color:#fff;font-weight:900;font-size:14px;cursor:pointer;';
-    button.addEventListener('click',()=>{overlay.remove();resolve();},{once:true});
-    modal.append(icon,heading,name,message,button);
-    overlay.appendChild(modal);
-    document.body.appendChild(overlay);
+    button.textContent='OK';
+    button.style.cssText='width:100%;padding:14px 18px;border:0;border-radius:12px;background:#d4952a;color:#fff;font-weight:900;font-size:15px;cursor:pointer;';
+    button.addEventListener('click',()=>{dialog.close();dialog.remove();resolve();},{once:true});
+    content.append(icon,heading,name,message,button);
+    dialog.appendChild(content);
+    dialog.addEventListener('cancel',e=>e.preventDefault());
+    document.body.appendChild(dialog);
+    dialog.showModal();
     button.focus();
   });
 }
