@@ -23161,6 +23161,119 @@ function renderStudentCAResults() {
 @media(max-width:560px){.utom-subject-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.utom-subject-course-card .course-card-img-wrapper{height:78px;min-height:78px}.utom-subject-course-initial{font-size:29px}.utom-subject-course-card .course-card-body{padding:7px 8px 5px!important}.utom-subject-course-card .course-card-body h4{font-size:11px!important}}
 @media(max-width:560px){.utom-course-content-banner{gap:11px;padding:15px 13px;border-radius:15px}.utom-course-banner-mark{width:42px;height:42px;flex-basis:42px;font-size:18px;border-radius:13px}.utom-course-banner-copy p{font-size:9px}.utom-course-banner-stat{min-width:48px;padding:6px 7px}.utom-course-banner-stat strong{font-size:22px}.utom-subject-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.utom-subject-card{min-height:146px;padding:12px 11px 10px;border-radius:13px}.utom-subject-copy strong{font-size:12px}.utom-subject-index{font-size:7px}.utom-subject-detail-banner{padding:12px}.utom-subject-detail-main{gap:10px}.utom-subject-detail-symbol{width:42px;height:42px;flex-basis:42px}.utom-subject-detail-footer{font-size:8px}}
 @media(max-width:360px){.utom-subject-grid{grid-template-columns:1fr}.utom-course-banner-stat{display:none}}
+
+/* UTOM FINAL SUBJECT + TOPIC PAGE NORMALISATION
+   High-specificity overrides intentionally neutralise legacy course-card CSS. */
+#courseDetailContainer #subfoldersContainer,
+#subfoldersContainer{
+  box-sizing:border-box!important;width:100%!important;max-width:100%!important;
+  min-width:0!important;padding:10px 12px 18px!important;overflow-x:hidden!important;
+}
+#subfoldersContainer .utom-course-content-banner{
+  display:flex!important;align-items:center!important;gap:9px!important;
+  padding:10px 11px!important;margin:0 0 11px!important;border-radius:12px!important;
+  min-height:0!important;box-sizing:border-box!important;
+}
+#subfoldersContainer .utom-course-banner-mark{width:30px!important;height:30px!important;min-width:30px!important;font-size:13px!important}
+#subfoldersContainer .utom-course-banner-copy{min-width:0!important;flex:1!important;gap:2px!important}
+#subfoldersContainer .utom-course-banner-copy>span{font-size:7px!important;letter-spacing:.08em!important}
+#subfoldersContainer .utom-course-banner-copy h2{font-size:14px!important;line-height:1.2!important;margin:1px 0!important}
+#subfoldersContainer .utom-course-banner-copy p{font-size:9px!important;line-height:1.35!important;margin:0!important}
+#subfoldersContainer .utom-course-banner-stat{min-width:38px!important;padding:4px 5px!important}
+#subfoldersContainer .utom-course-banner-stat strong{font-size:15px!important;line-height:1.1!important}
+#subfoldersContainer .utom-course-banner-stat span{font-size:6px!important}
+#subfoldersContainer .utom-subjects-heading{
+ display:flex!important;align-items:flex-end!important;justify-content:space-between!important;
+ gap:8px!important;margin:10px 0 8px!important;min-width:0!important
+}
+#subfoldersContainer .utom-subjects-heading>div{min-width:0!important}
+#subfoldersContainer .utom-subjects-heading h2{font-size:15px!important;line-height:1.2!important;margin:2px 0!important}
+#subfoldersContainer .utom-subjects-heading p{font-size:9px!important;line-height:1.35!important;margin:2px 0 0!important}
+#subfoldersContainer .utom-eyebrow{font-size:7px!important;letter-spacing:.07em!important}
+#subfoldersContainer .utom-count-pill{font-size:7px!important;padding:4px 7px!important;flex-shrink:0!important}
+#subfoldersContainer .utom-subject-grid{
+ display:grid!important;grid-template-columns:repeat(auto-fit,minmax(min(100%,145px),1fr))!important;
+ gap:8px!important;width:100%!important;min-width:0!important;align-items:stretch!important
+}
+#subfoldersContainer .utom-subject-course-card{
+ display:flex!important;flex-direction:column!important;align-items:stretch!important;
+ width:100%!important;min-width:0!important;max-width:100%!important;min-height:0!important;
+ height:auto!important;margin:0!important;padding:0!important;gap:0!important;
+ overflow:hidden!important;border:1px solid #e2e8f0!important;border-radius:11px!important;
+ background:#fff!important;box-shadow:0 2px 7px rgba(24,45,72,.07)!important;
+ cursor:pointer!important;transform:none!important
+}
+#subfoldersContainer .utom-subject-course-card .course-card-img-wrapper{
+ position:relative!important;display:flex!important;align-items:center!important;justify-content:center!important;
+ width:100%!important;height:42px!important;min-height:42px!important;max-height:42px!important;
+ margin:0!important;padding:0!important;border-radius:0!important;overflow:hidden!important
+}
+#subfoldersContainer .utom-subject-course-initial{font-size:17px!important;line-height:1!important;font-weight:800!important;color:#fff!important}
+#subfoldersContainer .utom-subject-course-card .course-badge{
+ position:absolute!important;top:5px!important;right:5px!important;left:auto!important;
+ padding:2px 5px!important;font-size:6px!important;line-height:1.2!important;border-radius:8px!important
+}
+#subfoldersContainer .utom-subject-course-card .course-card-body{
+ display:flex!important;flex-direction:column!important;gap:3px!important;
+ min-width:0!important;margin:0!important;padding:7px 8px 5px!important
+}
+#subfoldersContainer .utom-subject-course-card .course-card-body h4{
+ margin:0!important;padding:0!important;font-size:10px!important;line-height:1.3!important;
+ font-weight:800!important;color:#172b4d!important;overflow-wrap:anywhere!important
+}
+#subfoldersContainer .utom-subject-course-meta{font-size:8px!important;line-height:1.3!important;color:#68778b!important}
+#subfoldersContainer .utom-subject-course-card .course-card-actions{
+ display:flex!important;align-items:center!important;justify-content:flex-start!important;
+ min-height:0!important;margin:0!important;padding:5px 8px 7px!important;border:0!important;
+ background:transparent!important
+}
+#subfoldersContainer .utom-subject-course-open{font-size:8px!important;line-height:1.2!important;font-weight:700!important;color:#315f9e!important}
+#subfoldersContainer .utom-subject-course-card:hover{transform:translateY(-1px)!important;box-shadow:0 4px 10px rgba(24,45,72,.1)!important}
+#subfoldersContainer .utom-subject-detail-banner{
+ box-sizing:border-box!important;width:100%!important;min-width:0!important;
+ padding:10px 11px!important;margin:0 0 9px!important;border-radius:12px!important;gap:8px!important
+}
+#subfoldersContainer .utom-subject-detail-topline{display:flex!important;align-items:center!important;justify-content:space-between!important;gap:8px!important}
+#subfoldersContainer .utom-subject-detail-topline .utom-back-subjects{font-size:9px!important;padding:5px 8px!important;border-radius:8px!important}
+#subfoldersContainer .utom-subject-detail-topline>span{font-size:7px!important;letter-spacing:.06em!important}
+#subfoldersContainer .utom-subject-detail-main{display:flex!important;align-items:center!important;gap:8px!important;margin:8px 0!important}
+#subfoldersContainer .utom-subject-detail-symbol{width:30px!important;height:30px!important;min-width:30px!important;font-size:13px!important}
+#subfoldersContainer .utom-subject-detail-main h2{font-size:14px!important;line-height:1.2!important;margin:2px 0!important;overflow-wrap:anywhere!important}
+#subfoldersContainer .utom-subject-detail-main p{font-size:9px!important;line-height:1.35!important;margin:2px 0!important}
+#subfoldersContainer .utom-subject-detail-footer{display:flex!important;justify-content:space-between!important;align-items:center!important;gap:7px!important;font-size:7px!important;flex-wrap:wrap!important}
+#subfoldersContainer .utom-subject-topic-list{display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:7px!important;width:100%!important;min-width:0!important}
+#subfoldersContainer .subfolder-item{
+ box-sizing:border-box!important;width:100%!important;min-width:0!important;margin:0!important;
+ border:1px solid #e2e8f0!important;border-radius:10px!important;background:#fff!important;
+ box-shadow:0 2px 7px rgba(24,45,72,.055)!important;overflow:hidden!important
+}
+#subfoldersContainer .subfolder-header{
+ display:flex!important;align-items:center!important;justify-content:space-between!important;
+ gap:8px!important;min-width:0!important;padding:9px 10px!important
+}
+#subfoldersContainer .subfolder-header>div{min-width:0!important;flex:1!important;gap:7px!important;font-size:10px!important;line-height:1.35!important;overflow-wrap:anywhere!important}
+#subfoldersContainer .subfolder-header>span{flex-shrink:0!important;font-size:7px!important}
+#subfoldersContainer .subfolder-content{padding:8px!important;min-width:0!important}
+#subfoldersContainer .subfolder-content h4{font-size:9px!important;line-height:1.3!important;margin:6px 0!important}
+#subfoldersContainer .subfolder-price-badge{font-size:7px!important;padding:3px 6px!important;border-radius:8px!important}
+#subfoldersContainer .videos-scroll-container{display:grid!important;grid-template-columns:repeat(auto-fit,minmax(min(100%,145px),1fr))!important;gap:7px!important;width:100%!important;min-width:0!important}
+#subfoldersContainer .videos-scroll-container>*{min-width:0!important;max-width:100%!important}
+#subfoldersContainer .empty-state{padding:12px!important;margin:6px 0!important;font-size:10px!important;line-height:1.4!important;border-radius:10px!important}
+@media(max-width:380px){
+ #subfoldersContainer{padding:8px 9px 15px!important}
+ #subfoldersContainer .utom-subject-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:6px!important}
+ #subfoldersContainer .utom-subject-course-card .course-card-img-wrapper{height:36px!important;min-height:36px!important;max-height:36px!important}
+ #subfoldersContainer .utom-subject-course-initial{font-size:15px!important}
+ #subfoldersContainer .utom-subject-course-card .course-card-body{padding:6px 7px 4px!important}
+ #subfoldersContainer .utom-subject-course-card .course-card-body h4{font-size:9px!important}
+ #subfoldersContainer .utom-subject-course-open{font-size:7px!important}
+ #subfoldersContainer .utom-subjects-heading h2{font-size:14px!important}
+ #subfoldersContainer .utom-subject-detail-main h2{font-size:13px!important}
+}
+@media(min-width:700px){
+ #subfoldersContainer .utom-subject-grid{grid-template-columns:repeat(auto-fill,minmax(170px,1fr))!important}
+}
+
 </style>`);
         html.push(`<div class="student-ca-profile">
             <div><span>Student name</span><strong>${studentCASafe(profile.name)}</strong></div>
