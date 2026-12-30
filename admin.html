@@ -34515,3 +34515,125 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot,{once:true});else boot();
 })();
 </script>
+
+
+<!-- UTOM SIDEBAR FULL-CLOSE FIX: final override; keeps existing navigation intact -->
+<style id="utom-sidebar-full-close-fix">
+  #leftSidebar.left-sidebar {
+    position: fixed !important;
+    top: 0 !important;
+    left: 0 !important;
+    width: min(400px, 88vw) !important;
+    max-width: 88vw !important;
+    height: 100vh !important;
+    height: 100dvh !important;
+    box-sizing: border-box !important;
+    transform: translate3d(-110%, 0, 0) !important;
+    transition: transform .28s cubic-bezier(.22,.8,.25,1) !important;
+    will-change: transform;
+    visibility: hidden !important;
+    pointer-events: none !important;
+    z-index: 3101 !important;
+  }
+  #leftSidebar.left-sidebar.open {
+    left: 0 !important;
+    transform: translate3d(0, 0, 0) !important;
+    visibility: visible !important;
+    pointer-events: auto !important;
+  }
+  #leftSidebarOverlay.left-sidebar-overlay {
+    position: fixed !important;
+    inset: 0 !important;
+    z-index: 3100 !important;
+    opacity: 0 !important;
+    visibility: hidden !important;
+    pointer-events: none !important;
+    transition: opacity .22s ease, visibility .22s ease !important;
+  }
+  #leftSidebarOverlay.left-sidebar-overlay.open {
+    display: block !important;
+    opacity: 1 !important;
+    visibility: visible !important;
+    pointer-events: auto !important;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    #leftSidebar.left-sidebar,
+    #leftSidebarOverlay.left-sidebar-overlay { transition: none !important; }
+  }
+</style>
+<script id="utom-sidebar-full-close-controller">
+(function () {
+  'use strict';
+  if (window.__utomSidebarFullCloseControllerInstalled) return;
+  window.__utomSidebarFullCloseControllerInstalled = true;
+
+  function parts() {
+    return {
+      sidebar: document.getElementById('leftSidebar'),
+      overlay: document.getElementById('leftSidebarOverlay'),
+      hamburger: document.getElementById('hamburgerBtn'),
+      close: document.getElementById('leftSidebarClose')
+    };
+  }
+  function closeSidebar() {
+    var p = parts();
+    if (!p.sidebar || !p.overlay) return;
+    p.sidebar.classList.remove('open');
+    p.overlay.classList.remove('open');
+    document.body.style.overflow = '';
+    p.sidebar.setAttribute('aria-hidden', 'true');
+    if (p.hamburger) p.hamburger.setAttribute('aria-expanded', 'false');
+  }
+  function openSidebar() {
+    var p = parts();
+    if (!p.sidebar || !p.overlay) return;
+    p.sidebar.classList.add('open');
+    p.overlay.classList.add('open');
+    document.body.style.overflow = 'hidden';
+    p.sidebar.setAttribute('aria-hidden', 'false');
+    if (p.hamburger) p.hamburger.setAttribute('aria-expanded', 'true');
+  }
+  function install() {
+    var p = parts();
+    if (!p.sidebar || !p.overlay) return;
+
+    if (!p.sidebar.classList.contains('open')) closeSidebar();
+
+    if (p.hamburger && !p.hamburger.dataset.utomFullCloseBound) {
+      p.hamburger.dataset.utomFullCloseBound = '1';
+      p.hamburger.addEventListener('click', function () {
+        if (p.sidebar.classList.contains('open')) closeSidebar();
+        else openSidebar();
+      }, true);
+    }
+    if (p.close && !p.close.dataset.utomFullCloseBound) {
+      p.close.dataset.utomFullCloseBound = '1';
+      p.close.addEventListener('click', closeSidebar, true);
+    }
+    if (!p.overlay.dataset.utomFullCloseBound) {
+      p.overlay.dataset.utomFullCloseBound = '1';
+      p.overlay.addEventListener('click', closeSidebar, true);
+    }
+    if (!document.documentElement.dataset.utomSidebarEscapeBound) {
+      document.documentElement.dataset.utomSidebarEscapeBound = '1';
+      document.addEventListener('keydown', function (event) {
+        if (event.key === 'Escape') closeSidebar();
+      });
+    }
+    document.querySelectorAll('#leftSidebar .left-sidebar-body .nav-link').forEach(function (link) {
+      if (link.dataset.utomFullCloseNavBound) return;
+      link.dataset.utomFullCloseNavBound = '1';
+      link.addEventListener('click', function () {
+        if (this.dataset.section !== 'testExams') closeSidebar();
+      }, true);
+    });
+  }
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', install, { once: true });
+  } else {
+    install();
+  }
+  window.addEventListener('pageshow', install);
+})();
+</script>
+
