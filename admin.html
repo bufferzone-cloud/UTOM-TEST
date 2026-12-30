@@ -7738,6 +7738,15 @@ body.dark-mode #settingsSection input,body.dark-mode #settingsSection select,bod
                         <label style="display:grid;gap:5px;font-size:12px;font-weight:700;">Subject code
                           <input id="utomSubjectCode" placeholder="e.g. MATH101" style="width:100%;padding:11px;border:1px solid #d8dee8;border-radius:10px;text-transform:uppercase;">
                         </label>
+                        <label style="display:grid;gap:5px;font-size:12px;font-weight:700;">Price type
+                          <select id="utomSubjectPriceType" style="width:100%;padding:11px;border:1px solid #d8dee8;border-radius:10px;background:#fff;">
+                            <option value="free">Free</option>
+                            <option value="paid">Paid</option>
+                          </select>
+                        </label>
+                        <label id="utomSubjectPriceWrap" style="display:none;gap:5px;font-size:12px;font-weight:700;">Price (ZMW)
+                          <input id="utomSubjectPrice" type="number" min="0.01" step="0.01" placeholder="Enter subject price" style="width:100%;padding:11px;border:1px solid #d8dee8;border-radius:10px;">
+                        </label>
                         <button type="button" id="utomCreateSubject" class="btn-primary" style="padding:11px 16px;border-radius:10px;">+ Create Subject</button>
                       </div>
                       <div style="height:1px;background:#edf0f4;margin:16px 0;"></div>
@@ -30591,6 +30600,7 @@ else boot();
                     <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
                       <strong style="color:#1e293b;">${utomSubjectEsc(subject.name)}</strong>
                       <span style="font-size:11px;font-weight:700;color:#b7791f;background:#fff4db;padding:4px 8px;border-radius:20px;">${utomSubjectEsc(subject.code || 'No code')}</span>
+                      <span style="font-size:11px;font-weight:800;color:${subject.priceType === 'paid' || subject.isPaid ? '#166534' : '#075985'};background:${subject.priceType === 'paid' || subject.isPaid ? '#dcfce7' : '#e0f2fe'};padding:4px 8px;border-radius:20px;">${subject.priceType === 'paid' || subject.isPaid ? 'PAID · ZMW ' + Number(subject.price || 0).toFixed(2) : 'FREE'}</span>
                       <span style="font-size:11px;color:#64748b;">${topics.length} topic(s)</span>
                     </div>
                     <div style="margin-top:8px;display:flex;gap:6px;flex-wrap:wrap;">
@@ -30606,20 +30616,33 @@ else boot();
 
             utomSubjectEl('utomSubjectCourse')?.addEventListener('change', utomRenderSubjectManager);
             utomSubjectEl('utomSubjectPick')?.addEventListener('change', utomRenderSubjectManager);
+            const priceTypeSelect = utomSubjectEl('utomSubjectPriceType');
+            const priceWrap = utomSubjectEl('utomSubjectPriceWrap');
+            const syncPriceVisibility = () => {
+                if (priceWrap) priceWrap.style.display = priceTypeSelect?.value === 'paid' ? 'grid' : 'none';
+            };
+            priceTypeSelect?.addEventListener('change', syncPriceVisibility);
+            syncPriceVisibility();
 
             utomSubjectEl('utomCreateSubject')?.addEventListener('click', async () => {
                 const courseId = utomSubjectEl('utomSubjectCourse').value;
                 const name = utomSubjectEl('utomSubjectName').value.trim();
                 const code = utomSubjectEl('utomSubjectCode').value.trim().toUpperCase().replace(/\s+/g, '');
+                const priceType = utomSubjectEl('utomSubjectPriceType')?.value || 'free';
+                const price = priceType === 'paid' ? Number(utomSubjectEl('utomSubjectPrice')?.value || 0) : 0;
                 if (!courseId) return showToast('Select a course first.', 'error');
                 if (!name || !code) return showToast('Enter both the subject name and subject code.', 'error');
+                if (priceType === 'paid' && (!Number.isFinite(price) || price <= 0)) return showToast('Enter a valid subject price greater than zero.', 'error');
                 const duplicate = utomSubjects.some(x => String(x.courseId) === String(courseId) && String(x.code || '').toUpperCase() === code);
                 if (duplicate) return showToast('That subject code already exists in this course.', 'error');
                 try {
                     const record = push(utomSubjectsRef);
-                    await set(record, { name, code, courseId, createdAt: Date.now(), updatedAt: Date.now() });
+                    await set(record, { name, code, courseId, priceType, isPaid: priceType === 'paid', price, createdAt: Date.now(), updatedAt: Date.now() });
                     utomSubjectEl('utomSubjectName').value = '';
                     utomSubjectEl('utomSubjectCode').value = '';
+                    utomSubjectEl('utomSubjectPriceType').value = 'free';
+                    utomSubjectEl('utomSubjectPrice').value = '';
+                    syncPriceVisibility();
                     showToast('Subject created successfully.', 'success');
                 } catch (error) {
                     console.error('Subject creation failed:', error);
