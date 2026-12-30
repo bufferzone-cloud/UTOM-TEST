@@ -7725,45 +7725,7 @@ body.dark-mode #settingsSection input,body.dark-mode #settingsSection select,bod
         </div>
         <!-- ▲▲▲ END ▼▲▲ -->
                     
-                    <section id="utomSubjectManager" class="form-card" style="margin:14px 0;padding:16px;border:1px solid #e5e7eb;border-radius:16px;background:#fff;">
-                      <h3 style="margin:0 0 6px;color:#263244;font-size:16px;"><i class="fas fa-book-open"></i> Subjects & Topics</h3>
-                      <p style="margin:0 0 14px;color:#64748b;font-size:12px;">Create subjects with subject codes, attach them to courses, then organise your existing topics under each subject.</p>
-                      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px;align-items:end;">
-                        <label style="display:grid;gap:5px;font-size:12px;font-weight:700;">Course
-                          <select id="utomSubjectCourse" style="width:100%;padding:11px;border:1px solid #d8dee8;border-radius:10px;background:#fff;"><option value="">Select course</option></select>
-                        </label>
-                        <label style="display:grid;gap:5px;font-size:12px;font-weight:700;">Subject name
-                          <input id="utomSubjectName" placeholder="e.g. Mathematics" style="width:100%;padding:11px;border:1px solid #d8dee8;border-radius:10px;">
-                        </label>
-                        <label style="display:grid;gap:5px;font-size:12px;font-weight:700;">Subject code
-                          <input id="utomSubjectCode" placeholder="e.g. MATH101" style="width:100%;padding:11px;border:1px solid #d8dee8;border-radius:10px;text-transform:uppercase;">
-                        </label>
-                        <label style="display:grid;gap:5px;font-size:12px;font-weight:700;">Price type
-                          <select id="utomSubjectPriceType" style="width:100%;padding:11px;border:1px solid #d8dee8;border-radius:10px;background:#fff;"><option value="free">Free</option><option value="paid">Paid</option></select>
-                        </label>
-                        <label id="utomSubjectPriceWrap" style="display:none;gap:5px;font-size:12px;font-weight:700;">Price (ZMW)
-                          <input id="utomSubjectPrice" type="number" min="0" step="0.01" value="0" placeholder="Enter price" style="width:100%;padding:11px;border:1px solid #d8dee8;border-radius:10px;">
-                        </label>
-                        <label style="display:grid;gap:5px;font-size:12px;font-weight:700;">Access duration
-                          <select id="utomSubjectDurationType" style="width:100%;padding:11px;border:1px solid #d8dee8;border-radius:10px;background:#fff;"><option value="lifetime">Lifetime</option><option value="minutes">Minutes</option><option value="hours">Hours</option><option value="days">Days</option><option value="weeks">Weeks</option><option value="months">Months</option></select>
-                        </label>
-                        <label id="utomSubjectDurationValueWrap" style="display:none;gap:5px;font-size:12px;font-weight:700;">Duration value
-                          <input id="utomSubjectDurationValue" type="number" min="1" step="1" value="1" placeholder="Duration" style="width:100%;padding:11px;border:1px solid #d8dee8;border-radius:10px;">
-                        </label>
-                        <button type="button" id="utomCreateSubject" class="btn-primary" style="padding:11px 16px;border-radius:10px;">+ Create Subject</button>
-                      </div>
-                      <div style="height:1px;background:#edf0f4;margin:16px 0;"></div>
-                      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px;align-items:end;">
-                        <label style="display:grid;gap:5px;font-size:12px;font-weight:700;">Subject
-                          <select id="utomSubjectPick" style="width:100%;padding:11px;border:1px solid #d8dee8;border-radius:10px;background:#fff;"><option value="">Select subject</option></select>
-                        </label>
-                        <label style="display:grid;gap:5px;font-size:12px;font-weight:700;">Existing topic
-                          <select id="utomExistingTopicPick" style="width:100%;padding:11px;border:1px solid #d8dee8;border-radius:10px;background:#fff;"><option value="">Select existing topic</option></select>
-                        </label>
-                        <button type="button" id="utomAssignTopic" class="btn-primary" style="padding:11px 16px;border-radius:10px;">Add Topic to Subject</button>
-                      </div>
-                      <div id="utomSubjectOverview" style="margin-top:15px;display:grid;gap:10px;"></div>
-                    </section>
+
 
                     <div id="coursesAccordionContainer"></div>
                 </div>
@@ -7863,11 +7825,61 @@ body.dark-mode #settingsSection input,body.dark-mode #settingsSection select,bod
         </button>
         <div id="courseViewHeader"></div>
         <h3 style="font-size:15px;font-weight:700;color:var(--text);margin:6px 0 8px 0;">
-            <i class="fas fa-folder-open" style="color:var(--gold);"></i> Topics
+            <i class="fas fa-book-open" style="color:var(--gold);"></i> Subjects
         </h3>
         <div id="courseSubfoldersGrid" class="course-subfolders-grid"></div>
     </div>
 </div>
+
+            <!-- ===== SUBJECTS MANAGEMENT PAGE ===== -->
+            <div id="subjectsSection" class="section">
+              <div style="padding:0 0 12px;">
+                <button type="button" class="btn-outline" onclick="showSection('courses')" style="padding:8px 18px;margin-bottom:12px;"><i class="fas fa-arrow-left"></i> Back to Courses</button>
+                <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:12px;">
+                  <div><h2 style="margin:0;color:var(--text);font-size:20px;"><i class="fas fa-book-open" style="color:var(--gold);"></i> Subjects</h2><p style="margin:5px 0 0;color:var(--text-secondary);font-size:12px;">Create and manage subjects inside each course, set access pricing, and organise topics.</p></div>
+                  <button type="button" class="btn-primary" id="utomAddAnotherSubjectBtn" style="padding:10px 16px;"><i class="fas fa-plus"></i> Add Another Subject</button>
+                </div>
+                    <section id="utomSubjectManager" class="form-card" style="margin:14px 0;padding:16px;border:1px solid #e5e7eb;border-radius:16px;background:#fff;">
+                      <h3 style="margin:0 0 6px;color:#263244;font-size:16px;"><i class="fas fa-book-open"></i> Subject Setup</h3>
+                      <p style="margin:0 0 14px;color:#64748b;font-size:12px;">Create subjects with subject codes, attach them to courses, then organise your existing topics under each subject.</p>
+                      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px;align-items:end;">
+                        <label style="display:grid;gap:5px;font-size:12px;font-weight:700;">Course
+                          <select id="utomSubjectCourse" style="width:100%;padding:11px;border:1px solid #d8dee8;border-radius:10px;background:#fff;"><option value="">Select course</option></select>
+                        </label>
+                        <label style="display:grid;gap:5px;font-size:12px;font-weight:700;">Subject name
+                          <input id="utomSubjectName" placeholder="e.g. Mathematics" style="width:100%;padding:11px;border:1px solid #d8dee8;border-radius:10px;">
+                        </label>
+                        <label style="display:grid;gap:5px;font-size:12px;font-weight:700;">Subject code
+                          <input id="utomSubjectCode" placeholder="e.g. MATH101" style="width:100%;padding:11px;border:1px solid #d8dee8;border-radius:10px;text-transform:uppercase;">
+                        </label>
+                        <label style="display:grid;gap:5px;font-size:12px;font-weight:700;">Price type
+                          <select id="utomSubjectPriceType" style="width:100%;padding:11px;border:1px solid #d8dee8;border-radius:10px;background:#fff;"><option value="free">Free</option><option value="paid">Paid</option></select>
+                        </label>
+                        <label id="utomSubjectPriceWrap" style="display:none;gap:5px;font-size:12px;font-weight:700;">Price (ZMW)
+                          <input id="utomSubjectPrice" type="number" min="0" step="0.01" value="0" placeholder="Enter price" style="width:100%;padding:11px;border:1px solid #d8dee8;border-radius:10px;">
+                        </label>
+                        <label style="display:grid;gap:5px;font-size:12px;font-weight:700;">Access duration
+                          <select id="utomSubjectDurationType" style="width:100%;padding:11px;border:1px solid #d8dee8;border-radius:10px;background:#fff;"><option value="lifetime">Lifetime</option><option value="minutes">Minutes</option><option value="hours">Hours</option><option value="days">Days</option><option value="weeks">Weeks</option><option value="months">Months</option></select>
+                        </label>
+                        <label id="utomSubjectDurationValueWrap" style="display:none;gap:5px;font-size:12px;font-weight:700;">Duration value
+                          <input id="utomSubjectDurationValue" type="number" min="1" step="1" value="1" placeholder="Duration" style="width:100%;padding:11px;border:1px solid #d8dee8;border-radius:10px;">
+                        </label>
+                        <button type="button" id="utomCreateSubject" class="btn-primary" style="padding:11px 16px;border-radius:10px;">+ Create Subject</button>
+                      </div>
+                      <div style="height:1px;background:#edf0f4;margin:16px 0;"></div>
+                      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px;align-items:end;">
+                        <label style="display:grid;gap:5px;font-size:12px;font-weight:700;">Subject
+                          <select id="utomSubjectPick" style="width:100%;padding:11px;border:1px solid #d8dee8;border-radius:10px;background:#fff;"><option value="">Select subject</option></select>
+                        </label>
+                        <label style="display:grid;gap:5px;font-size:12px;font-weight:700;">Existing topic
+                          <select id="utomExistingTopicPick" style="width:100%;padding:11px;border:1px solid #d8dee8;border-radius:10px;background:#fff;"><option value="">Select existing topic</option></select>
+                        </label>
+                        <button type="button" id="utomAssignTopic" class="btn-primary" style="padding:11px 16px;border-radius:10px;">Add Topic to Subject</button>
+                      </div>
+                      <div id="utomSubjectOverview" style="margin-top:15px;display:grid;gap:10px;"></div>
+                    </section>
+              </div>
+            </div>
 
             <!-- ===== DOCS SECTION ===== -->
             <div id="docsSection" class="section">
@@ -9864,6 +9876,7 @@ body.dark-mode #settingsSection input,body.dark-mode #settingsSection select,bod
     <span class="nav-label">Programs</span>
 </button>
             <button class="nav-link" data-section="courses"><i class="fas fa-book"></i> <span class="nav-label">Courses</span></button>
+            <button class="nav-link" data-section="subjects"><i class="fas fa-book-open"></i> <span class="nav-label">Subjects</span></button>
             <button class="nav-link" data-section="docs"><i class="fas fa-file-alt"></i> <span class="nav-label">Docs</span></button>
             <button class="nav-link" onclick="window.location.href='registration.html'">
     <i class="fas fa-user-cog" style="color:var(--gold);"></i>
@@ -13361,6 +13374,14 @@ if (sectionId === 'courseView') {
     } else {
         showSection('programs');
     }
+    return;
+}
+
+            if (sectionId === 'subjects') {
+    const courseSelect = document.getElementById('utomSubjectCourse');
+    if (courseSelect && params.courseId) { courseSelect.value = params.courseId; }
+    if (typeof utomRefreshSubjectCourseOptions === 'function') utomRefreshSubjectCourseOptions();
+    document.getElementById('subjectsSection')?.classList.add('active');
     return;
 }
 
@@ -18920,7 +18941,7 @@ function renderCourseView(courseId) {
     const header = document.getElementById('courseViewHeader');
     const priceDisplay = (course.price || 0) === 0 ? 'Free' : `ZMW ${course.price}`;
     const program = programs.find(p => p.id === course.programId);
-    const subs = subfolders.filter(s => s.courseId === course.id);
+    const courseSubjects = (typeof utomSubjects !== 'undefined' ? utomSubjects : []).filter(s => String(s.courseId) === String(course.id));
     const videoCount = videos.filter(v => v.courseId === course.id).length;
 
     header.innerHTML = `
@@ -18931,38 +18952,19 @@ function renderCourseView(courseId) {
             </div>` : ''}
             ${course.description ? `<div style="font-size:12px;color:var(--text-secondary);margin-top:4px;">${escapeHtml(course.description)}</div>` : ''}
             <div class="cv-meta">
-                <span><i class="fas fa-folder"></i> ${subs.length} topic${subs.length !== 1 ? 's' : ''}</span>
+                <span><i class="fas fa-book-open"></i> ${courseSubjects.length} subject${courseSubjects.length !== 1 ? 's' : ''}</span>
                 <span><i class="fas fa-video"></i> ${videoCount} video${videoCount !== 1 ? 's' : ''}</span>
                 <span><i class="fas fa-tag"></i> ${priceDisplay}</span>
             </div>
         </div>`;
 
     const grid = document.getElementById('courseSubfoldersGrid');
-    if (subs.length === 0) {
-        grid.innerHTML = '<div style="grid-column:1/-1;text-align:center;padding:24px;color:#8b8fa3;">No topics in this course yet.</div>';
-        return;
-    }
-    const sorted = [...subs].sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
-    grid.innerHTML = sorted.map(sf => {
-        const vCount = videos.filter(v => v.subfolderId === sf.id).length;
-        const dCount = docs.filter(d => d.subfolderId === sf.id).length;
-        const isPaid = (sf.price || 0) > 0;
-        return `
-            <div class="subfolder-card" data-sfid="${sf.id}">
-                <i class="fas fa-folder"></i>
-                <div class="subfolder-name">${escapeHtml(sf.name)}</div>
-                <div class="subfolder-meta">${vCount} videos · ${dCount} docs</div>
-                <span class="subfolder-price ${isPaid ? 'paid' : 'free'}">
-                    ${isPaid ? `ZMW ${sf.price}` : 'Free'}
-                </span>
-            </div>`;
-    }).join('');
+    grid.innerHTML = `<div style="grid-column:1/-1;display:flex;justify-content:flex-end;margin-bottom:8px;"><button type="button" class="btn-primary" onclick="showSection('subjects',{courseId:'${course.id}'})"><i class="fas fa-plus"></i> Add Another Subject</button></div>` + (courseSubjects.length ? [...courseSubjects].sort((a,b)=>(a.createdAt||0)-(b.createdAt||0)).map(subject => {
+        const topicCount = subfolders.filter(t => String(t.subjectId||'') === String(subject.id)).length;
+        const isPaid = subject.priceType === 'paid';
+        return `<div class="subfolder-card" onclick="showSection('subjects',{courseId:'${course.id}'})"><i class="fas fa-book-open"></i><div class="subfolder-name">${escapeHtml(subject.name||'Untitled subject')}</div><div class="subfolder-meta">${escapeHtml(subject.code||'No code')} · ${topicCount} topics</div><span class="subfolder-price ${isPaid?'paid':'free'}">${isPaid ? `ZMW ${Number(subject.price||0).toFixed(2)}` : 'Free'}</span></div>`;
+    }).join('') : '<div style="grid-column:1/-1;text-align:center;padding:24px;color:#8b8fa3;">No subjects in this course yet. Use Add Another Subject to create one.</div>');
 
-    grid.querySelectorAll('.subfolder-card').forEach(card => {
-        card.addEventListener('click', () => {
-            showSection('subfolder', { sfId: card.dataset.sfid });
-        });
-    });
 }
 
 function qualificationSelectOptions(selectedId='', selectedName=''){
@@ -30656,6 +30658,7 @@ else boot();
             if (window.__utomSubjectManagerBound) return;
             window.__utomSubjectManagerBound = true;
 
+            utomSubjectEl('utomAddAnotherSubjectBtn')?.addEventListener('click', () => { utomSubjectEl('utomSubjectName')?.focus(); });
             utomSubjectEl('utomSubjectCourse')?.addEventListener('change', utomRenderSubjectManager);
             utomSubjectEl('utomSubjectPick')?.addEventListener('change', utomRenderSubjectManager);
             utomSubjectEl('utomSubjectPriceType')?.addEventListener('change', utomSubjectSyncPricingFields);
