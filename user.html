@@ -10583,6 +10583,109 @@ body.dark-mode #homePage .home-sticky-header{
 #utomVideoQuizNoticeOverlay{z-index:2147483647!important}
 #utomVideoQuizNoticeOverlay button{touch-action:manipulation}
 </style>
+<style>
+
+/* UTOM compact, complete subject and topic page styling */
+#courseDetailContainer,#courseDetailContainer *{box-sizing:border-box}
+#courseDetailContainer{width:100%;min-width:0;color:#243247}
+#courseDetailContainer .utom-course-content-banner{gap:12px;margin:6px 0 13px;padding:14px 16px;border-radius:14px;box-shadow:0 5px 14px rgba(24,69,116,.10)}
+#courseDetailContainer .utom-course-content-banner:after{width:125px;height:125px;right:30px;top:-82px}
+#courseDetailContainer .utom-course-banner-mark{width:40px;height:40px;flex-basis:40px;border-radius:11px;font-size:17px}
+#courseDetailContainer .utom-course-banner-copy>span{font-size:8px;letter-spacing:1.1px}
+#courseDetailContainer .utom-course-banner-copy h2{font-size:clamp(15px,2vw,19px);line-height:1.25;margin:3px 0}
+#courseDetailContainer .utom-course-banner-copy p{font-size:10px;line-height:1.4}
+#courseDetailContainer .utom-course-banner-stat{min-width:52px;padding:5px 8px}
+#courseDetailContainer .utom-course-banner-stat strong{font-size:20px}
+#courseDetailContainer .utom-course-banner-stat span{font-size:7px;margin-top:3px}
+#courseDetailContainer .utom-subject-detail-banner{margin:6px 0 11px;padding:11px 12px;border-radius:13px;box-shadow:0 3px 10px rgba(32,72,118,.04)}
+#courseDetailContainer .utom-subject-detail-topline{gap:8px;padding-bottom:8px}
+#courseDetailContainer .utom-subject-detail-topline>span{font-size:7px;letter-spacing:.8px}
+#courseDetailContainer .utom-back-subjects{padding:6px 9px;border-radius:8px;font-size:9px;line-height:1.25;white-space:nowrap}
+#courseDetailContainer .utom-subject-detail-main{gap:10px;padding:10px 1px}
+#courseDetailContainer .utom-subject-detail-symbol{width:39px;height:39px;flex-basis:39px;border-radius:11px;font-size:16px;box-shadow:0 3px 8px rgba(39,103,163,.13)}
+#courseDetailContainer .utom-subject-detail-main h2{font-size:16px;line-height:1.25;margin:2px 0}
+#courseDetailContainer .utom-subject-detail-main p{font-size:9px;line-height:1.4}
+#courseDetailContainer .utom-subject-detail-footer{padding-top:7px;font-size:8px;flex-wrap:wrap}
+#courseDetailContainer .utom-subject-detail-footer span:last-child{font-size:7px}
+#courseDetailContainer .utom-subjects-heading,#courseDetailContainer .utom-topic-nav{gap:8px;margin:3px 0 9px;padding:2px 0;min-width:0}
+#courseDetailContainer .utom-subjects-heading h2,#courseDetailContainer .utom-topic-nav h2{font-size:15px;line-height:1.25;margin:2px 0}
+#courseDetailContainer .utom-subjects-heading p,#courseDetailContainer .utom-topic-nav p{font-size:9px;line-height:1.4}
+#courseDetailContainer .utom-eyebrow{font-size:7px;letter-spacing:1px}
+#courseDetailContainer .utom-count-pill{padding:5px 8px;font-size:8px}
+#courseDetailContainer .utom-subject-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,175px),1fr));gap:8px}
+#courseDetailContainer .utom-subject-card{min-height:112px;padding:10px 11px 9px;border-radius:12px;gap:7px;box-shadow:0 2px 8px rgba(20,45,75,.045)}
+#courseDetailContainer .utom-subject-card:before{width:3px}
+#courseDetailContainer .utom-subject-card:after{width:75px;height:75px;right:-34px;top:-38px}
+#courseDetailContainer .utom-subject-card-top{gap:7px}
+#courseDetailContainer .utom-subject-icon{width:30px;height:30px;flex-basis:30px;border-radius:9px;font-size:12px}
+#courseDetailContainer .utom-subject-index{font-size:7px;letter-spacing:.7px}
+#courseDetailContainer .utom-subject-open-icon{font-size:10px}
+#courseDetailContainer .utom-subject-copy{gap:4px;margin:5px 0}
+#courseDetailContainer .utom-subject-copy strong{font-size:11px;line-height:1.3;overflow-wrap:anywhere}
+#courseDetailContainer .utom-subject-copy small{font-size:8px;line-height:1.35}
+#courseDetailContainer .utom-subject-card-bottom{padding-top:6px;font-size:8px}
+#courseDetailContainer .utom-subject-topic-count{font-size:10px}
+#courseDetailContainer .utom-subject-topic-count small{font-size:6px}
+#courseDetailContainer .utom-subject-topic-list{display:grid;grid-template-columns:minmax(0,1fr);gap:7px;width:100%;min-width:0}
+#courseDetailContainer .subfolder-item{width:100%;min-width:0;margin:0 0 7px!important;border:1px solid #e3e9f1!important;border-radius:10px!important;background:#fff!important;box-shadow:0 2px 6px rgba(25,45,75,.035)!important;overflow:hidden}
+#courseDetailContainer .subfolder-header{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:40px;padding:8px 10px!important;background:#fff!important;color:#26364a!important;font-size:10px!important;font-weight:750!important;line-height:1.35;flex-wrap:nowrap}
+#courseDetailContainer .subfolder-header>div:first-child{display:flex;align-items:center;gap:6px;flex:1;min-width:0;flex-wrap:wrap;font-size:10px!important;overflow-wrap:anywhere}
+#courseDetailContainer .subfolder-header>div:first-child>i:first-child{flex:0 0 auto;margin:0!important;font-size:11px!important;color:#3976b8!important}
+#courseDetailContainer .subfolder-header .folder-counts{display:flex;align-items:center;gap:7px;margin:0 2px 0 auto!important;font-size:8px!important;white-space:nowrap}
+#courseDetailContainer .subfolder-header .folder-counts span{display:flex;align-items:center;gap:3px}
+#courseDetailContainer .subfolder-header>i:last-child{flex:0 0 auto;font-size:9px;color:#8a98aa}
+#courseDetailContainer .subfolder-header:hover{background:#f7faff!important}
+#courseDetailContainer .subfolder-price-badge{display:inline-flex;align-items:center;gap:4px;max-width:100%;padding:3px 6px;border-radius:20px;font-size:7px!important;font-weight:800;line-height:1.3;white-space:normal;overflow-wrap:anywhere}
+#courseDetailContainer .subfolder-content{padding:8px 9px 10px!important;background:#fbfcfe}
+#courseDetailContainer .subfolder-content h4{margin:7px 0 5px!important;color:#53647a;font-size:9px!important;font-weight:850;letter-spacing:.03em}
+#courseDetailContainer .subfolder-content .videos-scroll-container{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:7px;padding:3px 0 5px;min-width:0}
+#courseDetailContainer .subfolder-content .docs-list{display:grid;gap:6px;padding:3px 0 5px;min-width:0}
+#courseDetailContainer .subfolder-buy-btn{max-width:100%;padding:8px 12px!important;border-radius:8px!important;font-size:9px!important;font-weight:800}
+#courseDetailContainer .course-subject-groups{gap:7px;margin:7px 0 12px}
+#courseDetailContainer .course-subject-card{border-radius:11px;box-shadow:0 2px 7px rgba(15,23,42,.035)}
+#courseDetailContainer .course-subject-toggle{gap:8px;padding:9px 10px}
+#courseDetailContainer .course-subject-icon{width:29px;height:29px;flex-basis:29px;border-radius:8px;font-size:11px}
+#courseDetailContainer .course-subject-name{font-size:11px;line-height:1.3}
+#courseDetailContainer .course-subject-code{font-size:8px;margin-top:2px}
+#courseDetailContainer .course-subject-meta{gap:5px;font-size:8px}
+#courseDetailContainer .course-subject-topics{padding:0 8px 8px}
+#courseDetailContainer .course-subject-card.open .course-subject-topics{gap:6px}
+#courseDetailContainer .course-unassigned-wrap{margin-top:10px}
+#courseDetailContainer .course-unassigned-title{font-size:9px;margin-bottom:6px}
+#courseDetailContainer .empty-state{padding:15px 12px;margin:5px 0;border:1px dashed #d9e2ed;border-radius:10px;background:#fbfcfe;color:#718096;font-size:10px;line-height:1.5;text-align:center}
+#courseDetailContainer button:focus-visible,#courseDetailContainer [role="button"]:focus-visible{outline:2px solid #5b91d0;outline-offset:2px}
+@media(max-width:600px){
+ #courseDetailContainer .utom-course-content-banner{gap:8px;padding:11px 10px;margin:5px 0 10px;border-radius:12px}
+ #courseDetailContainer .utom-course-banner-mark{width:34px;height:34px;flex-basis:34px;font-size:14px}
+ #courseDetailContainer .utom-course-banner-copy h2{font-size:14px}
+ #courseDetailContainer .utom-course-banner-copy p{font-size:8px}
+ #courseDetailContainer .utom-course-banner-stat{min-width:40px;padding:4px 5px}
+ #courseDetailContainer .utom-course-banner-stat strong{font-size:17px}
+ #courseDetailContainer .utom-subject-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+ #courseDetailContainer .utom-subject-card{min-height:103px;padding:8px 8px 7px;border-radius:10px}
+ #courseDetailContainer .utom-subject-copy strong{font-size:10px}
+ #courseDetailContainer .utom-subject-copy small{font-size:7px}
+ #courseDetailContainer .utom-subject-card-bottom{font-size:7px}
+ #courseDetailContainer .utom-subject-detail-banner{padding:9px;border-radius:11px}
+ #courseDetailContainer .utom-subject-detail-main h2{font-size:14px}
+ #courseDetailContainer .utom-subject-detail-symbol{width:34px;height:34px;flex-basis:34px}
+ #courseDetailContainer .subfolder-header{padding:8px!important;gap:5px;font-size:9px!important}
+ #courseDetailContainer .subfolder-header>div:first-child{font-size:9px!important;gap:5px}
+ #courseDetailContainer .subfolder-header .folder-counts{gap:5px;font-size:7px!important}
+ #courseDetailContainer .subfolder-price-badge{font-size:6px!important;padding:2px 5px}
+ #courseDetailContainer .subfolder-content{padding:7px!important}
+ #courseDetailContainer .subfolder-content .videos-scroll-container{grid-template-columns:minmax(0,1fr)}
+}
+@media(max-width:360px){
+ #courseDetailContainer .utom-subject-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+ #courseDetailContainer .utom-subject-card{min-height:96px;padding:7px}
+ #courseDetailContainer .utom-subject-icon{width:26px;height:26px;flex-basis:26px}
+ #courseDetailContainer .utom-subject-copy strong{font-size:9px}
+ #courseDetailContainer .utom-subject-detail-topline{align-items:flex-start;flex-direction:column}
+ #courseDetailContainer .subfolder-header .folder-counts{display:none}
+}
+
+</style>
 </head>
 <body>
 
