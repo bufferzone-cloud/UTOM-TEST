@@ -23972,6 +23972,8 @@ const _utomIsComplete = async (v,quizOverride=null) => {
   const watched=Number(pr.watchedPercent||pr.percent||0)>=100;
   if(!watched)return false;
   const q=quizOverride||_utomCachedQuizForVideo(v);
+  // A required quiz must exist and be passed; watching alone is insufficient.
+  if(_utomIsVideoGate(v)&&!q)return false;
   const quizId=String(q?.id||v?.learningQuizId||'').trim();
   if(q&&quizId){
     const snap=await get(ref(db,`videoLearningQuizAttempts/${currentUser.uid}/${quizId}`));
@@ -24020,8 +24022,9 @@ async function _utomCanOpenVideo(video){
   for(let i=0;i<index;i++){
     const prior=sequence[i];
     const linkedQuiz=await _utomGetLinkedQuiz(prior);
-    if(linkedQuiz && !(await _utomIsComplete(prior,linkedQuiz))){
-      addNotification('warning',`Complete “${prior.title||'the previous video'}” and pass its quiz before opening another video.`);
+    if((_utomIsVideoGate(prior)&&!linkedQuiz) ||
+       (linkedQuiz && !(await _utomIsComplete(prior,linkedQuiz)))){
+      addNotification('warning',`Watch “${prior.title||'the previous video'}” to 100% and pass its quiz before opening another video.`);
       return false;
     }
   }
@@ -24189,7 +24192,8 @@ async function _utomRefreshLearningVideoLocks(){
       for(let i=0;i<index;i++){
         const prior=sequence[i];
         const linkedQuiz=await _utomGetLinkedQuiz(prior);
-        if(linkedQuiz && !(await _utomIsComplete(prior,linkedQuiz))){locked=true;break;}
+        if((_utomIsVideoGate(prior)&&!linkedQuiz) ||
+           (linkedQuiz && !(await _utomIsComplete(prior,linkedQuiz)))){locked=true;break;}
       }
     }
     card.dataset.quizlocked=locked?'true':'false';
