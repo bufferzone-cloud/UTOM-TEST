@@ -7739,13 +7739,16 @@ body.dark-mode #settingsSection input,body.dark-mode #settingsSection select,bod
                           <input id="utomSubjectCode" placeholder="e.g. MATH101" style="width:100%;padding:11px;border:1px solid #d8dee8;border-radius:10px;text-transform:uppercase;">
                         </label>
                         <label style="display:grid;gap:5px;font-size:12px;font-weight:700;">Price type
-                          <select id="utomSubjectPriceType" style="width:100%;padding:11px;border:1px solid #d8dee8;border-radius:10px;background:#fff;">
-                            <option value="free">Free</option>
-                            <option value="paid">Paid</option>
-                          </select>
+                          <select id="utomSubjectPriceType" style="width:100%;padding:11px;border:1px solid #d8dee8;border-radius:10px;background:#fff;"><option value="free">Free</option><option value="paid">Paid</option></select>
                         </label>
                         <label id="utomSubjectPriceWrap" style="display:none;gap:5px;font-size:12px;font-weight:700;">Price (ZMW)
-                          <input id="utomSubjectPrice" type="number" min="0.01" step="0.01" placeholder="Enter subject price" style="width:100%;padding:11px;border:1px solid #d8dee8;border-radius:10px;">
+                          <input id="utomSubjectPrice" type="number" min="0" step="0.01" value="0" placeholder="Enter price" style="width:100%;padding:11px;border:1px solid #d8dee8;border-radius:10px;">
+                        </label>
+                        <label style="display:grid;gap:5px;font-size:12px;font-weight:700;">Access duration
+                          <select id="utomSubjectDurationType" style="width:100%;padding:11px;border:1px solid #d8dee8;border-radius:10px;background:#fff;"><option value="lifetime">Lifetime</option><option value="minutes">Minutes</option><option value="hours">Hours</option><option value="days">Days</option><option value="weeks">Weeks</option><option value="months">Months</option></select>
+                        </label>
+                        <label id="utomSubjectDurationValueWrap" style="display:none;gap:5px;font-size:12px;font-weight:700;">Duration value
+                          <input id="utomSubjectDurationValue" type="number" min="1" step="1" value="1" placeholder="Duration" style="width:100%;padding:11px;border:1px solid #d8dee8;border-radius:10px;">
                         </label>
                         <button type="button" id="utomCreateSubject" class="btn-primary" style="padding:11px 16px;border-radius:10px;">+ Create Subject</button>
                       </div>
@@ -8322,6 +8325,7 @@ body.dark-mode #settingsSection input,body.dark-mode #settingsSection select,bod
         <option value="specific-program">A Specific Program</option>
         <option value="specific-course">A Specific Course</option>
         <option value="specific-subfolder">A Specific Topic</option>
+        <option value="specific-subject">A Specific Subject</option>
     </select>
     <small style="width:100%;color:#8b8fa3;font-size:10px;">This is separate from the audience above. For example, select a register or individual students, then choose the program, course or topic they can access at the promotional price.</small>
 </div>
@@ -8346,6 +8350,12 @@ body.dark-mode #settingsSection input,body.dark-mode #settingsSection select,bod
     <select id="promoSpecificSubfolderId" style="flex:1;">
         <option value="">-- Choose a topic --</option>
     </select>
+</div>
+
+<!-- Specific Subject picker -->
+<div class="form-row" id="promoSpecificSubjectRow" style="display:none;">
+    <label style="font-weight:600;font-size:12px;min-width:120px;">Select subject:</label>
+    <select id="promoSpecificSubjectId" style="flex:1;"><option value="">-- Choose a subject --</option></select>
 </div>
 
                 <div class="form-row">
@@ -18056,6 +18066,7 @@ function fillPromoTargetLists(){
  fill('promoProgramTarget',programs,p=>`${programQualificationName(p)} · ${p.name}`,'Choose program');
  fill('promoCourseTarget',courses,c=>`${programs.find(p=>p.id===c.programId)?.name||'Unassigned'} · ${c.name}`,'Choose course');
  fill('promoSubfolderTarget',subfolders,sf=>`${courses.find(c=>c.id===sf.courseId)?.name||'Course'} · ${sf.name}`,'Choose topic');
+ fill('promoSpecificSubjectId',utomSubjects||[],subject=>`${courses.find(c=>c.id===subject.courseId)?.name||'Course'} · ${subject.name} (${subject.priceType==='paid'?'ZMW '+Number(subject.price||0).toFixed(2):'FREE'})`,'Choose subject');
  refreshUserFilterOptions();
  const students=document.getElementById('promoAudienceStudents');
  if(students){const old=[...students.selectedOptions].map(o=>o.value);students.innerHTML=users.map(u=>`<option value="${u.uid}">${escapeHtml(`${u.firstName||''} ${u.lastName||''}`.trim()||'Student')} · ${escapeHtml(u.email||u.phone||u.uid)}</option>`).join('');old.forEach(id=>{const o=[...students.options].find(x=>x.value===id);if(o)o.selected=true;});}
@@ -18102,7 +18113,8 @@ function buildPromoPreview(){
  const programName=programs.find(x=>x.id===document.getElementById('promoSpecificProgramId').value)?.name||'';
  const courseName=courses.find(x=>x.id===document.getElementById('promoSpecificCourseId').value)?.name||'';
  const folderName=subfolders.find(x=>x.id===document.getElementById('promoSpecificSubfolderId').value)?.name||'';
- const contentLabel=applies==='specific-program'?`Specific program: ${programName}`:applies==='specific-course'?`Specific course: ${courseName}`:applies==='specific-subfolder'?`Specific topic: ${folderName}`:applies==='courses'?'All courses':applies==='subfolders'?'All topics':'All learning content';
+ const subjectName=(utomSubjects||[]).find(x=>x.id===document.getElementById('promoSpecificSubjectId')?.value)?.name||'';
+ const contentLabel=applies==='specific-program'?`Specific program: ${programName}`:applies==='specific-course'?`Specific course: ${courseName}`:applies==='specific-subfolder'?`Specific topic: ${folderName}`:applies==='specific-subject'?`Specific subject: ${subjectName}`:applies==='courses'?'All courses':applies==='subfolders'?'All topics':'All learning content';
  document.getElementById('promoPreviewCard').innerHTML=`<small style="color:#a36b17;font-weight:800;">PROMOTION PREVIEW</small><h3 style="font-size:20px;margin:6px 0;">${escapeHtml(document.getElementById('promoName').value)}</h3><div style="font-size:18px;color:#d4952a;font-weight:900;">${escapeHtml(discount)}</div><p style="font-size:12px;margin:10px 0;">Recipients: <strong>${escapeHtml(promoAudienceDescription(a))}</strong></p><p style="font-size:12px;margin:6px 0;">Learning content covered: <strong>${escapeHtml(contentLabel)}</strong></p><p style="font-size:12px;">Promo code: <strong>${escapeHtml(document.getElementById('promoCode').value||'No code')}</strong></p><p style="font-size:12px;">Usage: <strong>${document.getElementById('promoUsageLimitPerUser')?.value==='multiple'?'Multiple uses per student':'Once per student'}</strong></p><small>Starts: ${start?new Date(start).toLocaleString():'Not set'}<br>Ends: ${end?new Date(end).toLocaleString():'Not set'}</small>`;
 }
 function setupPromoWizard(){
@@ -18204,6 +18216,13 @@ function refreshPromoApplicableItemSelects() {
             }).join('');
         if (prev) sfSelect.value = prev;
     }
+    const subjectSelect = document.getElementById('promoSpecificSubjectId');
+    if (subjectSelect) {
+        const prev = subjectSelect.value;
+        subjectSelect.innerHTML = '<option value="">-- Choose a subject --</option>' +
+            (utomSubjects || []).map(subject => `<option value="${subject.id}">${escapeHtml((courses.find(c=>c.id===subject.courseId)?.name||'Course')+' › '+subject.name)}${subject.priceType==='paid'?' (ZMW '+Number(subject.price||0)+')':' (FREE)'}</option>`).join('');
+        if (prev) subjectSelect.value = prev;
+    }
 }
 
 /* Show/hide the correct picker when "Applies to" changes */
@@ -18211,6 +18230,8 @@ document.getElementById('promoApplicableTo').addEventListener('change', function
     document.getElementById('promoSpecificProgramRow').style.display  = this.value === 'specific-program'   ? '' : 'none';
     document.getElementById('promoSpecificCourseRow').style.display    = this.value === 'specific-course'    ? '' : 'none';
     document.getElementById('promoSpecificSubfolderRow').style.display = this.value === 'specific-subfolder' ? '' : 'none';
+    const subjectRow = document.getElementById('promoSpecificSubjectRow');
+    if (subjectRow) subjectRow.style.display = this.value === 'specific-subject' ? '' : 'none';
 });
 
 /* ---- render list ---- */
@@ -18427,6 +18448,7 @@ function openPromoForm(editId = null, preserve = false) {
         document.getElementById('promoSpecificProgramId').value  = p.applicableProgramId  || '';
         document.getElementById('promoSpecificCourseId').value    = p.applicableCourseId    || '';
         document.getElementById('promoSpecificSubfolderId').value = p.applicableSubfolderId || '';
+        if (document.getElementById('promoSpecificSubjectId')) document.getElementById('promoSpecificSubjectId').value = p.applicableSubjectId || '';
         // trigger visibility
         document.getElementById('promoApplicableTo').dispatchEvent(new Event('change'));
 
@@ -18598,6 +18620,7 @@ document.getElementById('promoForm').addEventListener('submit', async (e) => {
     const applicableProgramId = applicableTo === 'specific-program' ? document.getElementById('promoSpecificProgramId').value : '';
     const applicableCourseId = applicableTo === 'specific-course' ? document.getElementById('promoSpecificCourseId').value : '';
     const applicableSubfolderId = applicableTo === 'specific-subfolder' ? document.getElementById('promoSpecificSubfolderId').value : '';
+    const applicableSubjectId = applicableTo === 'specific-subject' ? document.getElementById('promoSpecificSubjectId').value : '';
 
     if (applicableTo === 'specific-program' && !applicableProgramId) {
         showToast('Please select a program.', 'error'); return;
@@ -18607,6 +18630,9 @@ document.getElementById('promoForm').addEventListener('submit', async (e) => {
     }
     if (applicableTo === 'specific-subfolder' && !applicableSubfolderId) {
         showToast('Please select a topic.', 'error'); return;
+    }
+    if (applicableTo === 'specific-subject' && !applicableSubjectId) {
+        showToast('Please select a subject.', 'error'); return;
     }
 
     const payload = {
@@ -18618,6 +18644,7 @@ document.getElementById('promoForm').addEventListener('submit', async (e) => {
         applicableProgramId,                 // selected learning program, separate from recipient audience
         applicableCourseId,
         applicableSubfolderId,
+        applicableSubjectId,
         promoCode: (document.getElementById('promoCode').value || '').trim().toUpperCase(),
         startDate: document.getElementById('promoStartDate').value ? new Date(document.getElementById('promoStartDate').value).getTime() : null,
         endDate:   document.getElementById('promoEndDate').value   ? new Date(document.getElementById('promoEndDate').value).getTime()   : null,
@@ -30600,8 +30627,10 @@ else boot();
                     <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
                       <strong style="color:#1e293b;">${utomSubjectEsc(subject.name)}</strong>
                       <span style="font-size:11px;font-weight:700;color:#b7791f;background:#fff4db;padding:4px 8px;border-radius:20px;">${utomSubjectEsc(subject.code || 'No code')}</span>
-                      <span style="font-size:11px;font-weight:800;color:${subject.priceType === 'paid' || subject.isPaid ? '#166534' : '#075985'};background:${subject.priceType === 'paid' || subject.isPaid ? '#dcfce7' : '#e0f2fe'};padding:4px 8px;border-radius:20px;">${subject.priceType === 'paid' || subject.isPaid ? 'PAID · ZMW ' + Number(subject.price || 0).toFixed(2) : 'FREE'}</span>
                       <span style="font-size:11px;color:#64748b;">${topics.length} topic(s)</span>
+                      <span style="font-size:11px;font-weight:800;color:${subject.priceType === 'paid' ? '#b7791f' : '#16834a'};background:${subject.priceType === 'paid' ? '#fff4db' : '#e8f7ee'};padding:4px 8px;border-radius:20px;">${subject.priceType === 'paid' ? 'PAID · ZMW ' + Number(subject.price || 0).toFixed(2) : 'FREE'}</span>
+                      <span style="font-size:11px;color:#64748b;background:#eef2f7;padding:4px 8px;border-radius:20px;">Access: ${subject.durationType === 'lifetime' || !subject.durationType ? 'Lifetime' : Number(subject.durationValue || 0) + ' ' + subject.durationType}</span>
+                      <button type="button" class="btn-outline utom-edit-subject-price" data-subject-id="${utomSubjectEsc(subject.id)}" style="padding:5px 9px;font-size:10px;">Edit access</button>
                     </div>
                     <div style="margin-top:8px;display:flex;gap:6px;flex-wrap:wrap;">
                       ${topics.length ? topics.map(t => `<span style="font-size:11px;background:#eef2f7;color:#334155;border-radius:20px;padding:5px 9px;">${utomSubjectEsc(t.name)}</span>`).join('') : '<span style="font-size:11px;color:#94a3b8;">No topics assigned yet.</span>'}
@@ -30610,19 +30639,24 @@ else boot();
                 }).join('') : '<p style="color:#64748b;font-size:12px;">No subjects have been created for this course yet.</p>');
         }
 
+        function utomSubjectSyncPricingFields() {
+            const paid = utomSubjectEl('utomSubjectPriceType')?.value === 'paid';
+            const timed = utomSubjectEl('utomSubjectDurationType')?.value !== 'lifetime';
+            const priceWrap = utomSubjectEl('utomSubjectPriceWrap');
+            const durationWrap = utomSubjectEl('utomSubjectDurationValueWrap');
+            if (priceWrap) priceWrap.style.display = paid ? 'grid' : 'none';
+            if (durationWrap) durationWrap.style.display = timed ? 'grid' : 'none';
+        }
+
         function utomBindSubjectManager() {
             if (window.__utomSubjectManagerBound) return;
             window.__utomSubjectManagerBound = true;
 
             utomSubjectEl('utomSubjectCourse')?.addEventListener('change', utomRenderSubjectManager);
             utomSubjectEl('utomSubjectPick')?.addEventListener('change', utomRenderSubjectManager);
-            const priceTypeSelect = utomSubjectEl('utomSubjectPriceType');
-            const priceWrap = utomSubjectEl('utomSubjectPriceWrap');
-            const syncPriceVisibility = () => {
-                if (priceWrap) priceWrap.style.display = priceTypeSelect?.value === 'paid' ? 'grid' : 'none';
-            };
-            priceTypeSelect?.addEventListener('change', syncPriceVisibility);
-            syncPriceVisibility();
+            utomSubjectEl('utomSubjectPriceType')?.addEventListener('change', utomSubjectSyncPricingFields);
+            utomSubjectEl('utomSubjectDurationType')?.addEventListener('change', utomSubjectSyncPricingFields);
+            utomSubjectSyncPricingFields();
 
             utomSubjectEl('utomCreateSubject')?.addEventListener('click', async () => {
                 const courseId = utomSubjectEl('utomSubjectCourse').value;
@@ -30630,24 +30664,62 @@ else boot();
                 const code = utomSubjectEl('utomSubjectCode').value.trim().toUpperCase().replace(/\s+/g, '');
                 const priceType = utomSubjectEl('utomSubjectPriceType')?.value || 'free';
                 const price = priceType === 'paid' ? Number(utomSubjectEl('utomSubjectPrice')?.value || 0) : 0;
+                const durationType = utomSubjectEl('utomSubjectDurationType')?.value || 'lifetime';
+                const durationValue = durationType === 'lifetime' ? 0 : Math.max(1, Number(utomSubjectEl('utomSubjectDurationValue')?.value || 1));
+                if (priceType === 'paid' && price <= 0) return showToast('Enter a subject price greater than zero.', 'error');
+                if (durationType !== 'lifetime' && durationValue <= 0) return showToast('Enter a valid access duration.', 'error');
                 if (!courseId) return showToast('Select a course first.', 'error');
                 if (!name || !code) return showToast('Enter both the subject name and subject code.', 'error');
-                if (priceType === 'paid' && (!Number.isFinite(price) || price <= 0)) return showToast('Enter a valid subject price greater than zero.', 'error');
                 const duplicate = utomSubjects.some(x => String(x.courseId) === String(courseId) && String(x.code || '').toUpperCase() === code);
                 if (duplicate) return showToast('That subject code already exists in this course.', 'error');
                 try {
                     const record = push(utomSubjectsRef);
-                    await set(record, { name, code, courseId, priceType, isPaid: priceType === 'paid', price, createdAt: Date.now(), updatedAt: Date.now() });
+                    await set(record, { name, code, courseId, priceType, price, priceCurrency: 'ZMW', durationType, durationValue, accessDuration: { type: durationType, value: durationValue }, paymentRequired: priceType === 'paid', createdAt: Date.now(), updatedAt: Date.now() });
                     utomSubjectEl('utomSubjectName').value = '';
                     utomSubjectEl('utomSubjectCode').value = '';
                     utomSubjectEl('utomSubjectPriceType').value = 'free';
-                    utomSubjectEl('utomSubjectPrice').value = '';
-                    syncPriceVisibility();
+                    utomSubjectEl('utomSubjectPrice').value = '0';
+                    utomSubjectEl('utomSubjectDurationType').value = 'lifetime';
+                    utomSubjectEl('utomSubjectDurationValue').value = '1';
+                    utomSubjectSyncPricingFields();
                     showToast('Subject created successfully.', 'success');
                 } catch (error) {
                     console.error('Subject creation failed:', error);
                     showToast('Could not create subject: ' + (error?.message || error), 'error');
                 }
+            });
+
+            utomSubjectEl('utomSubjectOverview')?.addEventListener('click', async event => {
+                const button = event.target.closest('.utom-edit-subject-price');
+                if (!button) return;
+                const subject = utomSubjects.find(x => String(x.id) === String(button.dataset.subjectId));
+                if (!subject) return;
+                const nextType = prompt('Subject price type: enter FREE or PAID', subject.priceType === 'paid' ? 'PAID' : 'FREE');
+                if (nextType === null) return;
+                const priceType = String(nextType).trim().toLowerCase() === 'paid' ? 'paid' : 'free';
+                let price = 0;
+                if (priceType === 'paid') {
+                    const entered = prompt('Subject price in ZMW:', String(subject.price || ''));
+                    if (entered === null) return;
+                    price = Number(entered);
+                    if (!Number.isFinite(price) || price <= 0) return showToast('Enter a valid price greater than zero.', 'error');
+                }
+                const currentDuration = subject.durationType || 'lifetime';
+                const durationTypeInput = prompt('Duration type: lifetime, minutes, hours, days, weeks, or months', currentDuration);
+                if (durationTypeInput === null) return;
+                const durationType = String(durationTypeInput).trim().toLowerCase();
+                if (!['lifetime','minutes','hours','days','weeks','months'].includes(durationType)) return showToast('Invalid duration type.', 'error');
+                let durationValue = 0;
+                if (durationType !== 'lifetime') {
+                    const entered = prompt('Duration value:', String(subject.durationValue || 1));
+                    if (entered === null) return;
+                    durationValue = Number(entered);
+                    if (!Number.isInteger(durationValue) || durationValue < 1) return showToast('Enter a whole-number duration greater than zero.', 'error');
+                }
+                try {
+                    await update(ref(db, `subjects/${subject.id}`), { priceType, price, priceCurrency: 'ZMW', paymentRequired: priceType === 'paid', durationType, durationValue, accessDuration: { type: durationType, value: durationValue }, updatedAt: Date.now() });
+                    showToast('Subject access and pricing updated.', 'success');
+                } catch (error) { showToast('Could not update subject: ' + (error?.message || error), 'error'); }
             });
 
             utomSubjectEl('utomAssignTopic')?.addEventListener('click', async () => {
@@ -30672,6 +30744,8 @@ else boot();
                 ? Object.entries(snapshot.val()).map(([id, data]) => ({ id, ...data }))
                 : [];
             utomRenderSubjectManager();
+            if (typeof refreshPromoApplicableItemSelects === 'function') refreshPromoApplicableItemSelects();
+            if (typeof fillPromoTargetLists === 'function') fillPromoTargetLists();
         });
         utomBindSubjectManager();
 
