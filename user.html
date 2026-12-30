@@ -11818,6 +11818,7 @@ let approvedProgramsData = {};
 let pendingPrograms = {};
 let allCourses = [];
 let allSubfolders = [];
+let allSubjects = [];
 let allVideos = [];
 let allDocs = [];
 let allPromos = [];
@@ -12643,6 +12644,7 @@ onAuthStateChanged(auth, async (user) => {
     loadCourses(),
     loadPrograms(),
     loadSubfolders(),
+    loadSubjects(),
     loadVideos(),
     loadDocs(),
     loadPaymentSettings(),
@@ -15491,6 +15493,21 @@ async function loadPrograms() {
     });
 }
 
+
+async function loadSubjects() {
+    return new Promise((resolve) => {
+        onValue(ref(db, 'subjects'), (snap) => {
+            allSubjects = snap.val() ? Object.entries(snap.val()).map(([id, subject]) => ({ id, ...subject })) : [];
+            if (selectedCourse) renderCourseDetail(selectedCourse);
+            resolve();
+        }, (error) => {
+            console.warn('[UTOM] Subjects could not be loaded:', error);
+            allSubjects = [];
+            resolve();
+        });
+    });
+}
+
 async function loadSubfolders() {
     return new Promise((resolve) => {
         onValue(ref(db, 'subfolders'), (snap) => {
@@ -16858,12 +16875,23 @@ function showPaidCourseTopicsModal(course) {
         .filter(topic => String(topic.courseId) === String(course.id))
         .sort((a, b) => (a.order || 0) - (b.order || 0));
     const pending = pendingPurchases[course.id] !== undefined;
-    const topicList = topics.length ? topics.map((topic, index) => `
-        <div class="paid-course-topic-row">
-            <span class="paid-course-topic-index">${String(index + 1).padStart(2, '0')}</span>
-            <span class="paid-course-topic-name">${escapeHtml(topic.name || 'Untitled topic')}</span>
-            <i class="fas fa-lock paid-course-topic-lock" aria-label="Locked"></i>
-        </div>`).join('') : '<p class="empty-state">No topics have been added to this course yet.</p>';
+    const previewSubjects = allSubjects.filter(subject => String(subject.courseId) === String(course.id));
+    const previewTopicRow = (topic, index) => `<div class="paid-course-topic-row">
+        <span class="paid-course-topic-index">${String(index + 1).padStart(2, '0')}</span>
+        <span class="paid-course-topic-name">${escapeHtml(topic.name || 'Untitled topic')}</span>
+        <i class="fas fa-lock paid-course-topic-lock" aria-label="Locked"></i>
+    </div>`;
+    const groupedPreview = previewSubjects.map(subject => {
+        const subjectTopics = topics.filter(topic => String(topic.subjectId || '') === String(subject.id));
+        return `<div style="margin:10px 0 6px;padding:8px 10px;border-radius:9px;background:#f3f6fb;color:#26364a;font-size:12px;font-weight:800;">
+            <i class="fas fa-book" style="color:#315da8;margin-right:7px;"></i>${escapeHtml(subject.name || 'Subject')}
+            <small style="float:right;color:#8490a0;">${subjectTopics.length} topics</small>
+        </div>${subjectTopics.map(previewTopicRow).join('')}`;
+    }).join('');
+    const unassignedPreview = topics.filter(topic => !topic.subjectId || !previewSubjects.some(subject => String(subject.id) === String(topic.subjectId)));
+    const topicList = topics.length
+        ? `${groupedPreview}${unassignedPreview.length ? `<div style="margin:12px 0 6px;padding:8px 10px;border-radius:9px;background:#f7f8fa;color:#526071;font-size:11px;font-weight:800;">OTHER COURSE TOPICS</div>${unassignedPreview.map(previewTopicRow).join('')}` : ''}`
+        : '<p class="empty-state">No topics have been added to this course yet.</p>';
 
     content.innerHTML = `
         <div class="paid-course-preview">
@@ -17027,6 +17055,88 @@ function sortVideosByAdminOrder(list) {
 
 // ===== RENDER COURSE DETAIL =====
 // ===== RENDER COURSE DETAIL =====
+    function renderStudentTopicCard(sf, course, courseUnlocked) {
+            const videos = sortVideosByAdminOrder(
+                allVideos.filter(v => v.subfolderId === sf.id && v.courseId === course.id)
+            );
+            const docs = allDocs
+                .filter(d => d.subfolderId === sf.id && d.courseId === course.id)
+                .sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
+
+            const sfPrice = sf.price || 0;
+            const sfIsPaid = sfPrice > 0;
+            const sfApproved = approvedSubfolders.has(sf.id);
+            const sfPending = pendingSubfolders[sf.id] !== undefined;
+
+            // Content is playable only if the course is unlocked AND the subfolder is free/purchased
+            const sfContentUnlocked = courseUnlocked && (!sfIsPaid || sfApproved);
+
+            // Price / status badge
+            let priceBadge = '';
+            if (sfApproved) {
+                priceBadge = `<span class="subfolder-price-badge enrolled"><i class="fas fa-check-circle"></i> Purchased</span>`;
+            } else if (sfPending) {
+                priceBadge = `<span class="subfolder-price-badge pending"><i class="fas fa-hourglass-half"></i> Pending</span>`;
+            } else if (sfIsPaid) {
+                priceBadge = `<span class="subfolder-price-badge paid"><i class="fas fa-crown"></i> ZMW ${sfPrice}${sf.durationType && sf.durationType !== 'lifetime' ? ' · '+sf.durationValue+' '+sf.durationType : ''}</span>`;
+            } else {
+                priceBadge = `<span class="subfolder-price-badge free"><i class="fas fa-gift"></i> Free</span>`;
+            }
+
+            // Videos + Docs — shown either way, but locked when not unlocked
+            const videosHtml = videos.length
+                ? `<h4 style="margin:0.4rem 0;font-size:0.75rem;">Videos</h4>
+                   <div class="videos-scroll-container">${videos.map(v => buildVideoCard(v, sfContentUnlocked)).join('')}</div>`
+                : '';
+            const docsHtml = docs.length
+                ? `<h4 style="margin:0.8rem 0 0.4rem;font-size:0.75rem;">Documents</h4>
+                   <div class="docs-list">${docs.map(d => buildDocCard(d, sfContentUnlocked)).join('')}</div>`
+                : '';
+
+            // Keep subfolder purchases disabled until the parent course is approved.
+            // Once the course is unlocked, separately paid subfolders can be purchased.
+            let actionHtml = '';
+            if (!courseUnlocked) {
+                actionHtml = `<div style="text-align:center;padding:12px 0 4px 0;color:#b45309;font-weight:700;font-size:0.82rem;">
+                    <i class="fas fa-lock"></i> Unlock the course to access this topic
+                </div>`;
+            } else if (sfPending) {
+                actionHtml = `<div style="text-align:center;padding:12px 0 4px 0;color:#e65100;font-weight:600;font-size:0.85rem;">
+                    <i class="fas fa-hourglass-half"></i> Payment pending — Awaiting approval
+                </div>`;
+            } else if (!sfContentUnlocked && sfIsPaid) {
+                actionHtml = `<div style="text-align:center;padding:12px 0 4px 0;">
+                    <button class="subfolder-buy-btn" data-sfid="${sf.id}">
+                        <i class="fas fa-shopping-cart"></i> Buy Topic — ZMW ${sfPrice}
+                    </button>
+                </div>`;
+            }
+
+            return `
+            <div class="subfolder-item" data-sfid="${sf.id}">
+                <div class="subfolder-header ${!courseUnlocked ? 'subfolder-header-course-locked' : ''}"
+                     data-id="${sf.id}" aria-disabled="${!courseUnlocked}"
+                     style="${!courseUnlocked ? 'opacity:0.55;cursor:not-allowed;pointer-events:none;' : ''}">
+                    <div style="display:flex;align-items:center;flex-wrap:wrap;">
+                        <i class="fas ${!courseUnlocked ? 'fa-lock' : 'fa-folder'}"></i> ${escapeHtml(sf.name)}
+                        ${priceBadge}
+                        ${!courseUnlocked ? '<span style="font-size:0.68rem;font-weight:800;color:#b45309;margin-left:8px;">COURSE LOCKED</span>' : ''}
+                    </div>
+                    <div class="folder-counts">
+                        <span><i class="fas fa-video" style="font-size:0.6rem;"></i> ${videos.length}</span>
+                        <span><i class="fas fa-file-alt" style="font-size:0.6rem;"></i> ${docs.length}</span>
+                    </div>
+                    <i class="fas fa-chevron-down"></i>
+                </div>
+                <div class="subfolder-content">
+                    ${videosHtml}
+                    ${docsHtml}
+                    ${!videos.length && !docs.length ? '<p class="empty-state">No content in this topic yet.</p>' : ''}
+                    ${actionHtml}
+                </div>
+            </div>`;
+    }
+
 function renderCourseDetail(course) {
     if (!course) return;
     if (!checkCourseAccess(course)) {
@@ -17035,74 +17145,39 @@ function renderCourseDetail(course) {
     }
     const heroContainer = document.getElementById('courseHeroContainer');
     const isApproved = approvedCourses.has(course.id);
-    const isPending = pendingPurchases[course.id] !== undefined;
-    const isFree = course.price === 0;
-    const programObj = course.programId ? allPrograms.find(p => p.id === course.programId) : null;
-    const hasProgramAccess = programObj ? checkProgramAccess(programObj) : false;
-    const canAccess = checkCourseAccess(course);
-
-    const imgUrl = course.imageUrl && course.imageUrl.trim() !== '' ? course.imageUrl : null;
-    const initial = (course.name || 'C').charAt(0).toUpperCase();
-    const descLines = course.description ? course.description.split('\n').filter(line => line.trim() !== '') : [
-        'No description available.'
-    ];
-    const descHtml = descLines.map(line => escapeHtml(line)).join('\n');
-
-        let statusBadgeHtml = '';
-    if (isApproved) statusBadgeHtml = '<span class="status-badge-detail enrolled">Enrolled</span>';
-    else if (hasProgramAccess && programObj && Number(programObj.price || 0) > 0) statusBadgeHtml = '<span class="status-badge-detail enrolled">Via Program</span>';
-    else if (isPending) statusBadgeHtml = '<span class="status-badge-detail pending">⏳ Pending</span>';
-    else if (isFree) statusBadgeHtml = '<span class="status-badge-detail free">🎉 Free</span>';
-    let actionButtonHtml = '';
-    if (canAccess) {
-        actionButtonHtml = `<button class="btn-open" id="openCourseContentBtn"><i class="fas fa-play-circle"></i> Open Course</button>`;
-    } else if (isPending) {
-        actionButtonHtml = `<button class="btn-pending" id="pendingCourseBtn"><i class="fas fa-hourglass-half"></i> Payment Pending</button>`;
-    } else {
-        actionButtonHtml = `<button class="btn-buy" id="buyCourseBtn"><i class="fas fa-shopping-cart"></i> Buy Now</button>`;
-    }
-
-    heroContainer.innerHTML = `
-        <div class="course-hero">
-            <div class="course-hero-img" style="background:${imgUrl ? 'transparent' : getRandomColor()}; ${imgUrl ? `background-image:url('${imgUrl}');background-size:cover;background-position:center;` : 'display:flex;align-items:center;justify-content:center;font-size:3.6rem;font-weight:800;color:#fff;text-shadow:0 2px 8px rgba(0,0,0,0.3);'}"">
-                ${!imgUrl ? initial : ''}
-            </div>
-            <div class="course-hero-body">
-                <h1>${escapeHtml(course.name)}</h1>
-                <div class="course-hero-meta">
-                    <span><i class="fas fa-folder-open"></i> ${allSubfolders.filter(sf => sf.courseId === course.id).length} topics</span>
-                    ${course.durationType && course.durationType !== 'lifetime' ? `<span><i class="fas fa-clock"></i> ${formatDuration(course.durationType, course.durationValue)}</span>` : '<span><i class="fas fa-infinity"></i> Lifetime access</span>'}
-                    <span><i class="fas fa-tag"></i> ${course.price === 0 ? 'Free' : `ZMW ${course.price}`}</span>
+    const isPending = pendingPu
+        const courseSubjects = allSubjects
+            .filter(subject => String(subject.courseId) === String(course.id))
+            .sort((a,b) => String(a.name || '').localeCompare(String(b.name || '')));
+        const subjectCards = courseSubjects.map(subject => {
+            const subjectTopics = subfolders.filter(topic => String(topic.subjectId || '') === String(subject.id));
+            return `<section class="course-subject-card">
+                <button type="button" class="course-subject-toggle" aria-expanded="false">
+                    <span class="course-subject-icon"><i class="fas fa-book"></i></span>
+                    <span class="course-subject-copy">
+                        <span class="course-subject-name">${escapeHtml(subject.name || 'Untitled subject')}</span>
+                        <span class="course-subject-code">${escapeHtml(subject.code || 'SUBJECT')}</span>
+                    </span>
+                    <span class="course-subject-meta">${subjectTopics.length} topic${subjectTopics.length===1?'':'s'}</span>
+                    <i class="fas fa-chevron-down course-subject-chevron"></i>
+                </button>
+                <div class="course-subject-topics">
+                    ${subjectTopics.length ? subjectTopics.map(sf => renderStudentTopicCard(sf, course, courseUnlocked)).join('') : '<p class="empty-state" style="font-size:11px;margin:5px 2px;">No topics have been added to this subject yet.</p>'}
                 </div>
-                <div class="course-desc-full">${descHtml}</div>
-                <div class="course-action-row">
-                    <span class="course-price-big">${course.price === 0 ? 'FREE' : `ZMW ${course.price}`}</span>
-                    ${statusBadgeHtml}
-                    ${actionButtonHtml}
-                </div>
-            </div>
-        </div>
-    `;
-
-    const container = document.getElementById('subfoldersContainer');
-
-        const subfolders = allSubfolders.filter(s => s.courseId === course.id);
-        const courseUnlocked = hasCourseContentAccess(course);
-        const coursePromoPreviewOnly = !courseUnlocked && hasActiveCourseTargetedPromotion(course);
-
-    if (coursePromoPreviewOnly) {
-        container.innerHTML = subfolders.length ? `
-            <div style="padding:12px 14px;margin-bottom:10px;border:1px solid rgba(245,176,66,.35);border-radius:14px;background:rgba(245,176,66,.08);color:var(--text);font-size:.78rem;font-weight:700;">
-                <i class="fas fa-lock" style="color:var(--gold-dark);"></i> Course preview — topics are listed below. Unlock this course by completing payment or applying the available promotion.
-            </div>
-            ${subfolders.map(sf => `<div class="subfolder-item ca-course-promo-locked" style="margin-bottom:8px;opacity:.78;pointer-events:none;">
-                <div class="subfolder-header" aria-disabled="true" style="cursor:not-allowed;pointer-events:none;">
-                    <div style="display:flex;align-items:center;gap:10px;font-weight:800;font-size:.82rem;color:var(--text);"><i class="fas fa-lock" style="color:var(--gold-dark);"></i>${escapeHtml(sf.name)}</div>
-                    <span style="font-size:.65rem;font-weight:800;color:var(--text-secondary);">LOCKED</span>
-                </div>
-            </div>`).join('')}` : '<p class="empty-state">No topics in this course yet.</p>';
-    } else if (subfolders.length === 0) {
-        container.innerHTML = '<p class="empty-state">No topics in this course yet.</p>';
+            </section>`;
+        }).join('');
+        const unassignedTopics = subfolders.filter(topic => !topic.subjectId || !courseSubjects.some(s => String(s.id) === String(topic.subjectId)));
+        container.innerHTML = `<div class="course-subject-groups">
+            ${subjectCards}
+            ${unassignedTopics.length ? `<section class="course-unassigned-wrap">
+                <h3 class="course-unassigned-title"><i class="fas fa-folder-open"></i> Other course topics</h3>
+                <div class="course-unassigned-topics">${unassignedTopics.map(sf => renderStudentTopicCard(sf, course, courseUnlocked)).join('')}</div>
+            </section>` : ''}
+        </div>`;
+        if (!courseSubjects.length && !unassignedTopics.length) {
+            container.innerHTML = '<p class="empty-state">No subjects or topics have been added to this course yet.</p>';
+        }
+.</p>';
     } else {
 
         container.innerHTML = subfolders.map(sf => {
@@ -17187,6 +17262,16 @@ function renderCourseDetail(course) {
             </div>`;
         }).join('');
     }
+
+
+    document.querySelectorAll('.course-subject-toggle').forEach(button => {
+        button.addEventListener('click', () => {
+            const card = button.closest('.course-subject-card');
+            if (!card) return;
+            card.classList.toggle('open');
+            button.setAttribute('aria-expanded', card.classList.contains('open') ? 'true' : 'false');
+        });
+    });
 
     document.querySelectorAll('.subfolder-header').forEach(header => {
         header.addEventListener('click', (event) => {
@@ -22816,7 +22901,32 @@ function renderStudentCAResults() {
             .student-ca-status{font-size:10px;font-weight:800;border-radius:20px;padding:4px 8px;display:inline-block;background:#fff3df;color:#8b5a12}
             .student-ca-status.done{background:#e8f8ef;color:#167345}
             @media(max-width:600px){.student-ca-profile{grid-template-columns:1fr 1fr}}
-        </style>`);
+        
+/* UTOM learner course topics: compact, subject-first navigation */
+.course-subject-groups{display:grid;gap:9px;margin:10px 0 18px}
+.course-subject-card{border:1px solid #e6eaf0;border-radius:13px;background:#fff;overflow:hidden;box-shadow:0 2px 8px rgba(15,23,42,.035)}
+.course-subject-toggle{width:100%;display:flex;align-items:center;gap:10px;padding:12px 13px;background:#fff;border:0;text-align:left;color:#1f2937;cursor:pointer}
+.course-subject-icon{width:32px;height:32px;flex:0 0 32px;display:grid;place-items:center;border-radius:10px;background:#eef4ff;color:#315da8;font-size:13px}
+.course-subject-copy{min-width:0;flex:1}
+.course-subject-name{display:block;font-size:13px;font-weight:750;line-height:1.25}
+.course-subject-code{display:block;margin-top:3px;color:#8792a2;font-size:10px;font-weight:650;letter-spacing:.04em}
+.course-subject-meta{display:flex;align-items:center;gap:7px;color:#788394;font-size:10px;white-space:nowrap}
+.course-subject-chevron{color:#8792a2;font-size:11px;transition:transform .2s}
+.course-subject-card.open .course-subject-chevron{transform:rotate(180deg)}
+.course-subject-topics{display:none;padding:0 9px 9px;background:#fbfcfe}
+.course-subject-card.open .course-subject-topics{display:grid;gap:7px}
+.course-unassigned-wrap{margin-top:15px}
+.course-unassigned-title{display:flex;align-items:center;gap:8px;margin:0 0 8px;color:#536173;font-size:11px;font-weight:800;letter-spacing:.04em;text-transform:uppercase}
+.course-unassigned-title:after{content:"";height:1px;background:#e8edf3;flex:1}
+.course-unassigned-topics{display:grid;gap:7px}
+#subfoldersContainer .subfolder-item{margin:0;border-radius:10px;box-shadow:none;border:1px solid #e8edf2;background:#fff}
+#subfoldersContainer .subfolder-header{padding:9px 11px;min-height:43px;font-size:12px;background:#fff;gap:7px}
+#subfoldersContainer .subfolder-header i:first-child{font-size:12px;margin-right:2px}
+#subfoldersContainer .subfolder-header .folder-counts{gap:8px;font-size:10px;margin-right:4px}
+#subfoldersContainer .subfolder-content{padding:8px 10px}
+@media(max-width:520px){.course-subject-toggle{padding:10px}.course-subject-icon{width:29px;height:29px;flex-basis:29px}.course-subject-name{font-size:12px}.course-subject-meta{font-size:9px}}
+
+</style>`);
         html.push(`<div class="student-ca-profile">
             <div><span>Student name</span><strong>${studentCASafe(profile.name)}</strong></div>
             <div><span>Student number</span><strong>${studentCASafe(profile.studentNumber)}</strong></div>
