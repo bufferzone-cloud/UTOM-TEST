@@ -23199,7 +23199,8 @@ case 'classNoteMedia':
                 if (course) {
                     selectedCourse = course;
                     renderCourseDetail(course);
-                    document.getElementById('courseDetailTitle').innerText = course.name;
+                    const _courseTitleEl = document.getElementById('courseDetailTitle');
+                    if (_courseTitleEl) _courseTitleEl.innerText = course.name || 'Course details';
                 } else if (selectedCourse) {
                     renderCourseDetail(selectedCourse);
                 } else {
@@ -24361,12 +24362,19 @@ const _utomPopupReadPath=id=>`userNotificationReads/${currentUser.uid}/${id}`;
 const _utomOldCheckPopups=checkScheduledPopups;
 checkScheduledPopups=async function(){
   if(!currentUser)return;const data=window._inAppNotifs||{},now=Date.now();
+  const _utomToStringArray = value => {
+    if (Array.isArray(value)) return value.filter(v => v !== null && v !== undefined).map(String);
+    if (value && typeof value === 'object') return Object.values(value).filter(v => v !== null && v !== undefined).map(v => String(v));
+    if (typeof value === 'string' && value.trim()) return value.split(/[,,]/).map(v => v.trim()).filter(Boolean);
+    return [];
+  };
+  const _utomUserRegisterSet = new Set(_utomToStringArray(userRegisterIds));
   for(const [id,n] of Object.entries(data)){
-    if(n.active===false)continue;
+    if(!n || typeof n !== 'object' || n.active===false)continue;
     const recipient=n.recipientType||'all';let eligible=recipient==='all';
-    const direct=(n.userIds||[]).map(String).includes(String(currentUser.uid));
-    const registerIds=(n.registerIds||[]).map(String);
-    const registerMatch=registerIds.some(x=>userRegisterIds.has(x));
+    const direct=_utomToStringArray(n.userIds).includes(String(currentUser.uid));
+    const registerIds=_utomToStringArray(n.registerIds);
+    const registerMatch=registerIds.some(x=>_utomUserRegisterSet.has(x));
     if(recipient==='specific')eligible=direct||registerMatch;
     if(recipient==='register'||recipient==='allRegisters')eligible=registerMatch;
     if(!eligible)continue;
