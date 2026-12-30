@@ -12003,7 +12003,7 @@ function _promoFindProgramForItem(item, itemType) {
         return allPrograms.find(p => String(p.id) === String(item.id)) || item;
     }
     let programId = item.programId || item.parentProgramId || '';
-    if (itemType === 'subfolder' && !programId && item.courseId) {
+    if ((itemType === 'subfolder' || itemType === 'subject') && !programId && item.courseId) {
         const parentCourse = allCourses.find(c => String(c.id) === String(item.courseId));
         programId = parentCourse?.programId || parentCourse?.parentProgramId || '';
     }
@@ -12071,10 +12071,13 @@ function promoAppliesToItem(p, item, itemType) {
     const targetScope = p.targetScopeType || '';
     const targetCourse = p.targetCourseId || (targetScope === 'course' ? p.targetScopeId : '') || '';
     const targetSubfolder = p.targetSubfolderId || (targetScope === 'subfolder' ? p.targetScopeId : '') || '';
+    const targetSubject = p.targetSubjectId || (targetScope === 'subject' ? p.targetScopeId : '') || '';
     const targetProgram = p.targetProgramId || (targetScope === 'program' ? p.targetScopeId : '') || '';
 
     if (p.applicableTo === 'courses' && itemType !== 'course') return false;
     if (p.applicableTo === 'subfolders' && itemType !== 'subfolder') return false;
+    if (p.applicableTo === 'subjects' && itemType !== 'subject') return false;
+    if (p.applicableTo === 'specific-subject' && (itemType !== 'subject' || String(item.id) !== String(p.applicableSubjectId))) return false;
     if (p.applicableTo === 'specific-course' && (itemType !== 'course' || String(item.id) !== String(p.applicableCourseId))) return false;
     if (p.applicableTo === 'specific-subfolder' && (itemType !== 'subfolder' || String(item.id) !== String(p.applicableSubfolderId))) return false;
 
@@ -12084,6 +12087,7 @@ function promoAppliesToItem(p, item, itemType) {
     }
     if (targetCourse && (itemType !== 'course' || String(item.id) !== String(targetCourse))) return false;
     if (targetSubfolder && (itemType !== 'subfolder' || String(item.id) !== String(targetSubfolder))) return false;
+    if (targetSubject && (itemType !== 'subject' || String(item.id) !== String(targetSubject))) return false;
     return true;
 }
 
@@ -12097,6 +12101,7 @@ function getPromoTargetDescription(p) {
     const program = programId ? allPrograms.find(x => String(x.id) === String(programId)) : null;
     const course = courseId ? allCourses.find(x => String(x.id) === String(courseId)) : null;
     const subfolder = subfolderId ? allSubfolders.find(x => String(x.id) === String(subfolderId)) : null;
+    const subject = subjectId ? allSubjects.find(x => String(x.id) === String(subjectId)) : null;
     const parts = [];
 
     const parentProgramId = course?.programId ||
@@ -12107,14 +12112,16 @@ function getPromoTargetDescription(p) {
     if (resolvedProgramId) parts.push(`Program: ${resolvedProgram?.name || 'Selected program'}`);
 
     if (courseId) parts.push(`Course: ${course?.name || 'Selected course'}`);
+    if (subjectId) parts.push(`Subject: ${subject?.name || 'Selected subject'}`);
     if (subfolderId) {
         const parent = subfolder ? allCourses.find(x => String(x.id) === String(subfolder.courseId)) : null;
         parts.push(`Topic: ${parent ? parent.name + ' › ' : ''}${subfolder?.name || 'Selected topic'}`);
     }
 
-    if (!courseId && !subfolderId) {
+    if (!courseId && !subfolderId && !subjectId) {
         if (p.applicableTo === 'courses') parts.push('All courses');
         else if (p.applicableTo === 'subfolders') parts.push('All topics');
+        else if (p.applicableTo === 'subjects') parts.push('All subjects');
         else if (p.applicableTo === 'specific-course') parts.push(`Course: ${course?.name || 'Selected course'}`);
         else if (p.applicableTo === 'specific-subfolder') parts.push(`Topic: ${subfolder?.name || 'Selected topic'}`);
         else if (!parts.length) parts.push('All courses and topics');
@@ -12446,6 +12453,8 @@ function rebuildApprovedFromBothSources() {
     approvedCoursesData = {};
     approvedSubfolders.clear();
     approvedSubfoldersData = {};
+    approvedSubjects.clear();
+    approvedSubjectsData = {};
     approvedPrograms.clear();
     approvedProgramsData = {};
 
@@ -12464,7 +12473,10 @@ function rebuildApprovedFromBothSources() {
             lecturerId: d.lecturerId || '',
             _source: isLecturer ? 'lecturer' : 'admin'
         };
-        if (itemType === 'subfolder') {
+        if (itemType === 'subject') {
+            approvedSubjects.add(id);
+            approvedSubjectsData[id] = record;
+        } else if (itemType === 'subfolder') {
             approvedSubfolders.add(id);
             approvedSubfoldersData[id] = record;
         } else if (itemType === 'program') {
@@ -15400,6 +15412,8 @@ async function loadApprovedCourses(uid) {
             approvedCoursesData = {};
             approvedSubfolders.clear();
             approvedSubfoldersData = {};
+            approvedSubjects.clear();
+            approvedSubjectsData = {};
 
             const combined = { ..._adminApprovedPurchases, ..._lecturerApprovedPurchases };
 
@@ -15419,7 +15433,10 @@ async function loadApprovedCourses(uid) {
                     _source:        isLecturer ? 'lecturer' : 'admin'
                 };
 
-               if (itemType === 'subfolder') {
+               if (itemType === 'subject') {
+    approvedSubjects.add(id);
+    approvedSubjectsData[id] = record;
+} else if (itemType === 'subfolder') {
     approvedSubfolders.add(id);
     approvedSubfoldersData[id] = record;
 } else if (itemType === 'program') {
@@ -15471,13 +15488,16 @@ async function loadPendingPurchases(uid) {
             allUserTransactions = [];
             pendingPurchases = {};
             pendingSubfolders = {};
+            pendingSubjects = {};
             pendingPrograms = {}; 
 
             // ---- Admin pending ----
             Object.entries(pendingAdminData).forEach(([txId, tx]) => {
                 allUserTransactions.push({ id: txId, ...tx, source: 'pending', _source: 'admin' });
                if (tx.status === 'pending') {
-    if (tx.itemType === 'subfolder') {
+    if (tx.itemType === 'subject') {
+        pendingSubjects[tx.itemId] = { amount: tx.amount, txId, _source: 'admin' };
+    } else if (tx.itemType === 'subfolder') {
         pendingSubfolders[tx.itemId] = { amount: tx.amount, txId, _source: 'admin' };
     } else if (tx.itemType === 'program') {
         pendingPrograms[tx.itemId] = { amount: tx.amount, txId, _source: 'admin' };
@@ -15491,7 +15511,9 @@ async function loadPendingPurchases(uid) {
             Object.entries(pendingLecturerData).forEach(([txId, tx]) => {
                 allUserTransactions.push({ id: txId, ...tx, source: 'pending', _source: 'lecturer' });
                 if (tx.status === 'pending') {
-                    if (tx.itemType === 'subfolder') {
+                    if (tx.itemType === 'subject') {
+                        pendingSubjects[tx.itemId] = { amount: tx.amount, txId, _source: 'lecturer' };
+                    } else if (tx.itemType === 'subfolder') {
                         pendingSubfolders[tx.itemId] = { amount: tx.amount, txId, _source: 'lecturer' };
                     } else if (!tx.itemType || tx.itemType === 'course') {
                         pendingPurchases[tx.itemId] = { amount: tx.amount, txId, _source: 'lecturer' };
@@ -16251,7 +16273,45 @@ function downloadReceiptHTML(tx) {
         <script>
             window.print();
         <\/script>
-    </body>
+    
+<style id="utom-student-subject-access-fixes">
+/* Student course / subject / topic layout and access-status fixes */
+#courseDetailContainer, #courseHeroContainer, #subfoldersContainer {width:100%;max-width:100%;min-width:0;box-sizing:border-box}
+#subfoldersContainer *, #courseHeroContainer * {box-sizing:border-box}
+#subfoldersContainer .utom-subject-grid {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:14px;width:100%;align-items:stretch}
+#subfoldersContainer .utom-subject-course-card {min-width:0;max-width:100%;height:100%;display:flex;flex-direction:column;overflow:hidden;border:1px solid var(--border-color);border-radius:16px;background:var(--card-bg);cursor:pointer;transition:transform .2s ease,box-shadow .2s ease}
+#subfoldersContainer .utom-subject-course-card:hover {transform:translateY(-2px);box-shadow:var(--shadow-md)}
+#subfoldersContainer .utom-subject-course-card .course-card-img-wrapper {position:relative;min-height:100px;height:100px;flex:0 0 100px}
+#subfoldersContainer .utom-subject-course-card .course-card-body {padding:12px;min-width:0;flex:1}
+#subfoldersContainer .utom-subject-course-card h4 {font-size:14px;line-height:1.35;overflow-wrap:anywhere;margin:0 0 6px}
+#subfoldersContainer .utom-subject-course-meta {font-size:11px;color:var(--text-secondary)}
+#subfoldersContainer .utom-subject-course-open {display:inline-flex;align-items:center;gap:7px;font-size:11px;font-weight:800}
+#subfoldersContainer .utom-subject-course-card .course-card-actions {padding:10px 12px;border-top:1px solid var(--border-color);margin-top:auto}
+.utom-subject-promo-chip {position:absolute;right:7px;bottom:7px;background:#087f5b;color:white;padding:4px 7px;border-radius:20px;font-size:8px;font-weight:900}
+.utom-subject-access-row {display:flex;flex-wrap:wrap;gap:5px;margin-top:9px}
+.utom-access-pill {display:inline-flex;align-items:center;padding:4px 7px;border-radius:20px;font-size:9px;font-weight:850;line-height:1.2}
+.utom-access-pill.free,.utom-access-pill.enrolled {background:rgba(46,204,113,.13);color:#16834a}
+.utom-access-pill.paid {background:rgba(245,176,66,.16);color:#a65d00}
+.utom-access-pill.pending {background:rgba(230,126,34,.13);color:#b45309}
+.utom-access-pill.promo {background:rgba(8,127,91,.12);color:#087f5b}
+.utom-subject-detail-access {display:inline-flex;margin-top:7px;padding:5px 9px;border-radius:20px;background:rgba(245,176,66,.14);color:var(--gold-dark);font-size:10px;font-weight:850}
+.utom-subject-locked-panel {display:flex;flex-direction:column;align-items:center;text-align:center;gap:9px;padding:22px 15px;margin:8px 0;border:1px solid rgba(245,176,66,.35);border-radius:16px;background:var(--card-bg);color:var(--text)}
+.utom-subject-locked-panel>i {font-size:25px;color:var(--gold-dark)}
+.utom-subject-locked-panel strong {font-size:13px;line-height:1.5}
+.utom-subject-locked-panel p {font-size:11px;color:var(--text-secondary)}
+.utom-subject-unlock-btn {border:0;border-radius:25px;padding:10px 16px;background:linear-gradient(135deg,var(--gold),var(--orange));color:#fff;font-weight:850;font-size:11px;cursor:pointer}
+#subfoldersContainer .subfolder-item {width:100%;max-width:100%;min-width:0;overflow:hidden;border-radius:13px}
+#subfoldersContainer .subfolder-header {display:flex;align-items:center;justify-content:space-between;gap:10px;min-width:0;flex-wrap:wrap;padding:12px}
+#subfoldersContainer .subfolder-header>div:first-child {min-width:0;flex:1;overflow-wrap:anywhere;gap:7px}
+#subfoldersContainer .subfolder-content {width:100%;min-width:0;overflow:hidden;padding:10px}
+#subfoldersContainer .videos-scroll-container {display:flex;gap:10px;overflow-x:auto;max-width:100%;padding:4px 1px 10px}
+#subfoldersContainer .docs-list {display:grid;grid-template-columns:minmax(0,1fr);gap:8px;width:100%}
+#subfoldersContainer .subfolder-price-badge {display:inline-flex;align-items:center;gap:4px;max-width:100%;white-space:normal;overflow-wrap:anywhere}
+@media(max-width:520px){#subfoldersContainer .utom-subject-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}#subfoldersContainer .utom-subject-course-card .course-card-img-wrapper{height:82px;min-height:82px;flex-basis:82px}#subfoldersContainer .utom-subject-course-card h4{font-size:12px}#subfoldersContainer .utom-subject-course-card .course-card-body{padding:9px}#subfoldersContainer .utom-subject-course-card .course-card-actions{padding:8px 9px}}
+@media(max-width:360px){#subfoldersContainer .utom-subject-grid{grid-template-columns:minmax(0,1fr)}}
+</style>
+
+</body>
     </html>`;
 
     const blob = new Blob([htmlContent], { type: 'text/html' });
@@ -17172,7 +17232,8 @@ function sortVideosByAdminOrder(list) {
             const sfPending = pendingSubfolders[sf.id] !== undefined;
 
             // Content is playable only if the course is unlocked AND the subfolder is free/purchased
-            const sfContentUnlocked = courseUnlocked && (!sfIsPaid || sfApproved);
+            const subjectGateOpen = !selectedSubject || Number(selectedSubject.price || 0) <= 0 || approvedSubjects.has(selectedSubject.id);
+            const sfContentUnlocked = courseUnlocked && subjectGateOpen && (!sfIsPaid || sfApproved);
 
             // Price / status badge
             let priceBadge = '';
@@ -17310,19 +17371,31 @@ function renderCourseDetail(course, selectedSubjectId = null) {
     if (!selectedSubjectId) {
         const subjectCards = courseSubjects.map((subject, index) => {
             const count = courseTopics.filter(topic => String(topic.subjectId || '') === String(subject.id)).length;
+            const subjectPrice = Number(subject.price || 0);
+            const subjectPaid = subjectPrice > 0;
+            const subjectApproved = approvedSubjects.has(subject.id);
+            const subjectPending = pendingSubjects[subject.id] !== undefined;
+            const subjectPromos = (activePromotions || []).filter(p => isPromoForCurrentUser(p, subject, 'subject') && promoAppliesToItem(p, subject, 'subject'));
+            const subjectHasPromo = subjectPromos.length > 0;
+            const subjectCanOpen = !subjectPaid || subjectApproved;
             const palettes = ['#245f9e','#7051a5','#168477','#b7791f','#bd526d','#4f5fc0'];
             const bgColor = palettes[index % palettes.length];
             const initial = String(subject.name || 'S').trim().charAt(0).toUpperCase();
             return `<div role="button" tabindex="0" class="course-card-wrapper utom-subject-course-card" data-subject-id="${escapeHtml(subject.id)}">
                 <div class="course-card-img-wrapper" style="background:linear-gradient(135deg,${bgColor},#172f50);display:flex;align-items:center;justify-content:center;">
                     <span class="utom-subject-course-initial">${escapeHtml(initial)}</span>
-                    <span class="course-badge free">SUBJECT</span>
+                    <span class="course-badge ${subjectPaid ? 'paid' : 'free'}">${subjectPaid ? 'PAID SUBJECT' : 'FREE SUBJECT'}</span>
+                    ${subjectHasPromo ? '<span class="utom-subject-promo-chip"><i class="fas fa-tags"></i> PROMOTION</span>' : ''}
                 </div>
                 <div class="course-card-body">
                     <h4>${escapeHtml(subject.name || 'Untitled subject')}</h4>
                     <div class="utom-subject-course-meta"><i class="fas fa-layer-group"></i> ${count} topic${count === 1 ? '' : 's'}</div>
+                    <div class="utom-subject-access-row">
+                        ${subjectApproved ? '<span class="utom-access-pill enrolled">✓ Unlocked</span>' : subjectPending ? '<span class="utom-access-pill pending">Payment pending</span>' : subjectPaid ? `<span class="utom-access-pill paid">ZMW ${subjectPrice.toFixed(2)}</span>` : '<span class="utom-access-pill free">Free access</span>'}
+                        ${subjectHasPromo ? '<span class="utom-access-pill promo">Offer available</span>' : ''}
+                    </div>
                 </div>
-                <div class="course-card-actions"><span class="utom-subject-course-open">Open Subject <i class="fas fa-arrow-right"></i></span></div>
+                <div class="course-card-actions"><span class="utom-subject-course-open">${subjectCanOpen ? 'Open Subject' : subjectPending ? 'View Payment' : 'Unlock Subject'} <i class="fas fa-arrow-right"></i></span></div>
             </div>`;
         }).join('');
         const unassigned = courseTopics.filter(topic => !topic.subjectId || !courseSubjects.some(subject => String(subject.id) === String(topic.subjectId)));
@@ -17337,6 +17410,12 @@ function renderCourseDetail(course, selectedSubjectId = null) {
             ${!courseSubjects.length && !unassigned.length ? '<p class="empty-state">No subjects have been added to this course yet.</p>' : ''}`;
         container.querySelectorAll('.utom-subject-course-card').forEach(card => {
             const openSubject = () => {
+            const chosenSubject = courseSubjects.find(x => String(x.id) === String(card.dataset.subjectId));
+            if (chosenSubject && Number(chosenSubject.price || 0) > 0 && !approvedSubjects.has(chosenSubject.id)) {
+                if (pendingSubjects[chosenSubject.id] !== undefined) { showPendingPaymentModal(chosenSubject); return; }
+                openPaymentPage(chosenSubject, 'subject');
+                return;
+            }
             renderCourseDetail(course, card.dataset.subjectId);
             const target = document.getElementById('subfoldersContainer');
             if (target) target.scrollIntoView({behavior:'smooth', block:'start'});
@@ -17361,7 +17440,7 @@ function renderCourseDetail(course, selectedSubjectId = null) {
         ? courseTopics.filter(topic => !topic.subjectId || !courseSubjects.some(subject => String(subject.id) === String(topic.subjectId)))
         : courseTopics.filter(topic => String(topic.subjectId || '') === String(selectedSubjectId));
     const subjectHeading = selectedSubjectId === '__other__' ? 'Other course topics' : (selectedSubject?.name || 'Subject topics');
-    container.innerHTML = `<section class="utom-subject-detail-banner"><div class="utom-subject-detail-topline"><button type="button" class="utom-back-subjects"><i class="fas fa-arrow-left"></i> All subjects</button><span><i class="fas fa-book-open"></i> SUBJECT CONTENT</span></div><div class="utom-subject-detail-main"><div class="utom-subject-detail-symbol"><i class="fas fa-book-reader"></i></div><div><span class="utom-eyebrow">${escapeHtml(course.name || 'Course')} <i class="fas fa-angle-right"></i> LEARNING SUBJECT</span><h2>${escapeHtml(subjectHeading)}</h2><p>Study materials and learning topics organised under this subject.</p></div></div><div class="utom-subject-detail-footer"><span><i class="fas fa-list-check"></i> ${subfolders.length} topic${subfolders.length === 1 ? '' : 's'} in this subject</span><span>TOPIC LIBRARY <i class="fas fa-arrow-down"></i></span></div></section>`;
+    container.innerHTML = `<section class="utom-subject-detail-banner"><div class="utom-subject-detail-topline"><button type="button" class="utom-back-subjects"><i class="fas fa-arrow-left"></i> All subjects</button><span><i class="fas fa-book-open"></i> SUBJECT CONTENT</span></div><div class="utom-subject-detail-main"><div class="utom-subject-detail-symbol"><i class="fas fa-book-reader"></i></div><div><span class="utom-eyebrow">${escapeHtml(course.name || 'Course')} <i class="fas fa-angle-right"></i> LEARNING SUBJECT</span><h2>${escapeHtml(subjectHeading)}</h2><p>Study materials and learning topics organised under this subject.</p><div class="utom-subject-detail-access">${selectedSubject && Number(selectedSubject.price || 0) > 0 ? (approvedSubjects.has(selectedSubject.id) ? '✓ Subject unlocked' : 'ZMW '+Number(selectedSubject.price).toFixed(2)+' · Paid subject') : 'Free subject'}</div></div></div><div class="utom-subject-detail-footer"><span><i class="fas fa-list-check"></i> ${subfolders.length} topic${subfolders.length === 1 ? '' : 's'} in this subject</span><span>TOPIC LIBRARY <i class="fas fa-arrow-down"></i></span></div></section>`;
     const topicList = document.createElement('div');
     topicList.className = 'utom-subject-topic-list';
     container.appendChild(topicList);
@@ -17369,9 +17448,18 @@ function renderCourseDetail(course, selectedSubjectId = null) {
     if (backButton) backButton.addEventListener('click', () => renderCourseDetail(course));
 
         const topicContentContainer = topicList;
+        const subjectIsPaid = selectedSubject && Number(selectedSubject.price || 0) > 0;
+        const subjectIsUnlocked = !subjectIsPaid || approvedSubjects.has(selectedSubject?.id);
+        const subjectPending = selectedSubject && pendingSubjects[selectedSubject.id] !== undefined;
+        const subjectPromoAvailable = selectedSubject && (activePromotions || []).some(p => isPromoForCurrentUser(p, selectedSubject, 'subject') && promoAppliesToItem(p, selectedSubject, 'subject'));
         const coursePromoPreviewOnly = !courseUnlocked && hasActiveCourseTargetedPromotion(course);
 
-    if (coursePromoPreviewOnly) {
+    if (selectedSubject && subjectIsPaid && !subjectIsUnlocked) {
+        const subjectMessage = subjectPending ? 'Your subject payment is awaiting approval.' : subjectPromoAvailable ? 'This subject is paid. An eligible promotion is available at checkout.' : 'Unlock this subject to access its topics and learning materials.';
+        topicContentContainer.innerHTML = `<div class="utom-subject-locked-panel"><i class="fas fa-lock"></i><strong>${escapeHtml(subjectMessage)}</strong><p>${subjectPromoAvailable ? 'Open checkout to apply your promotion.' : 'Complete payment to unlock this subject.'}</p><button type="button" class="utom-subject-unlock-btn">${subjectPending ? 'Payment pending' : 'Unlock subject · ZMW '+Number(selectedSubject.price || 0).toFixed(2)}</button></div>`;
+        const unlockBtn = topicContentContainer.querySelector('.utom-subject-unlock-btn');
+        if (unlockBtn && !subjectPending) unlockBtn.addEventListener('click', () => openPaymentPage(selectedSubject, 'subject'));
+    } else if (coursePromoPreviewOnly) {
         topicContentContainer.innerHTML = subfolders.length ? `
             <div style="padding:12px 14px;margin-bottom:10px;border:1px solid rgba(245,176,66,.35);border-radius:14px;background:rgba(245,176,66,.08);color:var(--text);font-size:.78rem;font-weight:700;">
                 <i class="fas fa-lock" style="color:var(--gold-dark);"></i> Course preview — topics are listed below. Unlock this course by completing payment or applying the available promotion.
@@ -17400,7 +17488,8 @@ function renderCourseDetail(course, selectedSubjectId = null) {
             const sfPending = pendingSubfolders[sf.id] !== undefined;
 
             // Content is playable only if the course is unlocked AND the subfolder is free/purchased
-            const sfContentUnlocked = courseUnlocked && (!sfIsPaid || sfApproved);
+            const subjectGateOpen = !selectedSubject || Number(selectedSubject.price || 0) <= 0 || approvedSubjects.has(selectedSubject.id);
+            const sfContentUnlocked = courseUnlocked && subjectGateOpen && (!sfIsPaid || sfApproved);
 
             // Price / status badge
             let priceBadge = '';
@@ -17480,6 +17569,12 @@ function renderCourseDetail(course, selectedSubjectId = null) {
             // A paid course can be previewed, but its subfolders cannot be opened
             // until the course purchase (or parent programme purchase) is approved.
             if (!hasCourseContentAccess(course)) return;
+            const currentSubject = allSubjects.find(subject => String(subject.id) === String(sf.subjectId || selectedSubjectId));
+            if (currentSubject && Number(currentSubject.price || 0) > 0 && !approvedSubjects.has(currentSubject.id)) {
+                if (pendingSubjects[currentSubject.id] !== undefined) showPendingPaymentModal(currentSubject);
+                else openPaymentPage(currentSubject, 'subject');
+                return;
+            }
 
             // Separately priced subfolders also stay closed until approved.
             if (Number(sf.price || 0) > 0 && !approvedSubfolders.has(sf.id)) {
@@ -18744,8 +18839,12 @@ async function autoEnrollViaFreePromo(item, itemType, promo) {
 
     // Skip if already enrolled or pending
     const isSub = itemType === 'subfolder';
+    const isSubject = itemType === 'subject';
     const isProgram = itemType === 'program';
-    if (isSub) {
+    if (isSubject) {
+        if (approvedSubjects.has(item.id)) return false;
+        if (pendingSubjects[item.id] !== undefined) return false;
+    } else if (isSub) {
         if (approvedSubfolders.has(item.id)) return false;
         if (pendingSubfolders[item.id] !== undefined) return false;
     } else if (isProgram) {
@@ -18766,7 +18865,7 @@ async function autoEnrollViaFreePromo(item, itemType, promo) {
 
     const record = {
         itemTitle:       item.name || 'Item',
-        itemType:        isSub ? 'subfolder' : (isProgram ? 'program' : 'course'),
+        itemType:        isSubject ? 'subject' : (isSub ? 'subfolder' : (isProgram ? 'program' : 'course')),
         amount:          0,
         originalAmount:  originalPrice,
         promoId:         promo.id,
@@ -24968,5 +25067,43 @@ playVideoInPlayer = function(video){
 
 console.log('✅ UTOM Student — dual-source assessments & payments ready (admin + lecturer).');
 </script>
+
+<style id="utom-student-subject-access-fixes">
+/* Student course / subject / topic layout and access-status fixes */
+#courseDetailContainer, #courseHeroContainer, #subfoldersContainer {width:100%;max-width:100%;min-width:0;box-sizing:border-box}
+#subfoldersContainer *, #courseHeroContainer * {box-sizing:border-box}
+#subfoldersContainer .utom-subject-grid {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:14px;width:100%;align-items:stretch}
+#subfoldersContainer .utom-subject-course-card {min-width:0;max-width:100%;height:100%;display:flex;flex-direction:column;overflow:hidden;border:1px solid var(--border-color);border-radius:16px;background:var(--card-bg);cursor:pointer;transition:transform .2s ease,box-shadow .2s ease}
+#subfoldersContainer .utom-subject-course-card:hover {transform:translateY(-2px);box-shadow:var(--shadow-md)}
+#subfoldersContainer .utom-subject-course-card .course-card-img-wrapper {position:relative;min-height:100px;height:100px;flex:0 0 100px}
+#subfoldersContainer .utom-subject-course-card .course-card-body {padding:12px;min-width:0;flex:1}
+#subfoldersContainer .utom-subject-course-card h4 {font-size:14px;line-height:1.35;overflow-wrap:anywhere;margin:0 0 6px}
+#subfoldersContainer .utom-subject-course-meta {font-size:11px;color:var(--text-secondary)}
+#subfoldersContainer .utom-subject-course-open {display:inline-flex;align-items:center;gap:7px;font-size:11px;font-weight:800}
+#subfoldersContainer .utom-subject-course-card .course-card-actions {padding:10px 12px;border-top:1px solid var(--border-color);margin-top:auto}
+.utom-subject-promo-chip {position:absolute;right:7px;bottom:7px;background:#087f5b;color:white;padding:4px 7px;border-radius:20px;font-size:8px;font-weight:900}
+.utom-subject-access-row {display:flex;flex-wrap:wrap;gap:5px;margin-top:9px}
+.utom-access-pill {display:inline-flex;align-items:center;padding:4px 7px;border-radius:20px;font-size:9px;font-weight:850;line-height:1.2}
+.utom-access-pill.free,.utom-access-pill.enrolled {background:rgba(46,204,113,.13);color:#16834a}
+.utom-access-pill.paid {background:rgba(245,176,66,.16);color:#a65d00}
+.utom-access-pill.pending {background:rgba(230,126,34,.13);color:#b45309}
+.utom-access-pill.promo {background:rgba(8,127,91,.12);color:#087f5b}
+.utom-subject-detail-access {display:inline-flex;margin-top:7px;padding:5px 9px;border-radius:20px;background:rgba(245,176,66,.14);color:var(--gold-dark);font-size:10px;font-weight:850}
+.utom-subject-locked-panel {display:flex;flex-direction:column;align-items:center;text-align:center;gap:9px;padding:22px 15px;margin:8px 0;border:1px solid rgba(245,176,66,.35);border-radius:16px;background:var(--card-bg);color:var(--text)}
+.utom-subject-locked-panel>i {font-size:25px;color:var(--gold-dark)}
+.utom-subject-locked-panel strong {font-size:13px;line-height:1.5}
+.utom-subject-locked-panel p {font-size:11px;color:var(--text-secondary)}
+.utom-subject-unlock-btn {border:0;border-radius:25px;padding:10px 16px;background:linear-gradient(135deg,var(--gold),var(--orange));color:#fff;font-weight:850;font-size:11px;cursor:pointer}
+#subfoldersContainer .subfolder-item {width:100%;max-width:100%;min-width:0;overflow:hidden;border-radius:13px}
+#subfoldersContainer .subfolder-header {display:flex;align-items:center;justify-content:space-between;gap:10px;min-width:0;flex-wrap:wrap;padding:12px}
+#subfoldersContainer .subfolder-header>div:first-child {min-width:0;flex:1;overflow-wrap:anywhere;gap:7px}
+#subfoldersContainer .subfolder-content {width:100%;min-width:0;overflow:hidden;padding:10px}
+#subfoldersContainer .videos-scroll-container {display:flex;gap:10px;overflow-x:auto;max-width:100%;padding:4px 1px 10px}
+#subfoldersContainer .docs-list {display:grid;grid-template-columns:minmax(0,1fr);gap:8px;width:100%}
+#subfoldersContainer .subfolder-price-badge {display:inline-flex;align-items:center;gap:4px;max-width:100%;white-space:normal;overflow-wrap:anywhere}
+@media(max-width:520px){#subfoldersContainer .utom-subject-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}#subfoldersContainer .utom-subject-course-card .course-card-img-wrapper{height:82px;min-height:82px;flex-basis:82px}#subfoldersContainer .utom-subject-course-card h4{font-size:12px}#subfoldersContainer .utom-subject-course-card .course-card-body{padding:9px}#subfoldersContainer .utom-subject-course-card .course-card-actions{padding:8px 9px}}
+@media(max-width:360px){#subfoldersContainer .utom-subject-grid{grid-template-columns:minmax(0,1fr)}}
+</style>
+
 </body>
 </html>
