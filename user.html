@@ -17207,37 +17207,47 @@ function renderCourseDetail(course, selectedSubjectId = null) {
     if (!selectedSubjectId) {
         const subjectCards = courseSubjects.map((subject, index) => {
             const count = courseTopics.filter(topic => String(topic.subjectId || '') === String(subject.id)).length;
-            const palettes = ['blue','violet','teal','amber','rose','indigo'];
-            const palette = palettes[index % palettes.length];
-            const initials = String(subject.name || 'S').trim().split(/\s+/).slice(0,2).map(word => word.charAt(0)).join('').toUpperCase();
-            return `<button type="button" class="utom-subject-card utom-subject-${palette}" data-subject-id="${escapeHtml(subject.id)}">
-                <span class="utom-subject-card-top"><span class="utom-subject-icon"><i class="fas fa-book-open"></i></span><span class="utom-subject-index">SUBJECT ${String(index + 1).padStart(2,'0')}</span><i class="fas fa-arrow-up-right-from-square utom-subject-open-icon"></i></span>
-                <span class="utom-subject-copy"><strong>${escapeHtml(subject.name || 'Untitled subject')}</strong><small><i class="fas fa-layer-group"></i> ${count} topic${count === 1 ? '' : 's'} available</small></span>
-                <span class="utom-subject-card-bottom"><span>Explore subject</span><span class="utom-subject-topic-count">${String(count).padStart(2,'0')} <small>TOPICS</small></span></span>
-            </button>`;
+            const palettes = ['#245f9e','#7051a5','#168477','#b7791f','#bd526d','#4f5fc0'];
+            const bgColor = palettes[index % palettes.length];
+            const initial = String(subject.name || 'S').trim().charAt(0).toUpperCase();
+            return `<div role="button" tabindex="0" class="course-card-wrapper utom-subject-course-card" data-subject-id="${escapeHtml(subject.id)}">
+                <div class="course-card-img-wrapper" style="background:linear-gradient(135deg,${bgColor},#172f50);display:flex;align-items:center;justify-content:center;">
+                    <span class="utom-subject-course-initial">${escapeHtml(initial)}</span>
+                    <span class="course-badge free">SUBJECT</span>
+                </div>
+                <div class="course-card-body">
+                    <h4>${escapeHtml(subject.name || 'Untitled subject')}</h4>
+                    <div class="utom-subject-course-meta"><i class="fas fa-layer-group"></i> ${count} topic${count === 1 ? '' : 's'}</div>
+                </div>
+                <div class="course-card-actions"><span class="utom-subject-course-open">Open Subject <i class="fas fa-arrow-right"></i></span></div>
+            </div>`;
         }).join('');
         const unassigned = courseTopics.filter(topic => !topic.subjectId || !courseSubjects.some(subject => String(subject.id) === String(topic.subjectId)));
-        const otherCard = unassigned.length ? `<button type="button" class="utom-subject-card utom-other-subject" data-subject-id="__other__">
-            <span class="utom-subject-icon"><i class="fas fa-folder-open"></i></span>
-            <span class="utom-subject-copy"><strong>Other course topics</strong><small>${unassigned.length} topic${unassigned.length === 1 ? '' : 's'}</small></span>
-            <i class="fas fa-chevron-right utom-subject-arrow"></i>
-        </button>` : '';
+        const otherCard = unassigned.length ? `<div role="button" tabindex="0" class="course-card-wrapper utom-subject-course-card utom-other-course-topics" data-subject-id="__other__">
+            <div class="course-card-img-wrapper" style="background:linear-gradient(135deg,#66758a,#29394d);display:flex;align-items:center;justify-content:center;"><span class="utom-subject-course-initial"><i class="fas fa-folder-open"></i></span><span class="course-badge free">TOPICS</span></div>
+            <div class="course-card-body"><h4>Other course topics</h4><div class="utom-subject-course-meta"><i class="fas fa-layer-group"></i> ${unassigned.length} topic${unassigned.length === 1 ? '' : 's'}</div></div>
+            <div class="course-card-actions"><span class="utom-subject-course-open">Open Topics <i class="fas fa-arrow-right"></i></span></div>
+        </div>` : '';
         container.innerHTML = `<section class="utom-course-content-banner"><div class="utom-course-banner-mark"><i class="fas fa-graduation-cap"></i></div><div class="utom-course-banner-copy"><span>YOUR LEARNING SPACE</span><h2>Explore this course</h2><p>Choose a subject below to access its learning topics, videos and study materials.</p></div><div class="utom-course-banner-stat"><strong>${courseSubjects.length}</strong><span>SUBJECTS</span></div></section>
             <div class="utom-subjects-heading"><div><span class="utom-eyebrow">COURSE LIBRARY <i class="fas fa-angle-right"></i> SUBJECTS</span><h2>Choose a subject</h2><p>Each card opens a separate subject and its topics.</p></div><span class="utom-count-pill"><i class="fas fa-book"></i> ${courseSubjects.length + (unassigned.length ? 1 : 0)} sections</span></div>
             <div class="utom-subject-grid">${subjectCards}${otherCard}</div>
             ${!courseSubjects.length && !unassigned.length ? '<p class="empty-state">No subjects have been added to this course yet.</p>' : ''}`;
-        container.querySelectorAll('.utom-subject-card').forEach(card => card.addEventListener('click', () => {
+        container.querySelectorAll('.utom-subject-course-card').forEach(card => {
+            const openSubject = () => {
             renderCourseDetail(course, card.dataset.subjectId);
             const target = document.getElementById('subfoldersContainer');
             if (target) target.scrollIntoView({behavior:'smooth', block:'start'});
-        }));
+            };
+            card.addEventListener('click', openSubject);
+            card.addEventListener('keydown', event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); openSubject(); } });
+        });
         const buyBtn = document.getElementById('buyCourseBtn');
         if (buyBtn) buyBtn.addEventListener('click', () => openPaymentPage(course, 'course'));
         const pendingBtn = document.getElementById('pendingCourseBtn');
         if (pendingBtn) pendingBtn.addEventListener('click', () => showPendingPaymentModal(course));
         const openBtn = document.getElementById('openCourseContentBtn');
         if (openBtn) openBtn.addEventListener('click', () => {
-            if (courseSubjects.length) container.querySelector('.utom-subject-card')?.scrollIntoView({behavior:'smooth', block:'center'});
+            if (courseSubjects.length) container.querySelector('.utom-subject-course-card')?.scrollIntoView({behavior:'smooth', block:'center'});
             else addNotification('info', 'No subjects or topics available yet.');
         });
         return;
@@ -23034,6 +23044,18 @@ function renderStudentCAResults() {
 .utom-subject-card{position:relative;display:flex;flex-direction:column;align-items:stretch;justify-content:space-between;min-height:158px;padding:15px 16px 13px;border:1px solid #e4eaf2;border-radius:16px;background:linear-gradient(155deg,#fff 0%,#fbfdff 100%);box-shadow:0 5px 16px rgba(20,45,75,.055);text-align:left;overflow:hidden;transition:transform .2s ease,border-color .2s ease,box-shadow .2s ease}
 .utom-subject-card:before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--subject-accent,#3678c8)}.utom-subject-card:after{content:"";position:absolute;width:105px;height:105px;right:-43px;top:-49px;border-radius:50%;background:var(--subject-soft,#edf4ff)}.utom-subject-card:hover{transform:translateY(-3px);border-color:var(--subject-accent,#3678c8);box-shadow:0 12px 24px rgba(20,45,75,.11)}.utom-subject-card-top{position:relative;z-index:1;display:flex;align-items:center;gap:9px}.utom-subject-icon{width:37px;height:37px;flex-basis:37px;border-radius:12px;background:var(--subject-soft,#edf4ff);color:var(--subject-accent,#3678c8);font-size:15px}.utom-subject-index{font-size:8px;letter-spacing:1.1px;font-weight:900;color:#8a97a8}.utom-subject-open-icon{margin-left:auto;color:var(--subject-accent,#3678c8);font-size:12px}.utom-subject-copy{position:relative;z-index:1;display:flex;flex-direction:column;gap:7px;margin:14px 0 12px}.utom-subject-copy strong{font-size:15px;line-height:1.3;color:#1c2c40;font-weight:850}.utom-subject-copy small{font-size:10px;color:#7c8999}.utom-subject-copy small i{margin-right:4px;color:var(--subject-accent,#3678c8)}.utom-subject-card-bottom{position:relative;z-index:1;display:flex;align-items:center;justify-content:space-between;padding-top:10px;border-top:1px solid #edf0f4;color:var(--subject-accent,#3678c8);font-size:10px;font-weight:850}.utom-subject-topic-count{display:flex;align-items:baseline;gap:4px;color:#26374d;font-size:13px;font-weight:900}.utom-subject-topic-count small{font-size:7px;letter-spacing:.7px;color:#8491a2}.utom-subject-blue{--subject-accent:#2869b2;--subject-soft:#eaf3ff}.utom-subject-violet{--subject-accent:#7654b8;--subject-soft:#f1edff}.utom-subject-teal{--subject-accent:#16877e;--subject-soft:#e7f8f5}.utom-subject-amber{--subject-accent:#b7791f;--subject-soft:#fff5df}.utom-subject-rose{--subject-accent:#c05270;--subject-soft:#fff0f3}.utom-subject-indigo{--subject-accent:#4f5fc0;--subject-soft:#eef0ff}.utom-other-subject{--subject-accent:#66758a;--subject-soft:#f0f3f6;background:linear-gradient(155deg,#fbfcfd,#f5f7f9)}
 .utom-subject-detail-banner{margin:8px 0 14px;padding:15px 17px 12px;border:1px solid #dce7f4;border-radius:17px;background:linear-gradient(135deg,#f4f8ff 0%,#fff 62%,#f8fbff 100%);box-shadow:0 5px 16px rgba(32,72,118,.05)}.utom-subject-detail-topline{display:flex;align-items:center;justify-content:space-between;gap:10px;padding-bottom:12px;border-bottom:1px solid #e5edf7}.utom-subject-detail-topline>span{font-size:8px;letter-spacing:1.1px;font-weight:900;color:#6681a2}.utom-subject-detail-topline>span i{margin-right:5px;color:#3976b8}.utom-back-subjects{display:inline-flex;align-items:center;gap:7px;padding:7px 11px;border:1px solid #d8e5f5;background:#fff;color:#285d98;border-radius:9px;font-size:10px;box-shadow:0 2px 5px rgba(30,70,110,.04)}.utom-subject-detail-main{display:flex;align-items:center;gap:13px;padding:15px 1px 13px}.utom-subject-detail-symbol{display:grid;place-items:center;flex:0 0 49px;width:49px;height:49px;border-radius:15px;background:linear-gradient(145deg,#1e5794,#3c83c4);color:#fff;font-size:20px;box-shadow:0 7px 15px rgba(39,103,163,.2)}.utom-subject-detail-main h2{margin:4px 0 3px;color:#1c3553;font-size:clamp(18px,2.4vw,23px);font-weight:900;letter-spacing:-.45px}.utom-subject-detail-main p{margin:0;color:#718198;font-size:10px}.utom-subject-detail-footer{display:flex;align-items:center;justify-content:space-between;gap:10px;padding-top:10px;border-top:1px solid #e5edf7;color:#52708f;font-size:9px;font-weight:800}.utom-subject-detail-footer span:last-child{font-size:8px;letter-spacing:.8px;color:#8a9bb0}
+.utom-subject-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(145px,1fr));gap:12px;align-items:stretch}
+.utom-subject-course-card{min-width:0;cursor:pointer;overflow:hidden;border-radius:13px;outline:none;transition:transform .18s ease,box-shadow .18s ease}
+.utom-subject-course-card:hover,.utom-subject-course-card:focus-visible{transform:translateY(-3px);box-shadow:0 10px 22px rgba(20,45,75,.14)}
+.utom-subject-course-card .course-card-img-wrapper{height:94px;min-height:94px;border-radius:13px 13px 0 0;background-size:cover;background-position:center;position:relative}
+.utom-subject-course-initial{font-size:35px;font-weight:900;color:#fff;text-shadow:0 3px 10px rgba(0,0,0,.22);text-transform:uppercase}
+.utom-subject-course-card .course-badge{position:absolute;top:7px;right:7px;left:auto;font-size:8px;padding:4px 7px;border-radius:20px}
+.utom-subject-course-card .course-card-body{padding:9px 10px 7px!important;min-height:52px}
+.utom-subject-course-card .course-card-body h4{font-size:12px!important;line-height:1.3!important;min-height:30px}
+.utom-subject-course-meta{font-size:9px;color:#7b8797;margin-top:5px}.utom-subject-course-meta i{color:#3976b8;margin-right:4px}
+.utom-subject-course-card .course-card-actions{display:flex!important;justify-content:flex-start;padding:0 10px 10px!important;border:0!important}
+.utom-subject-course-open{font-size:9px;font-weight:800;color:#326ba8}.utom-subject-course-open i{margin-left:4px}
+@media(max-width:560px){.utom-subject-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.utom-subject-course-card .course-card-img-wrapper{height:78px;min-height:78px}.utom-subject-course-initial{font-size:29px}.utom-subject-course-card .course-card-body{padding:7px 8px 5px!important}.utom-subject-course-card .course-card-body h4{font-size:11px!important}}
 @media(max-width:560px){.utom-course-content-banner{gap:11px;padding:15px 13px;border-radius:15px}.utom-course-banner-mark{width:42px;height:42px;flex-basis:42px;font-size:18px;border-radius:13px}.utom-course-banner-copy p{font-size:9px}.utom-course-banner-stat{min-width:48px;padding:6px 7px}.utom-course-banner-stat strong{font-size:22px}.utom-subject-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.utom-subject-card{min-height:146px;padding:12px 11px 10px;border-radius:13px}.utom-subject-copy strong{font-size:12px}.utom-subject-index{font-size:7px}.utom-subject-detail-banner{padding:12px}.utom-subject-detail-main{gap:10px}.utom-subject-detail-symbol{width:42px;height:42px;flex-basis:42px}.utom-subject-detail-footer{font-size:8px}}
 @media(max-width:360px){.utom-subject-grid{grid-template-columns:1fr}.utom-course-banner-stat{display:none}}
 </style>`);
