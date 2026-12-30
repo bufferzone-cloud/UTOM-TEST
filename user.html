@@ -23972,8 +23972,6 @@ const _utomIsComplete = async (v,quizOverride=null) => {
   const watched=Number(pr.watchedPercent||pr.percent||0)>=100;
   if(!watched)return false;
   const q=quizOverride||_utomCachedQuizForVideo(v);
-  // A required quiz must exist and be passed; watching alone is insufficient.
-  if(_utomIsVideoGate(v)&&!q)return false;
   const quizId=String(q?.id||v?.learningQuizId||'').trim();
   if(q&&quizId){
     const snap=await get(ref(db,`videoLearningQuizAttempts/${currentUser.uid}/${quizId}`));
@@ -23983,48 +23981,18 @@ const _utomIsComplete = async (v,quizOverride=null) => {
   }
   return true;
 };
-
-// Build the sequence only from videos in the same course AND topic.  This
-// prevents a quiz in another topic/course (or videos with missing course IDs)
-// from locking the selected video.
-const _utomVideoOrder = v => {
-  const course = String(v?.courseId || '');
-  const topic = String(_utomVideoTopicId(v) || '');
-  const rows = allVideos.map((item, originalIndex) => ({item, originalIndex}))
-    .filter(({item}) => {
-      const sameCourse = course
-        ? String(item?.courseId || '') === course
-        : !String(item?.courseId || '');
-      const itemTopic = String(_utomVideoTopicId(item) || '');
-      const sameTopic = topic ? itemTopic === topic : !itemTopic;
-      return sameCourse && sameTopic;
-    });
-  rows.sort((a,b) => {
-    const orderOf = x => {
-      for (const key of ['order','position','sortOrder','sequence','index']) {
-        const n = Number(x?.[key]);
-        if (x?.[key] !== undefined && x?.[key] !== null && Number.isFinite(n)) return n;
-      }
-      return NaN;
-    };
-    const ao=orderOf(a.item), bo=orderOf(b.item);
-    if (Number.isFinite(ao) && Number.isFinite(bo) && ao !== bo) return ao-bo;
-    if (Number.isFinite(ao) !== Number.isFinite(bo)) return Number.isFinite(ao) ? -1 : 1;
-    return a.originalIndex-b.originalIndex;
-  });
-  return rows.map(x=>x.item);
-};
+const _utomVideoOrder = v => allVideos.filter(x=>String(x.courseId||'')===String(v.courseId||'')).sort((a,b)=>(Number(a.order??a.position??a.createdAt)||0)-(Number(b.order??b.position??b.createdAt)||0));
 async function _utomCanOpenVideo(video){
-  // A video's own quiz never locks that same video.
-  const sequence=_utomVideoOrder(video);
-  const index=sequence.findIndex(x=>String(x.id)===String(video.id));
-  if(index<=0)return true;
+  const sequence=_utomVideoOrder(video), index=sequence.findIndex(x=>String(x.id)===String(video.id));
+  if(index<0)return true;
   for(let i=0;i<index;i++){
     const prior=sequence[i];
     const linkedQuiz=await _utomGetLinkedQuiz(prior);
-    if((_utomIsVideoGate(prior)&&!linkedQuiz) ||
-       (linkedQuiz && !(await _utomIsComplete(prior,linkedQuiz)))){
-      addNotification('warning',`Watch “${prior.title||'the previous video'}” to 100% and pass its quiz before opening another video.`);
+    // Only a video with an actual published quiz for this learner is a gate.
+    // Its own card is never locked; only videos after it are checked here.
+    const gate=!!linkedQuiz;
+    if(gate&&!(await _utomIsComplete(prior,linkedQuiz))){
+      addNotification('warning',`Complete “${prior.title||'the previous video'}” and pass its quiz before opening another video.`);
       return false;
     }
   }
@@ -24051,23 +24019,20 @@ function _utomLoadVimeo(){
   return _utomVimeoApiPromise;
 }
 async function _utomGetLinkedQuiz(video){
-  if(!video)return null;
-  const pointer=String(video.learningQuizId||'').trim();
-  const usable=q=>q && String(q.status||'').toLowerCase()==='published' && _utomQuizAudienceMatches(q);
+  const pointer=String(video?.learningQuizId||'').trim();
   try{
     if(pointer){
       const snap=await get(ref(db,`videoLearningQuizzes/${pointer}`));
       const q=snap.val();
-      if(usable(q))return {...q,id:pointer,videoId:q.videoId||video.id};
+      if(q&&q.status==='published'&&_utomQuizAudienceMatches(q))return {...q,id:pointer};
     }
-    const cached=Array.isArray(_utomLearningQuizzes)
-      ? _utomLearningQuizzes.find(q=>usable(q) && String(q.videoId||'')===String(video.id))
-      : null;
-    if(cached)return cached;
+    const cached=Array.isArray(_utomLearningQuizzes)?_utomLearningQuizzes.find(q=>String(q.videoId||'')===String(video?.id||'')):null;
+    if(cached&&cached.status==='published'&&_utomQuizAudienceMatches(cached))return cached;
+    // Fallback supports older video records where the pointer was not copied into allVideos.
     const allSnap=await get(ref(db,'videoLearningQuizzes'));
     const all=allSnap.val()||{};
     for(const [id,q] of Object.entries(all)){
-      if(usable(q) && String(q.videoId||'')===String(video.id))return {...q,id};
+      if(String(q?.videoId||'')===String(video?.id||'')&&q?.status==='published'&&_utomQuizAudienceMatches(q))return {...q,id};
     }
   }catch(err){console.warn('Could not resolve video-linked quiz',err);}
   return null;
@@ -24157,22 +24122,25 @@ function _utomBindVimeo(iframe,video){
 // The learner acknowledges the notice, watches the complete video, then the quiz opens.
 function _utomShowVideoQuizNotice(quizName){
   return new Promise(resolve=>{
-    document.getElementById('utomVideoQuizNoticeOverlay')?.remove();
+    // Use a regular fixed overlay instead of the native <dialog> API so the
+    // acknowledgement popup is reliable across supported mobile browsers.
+    const old=document.getElementById('utomVideoQuizNoticeOverlay');
+    if(old)old.remove();
     const overlay=document.createElement('div');
     overlay.id='utomVideoQuizNoticeOverlay';
     overlay.setAttribute('role','alertdialog');
     overlay.setAttribute('aria-modal','true');
-    overlay.style.cssText='position:fixed;inset:0;z-index:2147483000;display:flex;align-items:center;justify-content:center;padding:18px;background:rgba(8,13,22,.78);backdrop-filter:blur(5px)';
+    overlay.setAttribute('aria-labelledby','utomVideoQuizPopupTitle');
+    overlay.style.cssText='position:fixed;inset:0;z-index:2147483000;display:flex;align-items:center;justify-content:center;padding:18px;background:rgba(8,13,22,.78);backdrop-filter:blur(5px);';
     const panel=document.createElement('div');
-    panel.style.cssText='width:min(440px,100%);border:1px solid rgba(212,149,42,.3);border-radius:22px;padding:26px 22px 22px;background:var(--card-bg,#fff);color:var(--text,#222);box-shadow:0 24px 90px rgba(0,0,0,.48);text-align:center';
-    const icon=document.createElement('div');icon.textContent='📝';icon.style.cssText='font-size:44px;margin-bottom:8px';
-    const heading=document.createElement('h2');heading.textContent='QUIZ AFTER THIS VIDEO';heading.style.cssText='font-size:19px;font-weight:900;margin:0 0 13px';
-    const name=document.createElement('p');name.textContent=quizName||'Video quiz';name.style.cssText='font-size:17px;font-weight:900;color:#d4952a;margin:0 0 13px;overflow-wrap:anywhere';
-    const message=document.createElement('p');message.textContent='A quiz will open automatically when this video finishes. You can pause and play, but you cannot skip ahead. You must pass the quiz to unlock the next video.';message.style.cssText='font-size:14px;line-height:1.65;margin:0 0 21px';
-    const button=document.createElement('button');button.type='button';button.textContent='OK, PLAY VIDEO';button.style.cssText='width:100%;padding:14px 18px;border:0;border-radius:12px;background:#d4952a;color:#fff;font-weight:900;font-size:15px;cursor:pointer';
+    panel.style.cssText='width:min(440px,100%);border:1px solid rgba(212,149,42,.3);border-radius:22px;padding:26px 22px 22px;background:var(--card-bg,#fff);color:var(--text,#222);box-shadow:0 24px 90px rgba(0,0,0,.48);text-align:center;';
+    const icon=document.createElement('div');icon.textContent='📝';icon.style.cssText='font-size:44px;margin-bottom:8px;';
+    const heading=document.createElement('h2');heading.id='utomVideoQuizPopupTitle';heading.textContent='QUIZ AFTER THIS VIDEO';heading.style.cssText='font-size:19px;font-weight:900;letter-spacing:.3px;margin:0 0 13px;';
+    const name=document.createElement('p');name.textContent=quizName||'Video quiz';name.style.cssText='font-size:17px;font-weight:900;color:#d4952a;margin:0 0 13px;overflow-wrap:anywhere;';
+    const message=document.createElement('p');message.textContent='Please focus. Watch this entire video without skipping. When the video finishes, this quiz will open automatically. You must pass it to unlock the next video.';message.style.cssText='font-size:14px;line-height:1.65;margin:0 0 21px;';
+    const button=document.createElement('button');button.type='button';button.textContent='OK, PLAY VIDEO';button.style.cssText='width:100%;padding:14px 18px;border:0;border-radius:12px;background:#d4952a;color:#fff;font-weight:900;font-size:15px;cursor:pointer;';
     const finish=()=>{overlay.remove();resolve();};
     button.addEventListener('click',finish,{once:true});
-    overlay.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();}});
     panel.append(icon,heading,name,message,button);overlay.appendChild(panel);document.body.appendChild(overlay);button.focus();
   });
 }
@@ -24187,28 +24155,27 @@ async function _utomRefreshLearningVideoLocks(){
     const sequence=_utomVideoOrder(video);
     const index=sequence.findIndex(v=>String(v.id)===String(video.id));
     let locked=false;
-    // The selected video's own quiz is deliberately never checked here.
     if(index>0){
       for(let i=0;i<index;i++){
         const prior=sequence[i];
         const linkedQuiz=await _utomGetLinkedQuiz(prior);
-        if((_utomIsVideoGate(prior)&&!linkedQuiz) ||
-           (linkedQuiz && !(await _utomIsComplete(prior,linkedQuiz)))){locked=true;break;}
+        // Do not lock the quiz video itself. Lock later videos only when a
+        // preceding video has a published quiz and this learner has not passed it.
+        if(linkedQuiz&&!(await _utomIsComplete(prior,linkedQuiz))){locked=true;break;}
       }
     }
+    // The selected video is not locked by its own quiz; only prior quiz videos count.
     card.dataset.quizlocked=locked?'true':'false';
     let badge=card.querySelector('.utom-video-quiz-lock');
     const thumb=card.querySelector('.video-thumb-wrapper');
-    if(locked && thumb){
+    if(locked&&thumb){
       if(!badge){
         badge=document.createElement('div');
         badge.className='utom-video-quiz-lock';
         badge.innerHTML='<i class="fas fa-lock" aria-hidden="true"></i><strong>LOCKED</strong><span>Pass the previous video quiz</span>';
         thumb.appendChild(badge);
       }
-    }else{
-      badge?.remove();
-    }
+    }else if(badge){badge.remove();}
   }
 }
 let _utomLockRefreshBusy=false;
@@ -24422,6 +24389,116 @@ const _utomStyle=document.createElement('style');_utomStyle.textContent=`
 .utom-home-promo{display:flex;align-items:center;gap:10px;width:100%;min-height:54px;padding:8px 12px;margin:5px 0 9px;border:1px solid rgba(212,149,42,.22);border-radius:13px;background:linear-gradient(100deg,#fff8e9,#fff);color:#262626;text-align:left;box-shadow:0 3px 12px rgba(30,30,30,.055);cursor:pointer}.utom-promo-gift{width:34px;height:34px;flex:0 0 34px;display:grid;place-items:center;border-radius:10px;background:#f5b042;color:#fff}.utom-promo-copy{display:flex;flex:1;min-width:0;flex-direction:column;gap:2px}.utom-promo-copy b{font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.utom-promo-copy small{font-size:10px;color:#777;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.utom-promo-action{font-size:9px;font-weight:900;color:#b77913;white-space:nowrap}.utom-video-quiz-lock{position:absolute;inset:0;z-index:8;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;padding:10px;background:rgba(8,13,22,.72);color:#fff;text-align:center;font-size:12px;font-weight:900;pointer-events:none}.utom-video-quiz-lock i{font-size:25px;color:#ffd27a}.video-card[data-quizlocked="true"]{cursor:not-allowed}.video-card[data-quizlocked="true"] .play-overlay{opacity:.28}
 .utom-video-quiz-panel{margin:14px 0;padding:14px;border:1px solid var(--border-color,#e8e8e8);border-radius:16px;background:var(--card-bg,#fff)}.utom-vqp-head{display:flex;flex-direction:column;gap:3px;margin-bottom:8px;font-weight:800}.utom-vqp-head small,.utom-vqp-item small{font-size:10px;color:var(--text-secondary,#777);font-weight:500}.utom-vqp-item{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;padding:11px 2px;border:0;border-top:1px solid var(--border-color,#eee);background:transparent;text-align:left;color:var(--text,#222);cursor:pointer}.utom-vqp-item span{display:flex;flex-direction:column;gap:3px}.utom-vquiz-overlay{position:fixed;inset:0;z-index:100000;background:rgba(12,17,25,.72);display:grid;place-items:center;padding:14px}.utom-vquiz-modal{width:min(680px,100%);max-height:92vh;overflow:auto;background:#fff;color:#20242b;border-radius:18px;padding:18px;box-shadow:0 18px 60px #0004}.utom-vquiz-modal header{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}.utom-vquiz-modal header small{font-size:9px;color:#b77913;font-weight:900}.utom-vquiz-modal header h2{font-size:19px;margin:3px 0}.utom-vquiz-modal header button{border:0;background:#f1f2f4;border-radius:50%;width:32px;height:32px;font-size:22px}.utom-vquiz-question{padding:13px 0;border-top:1px solid #eee;display:flex;flex-direction:column;gap:9px}.utom-vquiz-question small{color:#888}.utom-vquiz-question label{font-size:13px}.utom-vquiz-question textarea{width:100%;min-height:70px;border:1px solid #ddd;border-radius:10px;padding:10px}.utom-vquiz-submit{width:100%;padding:12px;border:0;border-radius:11px;background:#d4952a;color:#fff;font-weight:800}
 `;document.head.appendChild(_utomStyle);
+
+
+// UTOM LEARNING-QUIZ GATE PATCH (student portal)
+// The video carrying a quiz is playable; only later videos are gated by it.
+const _utomGateArray = value => Array.isArray(value) ? value : (value && typeof value==='object' ? Object.keys(value).filter(k=>value[k]) : []);
+const _utomGateAudienceMatch = q => {
+  if(!q) return false;
+  const uid=String(currentUser?.uid||'');
+  const regs=_utomGateArray(q.registerIds||q.requiredWatchRegisterIds).map(String);
+  const classes=_utomGateArray(q.classNames||q.requiredWatchClassNames).map(x=>String(x).trim().toLowerCase());
+  const students=_utomGateArray(q.studentIds||q.requiredWatchStudentIds).map(String);
+  const d=userData||{}, regValues=[..._utomGateArray(d.registerIds),..._utomGateArray(d.registers),..._utomGateArray(d.registerId?[d.registerId]:[])].map(String);
+  const knownRegs=new Set([...(userRegisterIds||[])].map(String).concat(regValues));
+  const mine=_utomStudentClassNames();
+  const targeted=String(q.audienceMode||'')==='targeted'||regs.length||classes.length||students.length;
+  return !targeted || students.includes(uid) || regs.some(id=>knownRegs.has(id)) || classes.some(name=>mine.has(name));
+};
+
+_utomGetLinkedQuiz = async function(video){
+  if(!video)return null;
+  const videoId=String(video.id||'');
+  const pointer=String(video.learningQuizId||video.videoLearningQuizId||'').trim();
+  const usable=q=>q&&String(q.status||'').toLowerCase()==='published'&&_utomGateAudienceMatch(q);
+  try{
+    if(pointer){
+      const snap=await get(ref(db,`videoLearningQuizzes/${pointer}`));
+      const q=snap.val();
+      if(usable(q))return {...q,id:pointer,videoId:q.videoId||videoId};
+    }
+    const cached=Array.isArray(_utomLearningQuizzes)?_utomLearningQuizzes.find(q=>String(q.videoId||'')===videoId&&usable(q)):null;
+    if(cached)return cached;
+    const snap=await get(ref(db,'videoLearningQuizzes'));
+    const all=snap.val()||{};
+    for(const [id,q] of Object.entries(all)){
+      if(String(q?.videoId||'')===videoId&&usable(q))return {...q,id};
+    }
+  }catch(err){console.warn('Video quiz lookup failed',err);}
+  return null;
+};
+_utomCanOpenVideo = async function(video){
+  const sequence=_utomVideoOrder(video);
+  const index=sequence.findIndex(x=>String(x.id)===String(video?.id));
+  if(index<=0)return true; // never lock a video because of its own quiz
+  for(let i=0;i<index;i++){
+    const prior=sequence[i];
+    const quiz=await _utomGetLinkedQuiz(prior);
+    if(quiz && !(await _utomIsComplete(prior,quiz))){
+      addNotification('warning',`Complete “${prior.title||'the previous video'}” and pass “${quiz.title||'its quiz'}” before opening this video.`);
+      return false;
+    }
+  }
+  return true;
+};
+_utomRefreshLearningVideoLocks = async function(){
+  const cards=[...document.querySelectorAll('.video-card[data-id]')];
+  for(const card of cards){
+    const video=allVideos.find(v=>String(v.id)===String(card.dataset.id));
+    if(!video)continue;
+    const sequence=_utomVideoOrder(video);
+    const index=sequence.findIndex(v=>String(v.id)===String(video.id));
+    let locked=false, lockName='';
+    for(let i=0;i<Math.max(0,index);i++){
+      const prior=sequence[i], quiz=await _utomGetLinkedQuiz(prior);
+      if(quiz && !(await _utomIsComplete(prior,quiz))){locked=true;lockName=quiz.title||'previous video quiz';break;}
+    }
+    card.dataset.quizlocked=locked?'true':'false';
+    let badge=card.querySelector('.utom-video-quiz-lock');
+    const thumb=card.querySelector('.video-thumb-wrapper');
+    if(locked&&thumb){
+      if(!badge){badge=document.createElement('div');badge.className='utom-video-quiz-lock';thumb.appendChild(badge);}
+      badge.innerHTML=`<i class="fas fa-lock" aria-hidden="true"></i><strong>LOCKED</strong><span>Pass ${escapeHtml(lockName)} to continue</span>`;
+    }else if(badge)badge.remove();
+  }
+};
+playVideoInPlayer = function(video){
+  if(!video)return;
+  const openPlayer=async()=>{
+    const linkedQuiz=await _utomGetLinkedQuiz(video);
+    if(linkedQuiz){
+      // This is the notice requested by the learner: it appears before playback.
+      await _utomShowVideoQuizNotice(String(linkedQuiz.title||linkedQuiz.name||'Video quiz').trim());
+    }else if(_utomIsVideoGate(video)){
+      addNotification('warning','This video has compulsory learning rules but its published quiz is unavailable. Please contact your administrator.');
+      return;
+    }
+    _utomCurrentRuleVideo=video;
+    try{_utomOriginalPlayVideoInPlayer(video);}catch(err){
+      console.error('Could not open video player',err);
+      addNotification('danger','The video player could not be opened. Please try again.');
+      return;
+    }
+    if(!_utomMustPassQuiz(video)&&!linkedQuiz)return;
+    const attach=()=>{
+      const container=document.getElementById('playerEmbedContainer');
+      if(!container)return;
+      const nativeVideo=container.querySelector('video');
+      if(nativeVideo){_utomBindNativeVideo(nativeVideo,video);return;}
+      const iframe=container.querySelector('iframe');
+      if(!iframe)return;
+      const url=String(video.videoUrl||video.url||'');
+      if(url.includes('youtube.com')||url.includes('youtu.be'))_utomBindYoutube(iframe,video);
+      else if(url.includes('vimeo.com'))_utomBindVimeo(iframe,video);
+    };
+    [150,500,1200,2500].forEach(ms=>setTimeout(attach,ms));
+  };
+  _utomCanOpenVideo(video).then(allowed=>{if(allowed)openPlayer();}).catch(err=>{
+    console.error('Could not verify learning sequence',err);
+    addNotification('danger','Could not verify the previous video quiz. Please try again.');
+  });
+};
 
 console.log('✅ UTOM Student — dual-source assessments & payments ready (admin + lecturer).');
 </script>
