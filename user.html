@@ -23960,7 +23960,8 @@ const _utomQuizAudienceMatches = q => {
 const _utomCachedQuizForVideo = v => {
   const list=Array.isArray(_utomLearningQuizzes)?_utomLearningQuizzes:[];
   const id=String(v?.learningQuizId||'').trim();
-  return list.find(q=>(id&&String(q.id)===id)||String(q.videoId||'')===String(v?.id||''))||null;
+  return list.find(q=>q&&q.status==='published'&&_utomQuizAudienceMatches(q)&&
+    ((id&&String(q.id)===id)||String(q.videoId||'')===String(v?.id||'')))||null;
 };
 const _utomMustPassQuiz = v => {
   const q=_utomCachedQuizForVideo(v);
@@ -23972,7 +23973,6 @@ const _utomIsComplete = async (v,quizOverride=null) => {
   if(!watched)return false;
   const q=quizOverride||_utomCachedQuizForVideo(v);
   const quizId=String(q?.id||v?.learningQuizId||'').trim();
-  if(_utomIsVideoGate(v)&&!quizId)return false;
   if(q&&quizId){
     const snap=await get(ref(db,`videoLearningQuizAttempts/${currentUser.uid}/${quizId}`));
     const attempts=snap.val()||{};
@@ -23988,7 +23988,9 @@ async function _utomCanOpenVideo(video){
   for(let i=0;i<index;i++){
     const prior=sequence[i];
     const linkedQuiz=await _utomGetLinkedQuiz(prior);
-    const gate=!!linkedQuiz||_utomIsVideoGate(prior);
+    // Only a video with an actual published quiz for this learner is a gate.
+    // Its own card is never locked; only videos after it are checked here.
+    const gate=!!linkedQuiz;
     if(gate&&!(await _utomIsComplete(prior,linkedQuiz))){
       addNotification('warning',`Complete “${prior.title||'the previous video'}” and pass its quiz before opening another video.`);
       return false;
@@ -24025,7 +24027,7 @@ async function _utomGetLinkedQuiz(video){
       if(q&&q.status==='published'&&_utomQuizAudienceMatches(q))return {...q,id:pointer};
     }
     const cached=Array.isArray(_utomLearningQuizzes)?_utomLearningQuizzes.find(q=>String(q.videoId||'')===String(video?.id||'')):null;
-    if(cached)return cached;
+    if(cached&&cached.status==='published'&&_utomQuizAudienceMatches(cached))return cached;
     // Fallback supports older video records where the pointer was not copied into allVideos.
     const allSnap=await get(ref(db,'videoLearningQuizzes'));
     const all=allSnap.val()||{};
@@ -24044,7 +24046,7 @@ async function _utomQuizAfterVideo(video,stop){
     return;
   }
   stop?.();
-  await _utomOpenLearningQuiz(quiz,{required:true});
+  await _utomOpenLearningQuiz(quiz,{required:true,video});
 }
 function _utomBindNativeVideo(el,video){
   if(!el||el.dataset.utomRuleBound)return;
@@ -24157,9 +24159,12 @@ async function _utomRefreshLearningVideoLocks(){
       for(let i=0;i<index;i++){
         const prior=sequence[i];
         const linkedQuiz=await _utomGetLinkedQuiz(prior);
-        if((linkedQuiz||_utomIsVideoGate(prior))&&!(await _utomIsComplete(prior,linkedQuiz))){locked=true;break;}
+        // Do not lock the quiz video itself. Lock later videos only when a
+        // preceding video has a published quiz and this learner has not passed it.
+        if(linkedQuiz&&!(await _utomIsComplete(prior,linkedQuiz))){locked=true;break;}
       }
     }
+    // The selected video is not locked by its own quiz; only prior quiz videos count.
     card.dataset.quizlocked=locked?'true':'false';
     let badge=card.querySelector('.utom-video-quiz-lock');
     const thumb=card.querySelector('.video-thumb-wrapper');
@@ -24307,9 +24312,20 @@ async function _utomOpenLearningQuiz(q,options={}){
         overlay.remove();
         addNotification('success',`Quiz passed: ${percent}%. The next video is now unlocked.`);_utomRefreshLearningVideoLocks().catch(()=>{});
       }else{
-        overlay.querySelector('.utom-vquiz-status').textContent=`You scored ${percent}%. You need ${passingMark}% to pass. Please try again.`;
-        submit.disabled=false;
-        submit.textContent='Try again';
+        // A failed quiz invalidates this watch cycle. The learner must replay
+        // the entire video before the quiz is presented again.
+        if(options.video&&options.video.id){
+          await _utomSaveProgress(options.video.id,{
+            watchedPercent:0,watchedSeconds:0,completed:false,
+            failedQuizAt:Date.now(),duration:0
+          });
+        }
+        overlay.remove();
+        addNotification('warning',`You scored ${percent}%. You need ${passingMark}% to pass. Please rewatch the video; the quiz will open again when it finishes.`);
+        _utomRefreshLearningVideoLocks().catch(()=>{});
+        if(options.video){
+          setTimeout(()=>playVideoInPlayer(options.video),500);
+        }
       }
     }catch(err){
       submit.disabled=false;
