@@ -24075,36 +24075,49 @@ function _utomBindVimeo(iframe,video){
     player.on('ended',async()=>{if(endedHandled)return;endedHandled=true;const d=await player.getDuration().catch(()=>0);await _utomSaveProgress(video.id,{watchedPercent:100,watchedSeconds:Math.floor(d),duration:Math.floor(d),completed:true,completedAt:Date.now()});await _utomQuizAfterVideo(video,()=>player.pause());});
   }).catch(err=>{console.error('Vimeo learning controls unavailable',err);addNotification('danger','This compulsory Vimeo video could not activate its watch controls. Please reload or contact support.');});
 }
-playVideoInPlayer = async function(video){
-  if(!(await _utomCanOpenVideo(video)))return;
-  // Give the learner advance notice of the exact quiz linked to this video.
-  // The player opens after OK; the quiz itself opens automatically when the
-  // video reaches 100% completion.
-  const linkedQuizId=String(video?.learningQuizId||'').trim();
-  if(linkedQuizId){
-    let linkedQuizName='the linked quiz';
-    try{
-      const quizSnap=await get(ref(db,`videoLearningQuizzes/${linkedQuizId}`));
-      const quizData=quizSnap.val();
-      if(quizData)linkedQuizName=String(quizData.title||quizData.name||quizData.quizName||linkedQuizName);
-    }catch(err){console.warn('Could not read linked quiz title before video playback',err);}
-    window.alert(`QUIZ AFTER THIS VIDEO: ${linkedQuizName}\n\nPlease focus and watch the full video. The quiz will open automatically when the video finishes. Click OK to open the video player.`);
-  }
-  _utomCurrentRuleVideo=video;
-  _utomOriginalPlayVideoInPlayer(video);
-  if(!_utomMustPassQuiz(video))return;
-  const container=document.getElementById('playerEmbedContainer');
-  const attach=()=>{
-    if(!container)return;
-    const nativeVideo=container.querySelector('video');
-    if(nativeVideo){_utomBindNativeVideo(nativeVideo,video);return;}
-    const iframe=container.querySelector('iframe');
-    if(!iframe)return;
-    const url=String(video.videoUrl||'');
-    if(url.includes('youtube.com')||url.includes('youtu.be'))_utomBindYoutube(iframe,video);
-    else if(url.includes('vimeo.com'))_utomBindVimeo(iframe,video);
+playVideoInPlayer = function(video){
+  // Keep the click-to-open path synchronous whenever no earlier quiz-gated
+  // video needs checking. This preserves the browser's user-gesture context.
+  const sequence=_utomVideoOrder(video);
+  const index=sequence.findIndex(x=>String(x.id)===String(video.id));
+  const hasEarlierGate=index>0&&sequence.slice(0,index).some(_utomMustPassQuiz);
+
+  const openPlayer=()=>{
+    const linkedQuizId=String(video?.learningQuizId||'').trim();
+    if(linkedQuizId){
+      const cached=Array.isArray(_utomLearningQuizzes)?_utomLearningQuizzes.find(q=>String(q.id)===linkedQuizId):null;
+      const linkedQuizName=String(video.learningQuizTitle||video.quizName||cached?.title||cached?.name||'the linked quiz');
+      window.alert(`QUIZ AFTER THIS VIDEO: ${linkedQuizName}\n\nPlease focus and watch the full video. The quiz will open automatically when the video finishes. Click OK to open the video player.`);
+    }
+    _utomCurrentRuleVideo=video;
+    try{_utomOriginalPlayVideoInPlayer(video);}catch(err){
+      console.error('Could not open video player',err);
+      addNotification('danger','The video player could not be opened. Please try again.');
+      return;
+    }
+    if(!_utomMustPassQuiz(video))return;
+    const container=document.getElementById('playerEmbedContainer');
+    const attach=()=>{
+      if(!container)return;
+      const nativeVideo=container.querySelector('video');
+      if(nativeVideo){_utomBindNativeVideo(nativeVideo,video);return;}
+      const iframe=container.querySelector('iframe');
+      if(!iframe)return;
+      const url=String(video.videoUrl||'');
+      if(url.includes('youtube.com')||url.includes('youtu.be'))_utomBindYoutube(iframe,video);
+      else if(url.includes('vimeo.com'))_utomBindVimeo(iframe,video);
+    };
+    setTimeout(attach,150);setTimeout(attach,500);setTimeout(attach,1200);setTimeout(attach,2500);
   };
-  setTimeout(attach,150);setTimeout(attach,500);setTimeout(attach,1200);setTimeout(attach,2500);
+
+  if(hasEarlierGate){
+    _utomCanOpenVideo(video).then(allowed=>{if(allowed)openPlayer();}).catch(err=>{
+      console.error('Could not verify previous video completion',err);
+      addNotification('danger','Could not verify the previous video and quiz. Please try again.');
+    });
+  }else{
+    openPlayer();
+  }
 };
 let _utomCurrentRuleVideo=null;
 
