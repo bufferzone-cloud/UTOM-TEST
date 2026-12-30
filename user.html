@@ -24097,11 +24097,11 @@ function _utomShowVideoQuizNotice(quizName){
     name.textContent=quizName;
     name.style.cssText='font-size:17px;font-weight:900;color:#d4952a;margin:0 0 14px;overflow-wrap:anywhere;';
     const message=document.createElement('p');
-    message.textContent='Please focus and watch the full video. Your quiz will pop up automatically when the video finishes.';
+    message.textContent='Please focus. Watch this entire video without skipping. When the video finishes, this quiz will open automatically.';
     message.style.cssText='font-size:14px;line-height:1.65;margin:0 0 22px;';
     const button=document.createElement('button');
     button.type='button';
-    button.textContent='OK';
+    button.textContent='OK, PLAY VIDEO';
     button.style.cssText='width:100%;padding:14px 18px;border:0;border-radius:12px;background:#d4952a;color:#fff;font-weight:900;font-size:15px;cursor:pointer;';
     button.addEventListener('click',()=>{dialog.close();dialog.remove();resolve();},{once:true});
     content.append(icon,heading,name,message,button);
