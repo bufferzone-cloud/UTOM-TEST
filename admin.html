@@ -10457,6 +10457,19 @@ body.dark-mode #settingsSection input,body.dark-mode #settingsSection select,bod
         const db = getDatabase(app);
 
         let currentAdmin = null;
+        // Shared extension state is declared before listeners can fire; Firebase callbacks
+        // may execute immediately after onValue() registration.
+        let utomSubjects = [];
+        let utomExtensionPupils = [];
+        let utomExtensionTeachers = [];
+        let utomExtensionLecturers = [];
+        let utomExtensionLecturersReady = false;
+        let utomExtensionUsersReady = false;
+        let utomExtensionPupilsReady = false;
+        let utomExtensionTeachersReady = false;
+        let utomExtensionSetupReady = false;
+        let utomExtensionRegistersReady = false;
+
         let programs = [];
         let registrationSetup = {}; // Source of truth from registration.html: system/registrationSetup
         let videos = [],
@@ -29739,15 +29752,6 @@ body.dark-mode .payment-settings-status{background:#39281e!important;border-colo
         // view of the existing module state and narrowly scoped database actions.
         // The original database paths and records remain the source of truth.
         // =====================================================================
-        let utomExtensionPupils = [];
-        let utomExtensionTeachers = [];
-        let utomExtensionLecturers = [];
-        let utomExtensionLecturersReady = false;
-        let utomExtensionUsersReady = false;
-        let utomExtensionPupilsReady = false;
-        let utomExtensionTeachersReady = false;
-        let utomExtensionSetupReady = false;
-        let utomExtensionRegistersReady = false;
         const utomExtensionPupilsRef = ref(db, 'pupils');
         const utomExtensionTeachersRef = ref(db, 'teachers');
         const utomExtensionLecturersRef = ref(db, 'lecturers');
@@ -30582,7 +30586,7 @@ else boot();
         // by adding subjectId, without recreating or deleting topic records.
         // ================================================================
         const utomSubjectsRef = ref(db, 'subjects');
-        let utomSubjects = [];
+        // utomSubjects is declared with the early Firebase module state.
 
         const utomSubjectEl = id => document.getElementById(id);
         const utomSubjectEsc = value => (typeof escapeHtml === 'function')
