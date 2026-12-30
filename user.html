@@ -17959,7 +17959,7 @@ function playVideoInPlayer(video) {
         else if (url.includes('youtube.com/embed/')) vidId = url.split('embed/')[1]?.split('?')[0];
         if (vidId) {
             embed = `<iframe width="100%" height="100%" 
-                            src="https://www.youtube-nocookie.com/embed/${vidId}?controls=1&rel=0&modestbranding=1&showinfo=0&iv_load_policy=3&disablekb=1&autoplay=1" 
+                            src="https://www.youtube-nocookie.com/embed/${vidId}?controls=0&rel=0&modestbranding=1&showinfo=0&iv_load_policy=3&disablekb=1&autoplay=1&enablejsapi=1&origin=${encodeURIComponent(location.origin)}" 
                             frameborder="0" allowfullscreen allow="autoplay"></iframe>`;
         } else {
             embed = `<video controls autoplay style="width:100%;height:100%;"><source src="${url}" type="video/mp4"></video>`;
@@ -17969,7 +17969,7 @@ function playVideoInPlayer(video) {
         container.appendChild(cover);
     } else if (url.includes('vimeo.com')) {
         embed =
-            `<iframe width="100%" height="100%" src="https://player.vimeo.com/video/${url.split('/').pop()}?autoplay=1" frameborder="0" allowfullscreen></iframe>`;
+            `<iframe width="100%" height="100%" src="https://player.vimeo.com/video/${url.split('/').pop()}?autoplay=1&controls=0&keyboard=0&api=1" frameborder="0" allowfullscreen></iframe>`;
     } else {
         embed =
             `<video controls autoplay style="width:100%;height:100%;"><source src="${url}" type="video/mp4"></video>`;
@@ -23951,77 +23951,135 @@ const _utomIsComplete = async v => {
   }
   return true;
 };
-const _utomVideoOrder = v => allVideos.filter(x=>String(x.courseId||'')===String(v.courseId||'') && String(_utomVideoTopicId(x))===String(_utomVideoTopicId(v))).sort((a,b)=>(Number(a.order??a.position??a.createdAt)||0)-(Number(b.order??b.position??b.createdAt)||0));
+const _utomVideoOrder = v => allVideos.filter(x=>String(x.courseId||'')===String(v.courseId||'')).sort((a,b)=>(Number(a.order??a.position??a.createdAt)||0)-(Number(b.order??b.position??b.createdAt)||0));
 async function _utomCanOpenVideo(video){
-  if(!_utomIsVideoGate(video))return true;
+  // Always inspect earlier compulsory videos, even when the selected next video is unrestricted.
   const sequence=_utomVideoOrder(video), index=sequence.findIndex(x=>String(x.id)===String(video.id));
-  for(let i=0;i<index;i++){const prior=sequence[i];if(_utomIsVideoGate(prior)&&!(await _utomIsComplete(prior))){addNotification('warning',`Complete “${prior.title||'the previous video'}” before opening the next video.`);return false;}}
+  if(index<0)return true;
+  for(let i=0;i<index;i++){
+    const prior=sequence[i];
+    if(_utomIsVideoGate(prior)&&!(await _utomIsComplete(prior))){
+      addNotification('warning',`Complete “${prior.title||'the previous video'}” and pass its quiz before opening another video.`);
+      return false;
+    }
+  }
   return true;
 }
 const _utomOriginalPlayVideoInPlayer=playVideoInPlayer;
+let _utomYoutubeApiPromise=null, _utomVimeoApiPromise=null;
+function _utomLoadScript(src,ready){
+  return new Promise((resolve,reject)=>{
+    if(ready()){resolve();return;}
+    let script=document.querySelector(`script[src="${src}"]`);
+    if(!script){script=document.createElement('script');script.src=src;script.async=true;document.head.appendChild(script);}
+    const began=Date.now();
+    const poll=()=>{if(ready())resolve();else if(Date.now()-began>15000)reject(new Error('Video player API did not load'));else setTimeout(poll,100);};
+    script.addEventListener('error',()=>reject(new Error('Could not load video player API')),{once:true});poll();
+  });
+}
+function _utomLoadYoutube(){
+  if(!_utomYoutubeApiPromise)_utomYoutubeApiPromise=_utomLoadScript('https://www.youtube.com/iframe_api',()=>!!window.YT&&!!window.YT.Player);
+  return _utomYoutubeApiPromise;
+}
+function _utomLoadVimeo(){
+  if(!_utomVimeoApiPromise)_utomVimeoApiPromise=_utomLoadScript('https://player.vimeo.com/api/player.js',()=>!!window.Vimeo&&!!window.Vimeo.Player);
+  return _utomVimeoApiPromise;
+}
+async function _utomQuizAfterVideo(video,stop){
+  await _utomSaveProgress(video.id,{watchedPercent:100,completed:true,completedAt:Date.now()});
+  if(!_utomIsVideoGate(video)){addNotification('success','Video completed.');return;}
+  const quizId=video.learningQuizId||'';
+  if(!quizId){addNotification('warning','This compulsory video has no linked quiz. The next video remains locked. Please contact your administrator.');return;}
+  try{
+    const snap=await get(ref(db,`videoLearningQuizzes/${quizId}`));
+    const quiz=snap.val();
+    if(!quiz||quiz.status!=='published'){
+      addNotification('warning','The required quiz is unavailable. The next video remains locked. Please contact your administrator.');return;
+    }
+    stop?.();
+    await _utomOpenLearningQuiz({...quiz,id:quizId},{required:true});
+  }catch(err){console.error('Could not load the required video quiz',err);addNotification('danger','Could not load the required quiz. Please try again.');}
+}
+function _utomBindNativeVideo(el,video){
+  if(!el||el.dataset.utomRuleBound)return;
+  el.dataset.utomRuleBound='1';
+  el.controls=false;el.removeAttribute('controls');el.setAttribute('controlsList','nodownload noplaybackrate nofullscreen');
+  const wrap=el.parentElement;
+  let toggle=null;
+  if(wrap){
+    wrap.style.position='relative';
+    toggle=document.createElement('button');toggle.type='button';toggle.className='utom-rule-play-toggle';toggle.textContent='Pause';
+    toggle.style.cssText='position:absolute;z-index:100;left:12px;bottom:12px;padding:9px 16px;border:0;border-radius:20px;background:#d4952a;color:white;font-weight:800;cursor:pointer';
+    toggle.onclick=()=>{if(el.paused)el.play().catch(()=>{});else el.pause();};wrap.appendChild(toggle);
+    el.addEventListener('play',()=>toggle.textContent='Pause');el.addEventListener('pause',()=>toggle.textContent='Play');
+  }
+  let maxSeen=0,last=0,accumulated=0,endedHandled=false;
+  el.addEventListener('contextmenu',e=>e.preventDefault());
+  el.addEventListener('keydown',e=>{if(['ArrowLeft','ArrowRight','Home','End',' ','k'].includes(e.key)){e.preventDefault();}});
+  el.addEventListener('timeupdate',()=>{
+    if(!el.duration||!Number.isFinite(el.duration))return;
+    const current=el.currentTime;
+    if(!last||Math.abs(current-last)<2.5)accumulated+=Math.max(0,current-last);
+    maxSeen=Math.max(maxSeen,current);last=current;
+    const percent=Math.min(100,Math.floor((maxSeen/el.duration)*100));
+    _utomSaveProgress(video.id,{watchedPercent:percent,watchedSeconds:Math.floor(accumulated),duration:Math.floor(el.duration),completed:percent>=100});
+  });
+  el.addEventListener('seeking',()=>{if(el.currentTime>maxSeen+0.75)el.currentTime=maxSeen;});
+  el.addEventListener('ended',async()=>{if(endedHandled)return;endedHandled=true;await _utomSaveProgress(video.id,{watchedPercent:100,watchedSeconds:Math.floor(el.duration||accumulated),duration:Math.floor(el.duration||0),completed:true,completedAt:Date.now()});await _utomQuizAfterVideo(video,()=>el.pause());});
+}
+function _utomBindYoutube(iframe,video){
+  if(!iframe||iframe.dataset.utomRuleBound)return;
+  iframe.dataset.utomRuleBound='1';
+  _utomLoadYoutube().then(()=>{
+    if(!iframe.isConnected)return;
+    const player=new YT.Player(iframe,{events:{onReady:e=>{
+      let maxSeen=0,last=0,endedHandled=false;
+      const button=document.createElement('button');button.type='button';button.textContent='Pause';button.className='utom-rule-play-toggle';
+      button.style.cssText='position:absolute;z-index:100;left:12px;bottom:12px;padding:9px 16px;border:0;border-radius:20px;background:#d4952a;color:white;font-weight:800;cursor:pointer';
+      iframe.parentElement.style.position='relative';iframe.parentElement.appendChild(button);
+      button.onclick=()=>{const st=player.getPlayerState();if(st===YT.PlayerState.PLAYING)player.pauseVideo();else player.playVideo();};
+      const poll=setInterval(()=>{
+        if(!iframe.isConnected){clearInterval(poll);return;}
+        const t=Number(player.getCurrentTime())||0,d=Number(player.getDuration())||0,st=player.getPlayerState();
+        button.textContent=st===YT.PlayerState.PLAYING?'Pause':'Play';
+        if(d>0){if(t>maxSeen+1.25){player.seekTo(maxSeen,true);}else{maxSeen=Math.max(maxSeen,t);last=t;const percent=Math.min(99,Math.floor(maxSeen/d*100));_utomSaveProgress(video.id,{watchedPercent:percent,watchedSeconds:Math.floor(maxSeen),duration:Math.floor(d),completed:false});}}
+      },500);
+      player.playVideo();
+    },onStateChange:async e=>{if(e.data===YT.PlayerState.ENDED&&!endedHandled){endedHandled=true;const d=Number(player.getDuration())||0;await _utomSaveProgress(video.id,{watchedPercent:100,watchedSeconds:Math.floor(d),duration:Math.floor(d),completed:true,completedAt:Date.now()});await _utomQuizAfterVideo(video,()=>player.pauseVideo());}}}});
+  }).catch(err=>{console.error('YouTube learning controls unavailable',err);addNotification('danger','This compulsory YouTube video could not activate its watch controls. Please reload or contact support.');});
+}
+function _utomBindVimeo(iframe,video){
+  if(!iframe||iframe.dataset.utomRuleBound)return;
+  iframe.dataset.utomRuleBound='1';
+  _utomLoadVimeo().then(()=>{
+    if(!iframe.isConnected)return;
+    const player=new Vimeo.Player(iframe);let maxSeen=0,endedHandled=false;
+    const button=document.createElement('button');button.type='button';button.textContent='Pause';button.className='utom-rule-play-toggle';
+    button.style.cssText='position:absolute;z-index:100;left:12px;bottom:12px;padding:9px 16px;border:0;border-radius:20px;background:#d4952a;color:white;font-weight:800;cursor:pointer';
+    iframe.parentElement.style.position='relative';iframe.parentElement.appendChild(button);
+    let playing=true;button.onclick=()=>{if(playing)player.pause();else player.play();};
+    player.on('play',()=>{playing=true;button.textContent='Pause';});player.on('pause',()=>{playing=false;button.textContent='Play';});
+    player.on('timeupdate',data=>{const t=Number(data.seconds)||0,d=Number(data.duration)||0;if(d>0){if(t>maxSeen+1.25)player.setCurrentTime(maxSeen).catch(()=>{});else{maxSeen=Math.max(maxSeen,t);_utomSaveProgress(video.id,{watchedPercent:Math.min(99,Math.floor(maxSeen/d*100)),watchedSeconds:Math.floor(maxSeen),duration:Math.floor(d),completed:false});}}});
+    player.on('ended',async()=>{if(endedHandled)return;endedHandled=true;const d=await player.getDuration().catch(()=>0);await _utomSaveProgress(video.id,{watchedPercent:100,watchedSeconds:Math.floor(d),duration:Math.floor(d),completed:true,completedAt:Date.now()});await _utomQuizAfterVideo(video,()=>player.pause());});
+  }).catch(err=>{console.error('Vimeo learning controls unavailable',err);addNotification('danger','This compulsory Vimeo video could not activate its watch controls. Please reload or contact support.');});
+}
 playVideoInPlayer = async function(video){
   if(!(await _utomCanOpenVideo(video)))return;
   _utomCurrentRuleVideo=video;
   _utomOriginalPlayVideoInPlayer(video);
+  if(!_utomIsVideoGate(video))return;
   const container=document.getElementById('playerEmbedContainer');
   const attach=()=>{
-    const el=container?.querySelector('video');
-    if(!el||el.dataset.utomRuleBound)return;
-    const required=_utomIsVideoGate(video);
-    if(!required)return;
-    el.dataset.utomRuleBound='1';
-    const rules=_utomVideoRule(video);
-    let maxSeen=0,last=0,accumulated=0;
-    // Restricted lessons expose only a play/pause control.
-    el.controls=false;
-    el.removeAttribute('controls');
-    el.setAttribute('controlsList','nodownload noplaybackrate nofullscreen');
-    const wrap=el.parentElement;
-    if(wrap){
-      wrap.style.position='relative';
-      const toggle=document.createElement('button');
-      toggle.type='button';toggle.className='utom-rule-play-toggle';
-      toggle.textContent='Pause';
-      toggle.style.cssText='position:absolute;z-index:20;left:12px;bottom:12px;padding:9px 16px;border:0;border-radius:20px;background:#d4952a;color:white;font-weight:800;cursor:pointer';
-      toggle.onclick=()=>{if(el.paused)el.play().catch(()=>{});else el.pause();};
-      wrap.appendChild(toggle);
-      el.addEventListener('play',()=>toggle.textContent='Pause');
-      el.addEventListener('pause',()=>toggle.textContent='Play');
-    }
-    el.addEventListener('contextmenu',e=>e.preventDefault());
-    el.addEventListener('keydown',e=>{if(['ArrowLeft','ArrowRight','Home','End',' ','k'].includes(e.key)){e.preventDefault();}});
-    el.addEventListener('timeupdate',()=>{
-      if(!el.duration||!Number.isFinite(el.duration))return;
-      const current=el.currentTime;
-      if(!last||Math.abs(current-last)<2.5)accumulated+=Math.max(0,current-last);
-      maxSeen=Math.max(maxSeen,current);last=current;
-      const percent=Math.min(100,Math.floor((maxSeen/el.duration)*100));
-      _utomSaveProgress(video.id,{watchedPercent:percent,watchedSeconds:Math.floor(accumulated),duration:Math.floor(el.duration),completed:percent>=100});
-    });
-    el.addEventListener('seeking',()=>{
-      if(el.currentTime>maxSeen+0.75)el.currentTime=maxSeen;
-    });
-    el.addEventListener('ended',async()=>{
-      await _utomSaveProgress(video.id,{watchedPercent:100,watchedSeconds:Math.floor(el.duration||accumulated),duration:Math.floor(el.duration||0),completed:true,completedAt:Date.now()});
-      if(_utomIsVideoGate(video)&&!video.learningQuizId){
-        addNotification('warning','This compulsory video has no linked quiz yet. Please contact your administrator.');
-        return;
-      }
-      if(video.learningQuizId){
-        try{
-          const snap=await get(ref(db,`videoLearningQuizzes/${video.learningQuizId}`));
-          const quiz=snap.val();
-          if(quiz&&quiz.status==='published'){
-            el.pause();
-            await _utomOpenLearningQuiz({...quiz,id:video.learningQuizId},{required:true});
-            return;
-          }
-        }catch(err){console.error('Could not load the required video quiz',err);}
-      }
-      addNotification('success','Video completed.');
-    });
+    if(!container)return;
+    const nativeVideo=container.querySelector('video');
+    if(nativeVideo){_utomBindNativeVideo(nativeVideo,video);return;}
+    const iframe=container.querySelector('iframe');
+    if(!iframe)return;
+    const url=String(video.videoUrl||'');
+    if(url.includes('youtube.com')||url.includes('youtu.be'))_utomBindYoutube(iframe,video);
+    else if(url.includes('vimeo.com'))_utomBindVimeo(iframe,video);
   };
-  setTimeout(attach,250);setTimeout(attach,900);
+  setTimeout(attach,150);setTimeout(attach,500);setTimeout(attach,1200);setTimeout(attach,2500);
 };
 let _utomCurrentRuleVideo=null;
 
@@ -24072,7 +24130,7 @@ async function _utomOpenLearningQuiz(q,options={}){
   }
   const overlay=document.createElement('div');
   overlay.className='utom-vquiz-overlay';
-  overlay.innerHTML=`<div class="utom-vquiz-modal"><header><div><small>UTOM · VIDEO QUIZ</small><h2>${escapeHtml(q.title)}</h2></div>${required?'':'<button type="button" aria-label="Close">×</button>'}</header><p>${escapeHtml(q.instructions||'Answer all questions and submit when finished.')}</p><p class="utom-vquiz-status">${required?'Pass this quiz to unlock the next video.':''}</p><form id="utomVQuizForm">${(q.questions||[]).map((x,i)=>`<section class="utom-vquiz-question"><b>${i+1}. ${escapeHtml(x.text||'Question')}</b><small>${Number(x.marks)||0} mark(s)</small>${(['mcq','true_false'].includes(x.type)?(x.options||(x.type==='true_false'?['True','False']:[])).map(o=>`<label><input type="radio" name="vq${i}" value="${escapeHtml(o)}" required> ${escapeHtml(o)}</label>`).join(''):`<textarea name="vq${i}" required placeholder="Type your answer"></textarea>`)}</section>`).join('')}<button class="utom-vquiz-submit" type="submit">Submit quiz</button></form></div>`;
+  overlay.innerHTML=`<div class="utom-vquiz-modal"><header><div><small>UTOM · VIDEO QUIZ</small><h2>${escapeHtml(q.title)}</h2></div>${required?'':'<button type="button" aria-label="Close">×</button>'}</header><p>${escapeHtml(q.instructions||'Answer all questions and submit when finished.')}</p><p class="utom-vquiz-status">${required?'Pass this quiz to unlock the next video.':''}</p><form id="utomVQuizForm">${(q.questions||[]).map((x,i)=>`<section class="utom-vquiz-question"><b>${i+1}. ${escapeHtml(x.text||'Question')}</b><small>${Number(x.marks)||0} mark(s)</small>${(['mcq','truefalse','true_false'].includes(x.type)?(x.options||(['truefalse','true_false'].includes(x.type)?['True','False']:[])).map(o=>`<label><input type="radio" name="vq${i}" value="${escapeHtml(o)}" required> ${escapeHtml(o)}</label>`).join(''):x.type==='multiple_answers'?(x.options||[]).map(o=>`<label><input type="checkbox" name="vq${i}" value="${escapeHtml(o)}"> ${escapeHtml(o)}</label>`).join(''):x.type==='matching'||x.type==='ordering'?`<textarea name="vq${i}" required placeholder="${x.type==='matching'?'Enter each pair on a new line':'Enter the items in the correct order, one per line'}"></textarea>`:`<textarea name="vq${i}" required placeholder="${x.type==='written'?'Your written response':'Type your answer'}"></textarea>`)}</section>`).join('')}<button class="utom-vquiz-submit" type="submit">Submit quiz</button></form></div>`;
   document.body.appendChild(overlay);
   if(!required)overlay.querySelector('header button').onclick=()=>overlay.remove();
   overlay.querySelector('form').onsubmit=async e=>{
@@ -24081,10 +24139,25 @@ async function _utomOpenLearningQuiz(q,options={}){
     submit.disabled=true;
     const fd=new FormData(e.currentTarget);let earned=0,total=0;const answers={};
     (q.questions||[]).forEach((x,i)=>{
-      const val=String(fd.get('vq'+i)||'').trim();
+      const rawValues=fd.getAll('vq'+i).map(v=>String(v).trim()).filter(Boolean);
+      const val=['multiple_answers'].includes(x.type)?rawValues:rawValues[0]||'';
       answers[x.id||('q'+i)]={answer:val};
       const m=Number(x.marks)||0;total+=m;
-      if(['mcq','true_false','short','fill_blank'].includes(x.type)&&String(val).toLowerCase()===String(x.answer||'').trim().toLowerCase())earned+=m;
+      const norm=v=>String(v??'').trim().toLowerCase();
+      let correct=false;
+      if(['mcq','truefalse','true_false','short','fill_blank'].includes(x.type))correct=norm(val)===norm(x.answer);
+      else if(x.type==='multiple_answers'){
+        const expected=String(x.answer||'').split(',').map(norm).filter(Boolean).sort();
+        const actual=rawValues.map(norm).sort();correct=expected.length===actual.length&&expected.every((v,j)=>v===actual[j]);
+      }else if(x.type==='matching'||x.type==='ordering'){
+        const expected=String(x.answer||'').split(/\n|,/).map(norm).filter(Boolean);
+        const actual=String(val||'').split(/\n|,/).map(norm).filter(Boolean);
+        correct=expected.length===actual.length&&expected.every((v,j)=>v===actual[j]);
+      }else if(x.type==='range'){
+        const bounds=String(x.answer||'').split(',').map(Number),n=Number(val);
+        correct=bounds.length===2&&Number.isFinite(n)&&n>=bounds[0]&&n<=bounds[1];
+      }
+      if(correct)earned+=m;
     });
     const percent=total?Math.round(earned/total*100):0;
     const passingMark=Math.max(1,Number(q.passingMark)||60);
