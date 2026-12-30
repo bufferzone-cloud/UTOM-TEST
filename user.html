@@ -24075,19 +24075,61 @@ function _utomBindVimeo(iframe,video){
     player.on('ended',async()=>{if(endedHandled)return;endedHandled=true;const d=await player.getDuration().catch(()=>0);await _utomSaveProgress(video.id,{watchedPercent:100,watchedSeconds:Math.floor(d),duration:Math.floor(d),completed:true,completedAt:Date.now()});await _utomQuizAfterVideo(video,()=>player.pause());});
   }).catch(err=>{console.error('Vimeo learning controls unavailable',err);addNotification('danger','This compulsory Vimeo video could not activate its watch controls. Please reload or contact support.');});
 }
+// Show a clear, branded notice before opening any video that has a linked quiz.
+// The learner acknowledges the notice, watches the complete video, then the quiz opens.
+function _utomShowVideoQuizNotice(quizName){
+  return new Promise(resolve=>{
+    const overlay=document.createElement('div');
+    overlay.className='utom-video-quiz-notice';
+    overlay.style.cssText='position:fixed;inset:0;z-index:100100;background:rgba(10,16,25,.76);display:grid;place-items:center;padding:18px;';
+    const modal=document.createElement('section');
+    modal.setAttribute('role','alertdialog');
+    modal.setAttribute('aria-modal','true');
+    modal.setAttribute('aria-labelledby','utomVideoQuizNoticeTitle');
+    modal.style.cssText='width:min(440px,100%);background:var(--card-bg,#fff);color:var(--text,#222);border-radius:18px;padding:24px 20px;text-align:center;box-shadow:0 22px 70px rgba(0,0,0,.32);';
+    const icon=document.createElement('div');
+    icon.textContent='📝';
+    icon.style.cssText='font-size:34px;margin-bottom:8px;';
+    const heading=document.createElement('h2');
+    heading.id='utomVideoQuizNoticeTitle';
+    heading.textContent='QUIZ AFTER THIS VIDEO';
+    heading.style.cssText='font-size:17px;font-weight:900;margin:0 0 12px;';
+    const name=document.createElement('p');
+    name.textContent=quizName;
+    name.style.cssText='font-size:16px;font-weight:800;color:#d4952a;margin:0 0 12px;overflow-wrap:anywhere;';
+    const message=document.createElement('p');
+    message.textContent='Please focus and watch the full video. Your quiz will open automatically when the video finishes.';
+    message.style.cssText='font-size:14px;line-height:1.6;margin:0 0 20px;';
+    const button=document.createElement('button');
+    button.type='button';
+    button.textContent='OK, OPEN VIDEO';
+    button.style.cssText='width:100%;padding:13px 18px;border:0;border-radius:12px;background:#d4952a;color:#fff;font-weight:900;font-size:14px;cursor:pointer;';
+    button.addEventListener('click',()=>{overlay.remove();resolve();},{once:true});
+    modal.append(icon,heading,name,message,button);
+    overlay.appendChild(modal);
+    document.body.appendChild(overlay);
+    button.focus();
+  });
+}
+
 playVideoInPlayer = function(video){
-  // Keep the click-to-open path synchronous whenever no earlier quiz-gated
-  // video needs checking. This preserves the browser's user-gesture context.
   const sequence=_utomVideoOrder(video);
   const index=sequence.findIndex(x=>String(x.id)===String(video.id));
   const hasEarlierGate=index>0&&sequence.slice(0,index).some(_utomMustPassQuiz);
 
-  const openPlayer=()=>{
+  const openPlayer=async()=>{
     const linkedQuizId=String(video?.learningQuizId||'').trim();
     if(linkedQuizId){
       const cached=Array.isArray(_utomLearningQuizzes)?_utomLearningQuizzes.find(q=>String(q.id)===linkedQuizId):null;
-      const linkedQuizName=String(video.learningQuizTitle||video.quizName||cached?.title||cached?.name||'the linked quiz');
-      window.alert(`QUIZ AFTER THIS VIDEO: ${linkedQuizName}\n\nPlease focus and watch the full video. The quiz will open automatically when the video finishes. Click OK to open the video player.`);
+      let linkedQuizName=String(video.learningQuizTitle||video.quizName||cached?.title||cached?.name||'').trim();
+      if(!linkedQuizName){
+        try{
+          const quizSnap=await get(ref(db,`videoLearningQuizzes/${linkedQuizId}`));
+          const quizData=quizSnap.val()||{};
+          linkedQuizName=String(quizData.title||quizData.name||'Video quiz').trim();
+        }catch(err){console.warn('Could not load quiz title for the pre-video notice',err);linkedQuizName='Video quiz';}
+      }
+      await _utomShowVideoQuizNotice(linkedQuizName||'Video quiz');
     }
     _utomCurrentRuleVideo=video;
     try{_utomOriginalPlayVideoInPlayer(video);}catch(err){
