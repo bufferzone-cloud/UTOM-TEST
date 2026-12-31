@@ -24792,22 +24792,32 @@ console.log('✅ UTOM Student — dual-source assessments & payments ready (admi
     if (!video || !video.id || typeof db === "undefined" || typeof ref !== "function" || typeof get !== "function") return null;
     const videoId = String(video.id);
     const pointer = String(video.learningQuizId || video.videoLearningQuizId || "").trim();
-    const usable = quiz => quiz && clean(quiz.status) === "published" && studentMatchesQuiz(quiz) &&
-      (!quiz.videoId || String(quiz.videoId) === videoId);
+    const usable = quiz => quiz &&
+      (clean(quiz.status) === "published" || quiz.isPublished === true || quiz.published === true) &&
+      studentMatchesQuiz(quiz) &&
+      (!quiz.videoId && !quiz.linkedVideoId && !quiz.lessonVideoId ||
+       String(quiz.videoId || quiz.linkedVideoId || quiz.lessonVideoId) === videoId);
     try {
       if (pointer) {
         const snap = await get(ref(db, "videoLearningQuizzes/" + pointer));
         const quiz = snap.val();
         if (usable(quiz)) return Object.assign({}, quiz, { id: pointer, videoId });
       }
+      // Reuse the earlier schema-aware resolver as a compatibility fallback.
+      // Older Admin Studio records may use fields not present in the newer cache.
+      if (typeof window._utomGetLinkedQuiz === "function") {
+        const legacy = await window._utomGetLinkedQuiz(video);
+        if (legacy && (clean(legacy.status) === "published" || legacy.isPublished === true || legacy.published === true) &&
+            studentMatchesQuiz(legacy)) return legacy;
+      }
       const cached = Array.isArray(window._utomLearningQuizzes) ? window._utomLearningQuizzes :
         (typeof _utomLearningQuizzes !== "undefined" && Array.isArray(_utomLearningQuizzes) ? _utomLearningQuizzes : []);
-      const match = cached.find(quiz => String(quiz.videoId || "") === videoId && usable(quiz));
+      const match = cached.find(quiz => String(quiz.videoId || quiz.linkedVideoId || quiz.lessonVideoId || "") === videoId && usable(quiz));
       if (match) return match;
       const snap = await get(ref(db, "videoLearningQuizzes"));
       const records = snap.val() || {};
       for (const [quizId, quiz] of Object.entries(records)) {
-        if (String(quiz && quiz.videoId || "") === videoId && usable(quiz))
+        if (String(quiz && (quiz.videoId || quiz.linkedVideoId || quiz.lessonVideoId) || "") === videoId && usable(quiz))
           return Object.assign({}, quiz, { id: quizId, videoId });
       }
     } catch (error) {
@@ -24820,7 +24830,7 @@ console.log('✅ UTOM Student — dual-source assessments & payments ready (admi
     const rows = videoRows().slice();
     const id = String(video && video.id || "");
     const current = rows.find(row => String(row.id) === id) || video;
-    const topicOf = row => String(row.subfolderId || row.topicId || row.folderId || row.topic_id || "");
+    const topicOf = row => String(row.subfolderId || row.subFolderId || row.topicId || row.topic_id || row.folderId || row.folder_id || "");
     const courseOf = row => String(row.courseId || row.subjectId || row.course_id || row.subject_id || "");
     const topicId = topicOf(current), courseId = courseOf(current);
     let group;
@@ -25045,7 +25055,12 @@ console.log('✅ UTOM Student — dual-source assessments & payments ready (admi
   }
   setTimeout(scheduleRefresh, 400);
   setTimeout(scheduleRefresh, 1400);
-  console.log("UTOM: single admin-aligned video quiz integration active.");
+  // Disable the older course-wide lock refreshers. They grouped videos by course
+  // only and could incorrectly lock every video in a topic, including the quiz video.
+  try { window._utomRefreshLearningVideoLocks = refreshVideoLocks; } catch (_) {}
+  try { window._utomCanOpenVideo = (video) => canOpenVideo(video, true); } catch (_) {}
+  try { window._utomCanOpenAdminLinkedVideo = canOpenVideo; } catch (_) {}
+  console.log("UTOM: single topic-scoped admin-aligned video quiz integration active.");
 })();
 
 </script>
