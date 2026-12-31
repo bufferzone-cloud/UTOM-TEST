@@ -24360,15 +24360,18 @@ function _utomShowVideoQuizNotice(quizName){
     overlay.setAttribute('role','alertdialog');
     overlay.setAttribute('aria-modal','true');
     overlay.setAttribute('aria-labelledby','utomVideoQuizPopupTitle');
-    overlay.style.cssText='position:fixed;inset:0;z-index:2147483000;display:flex;align-items:center;justify-content:center;padding:18px;background:rgba(8,13,22,.78);backdrop-filter:blur(5px);';
+    overlay.tabIndex=-1;
+    const previousBodyOverflow=document.body.style.overflow;
+    document.body.style.overflow='hidden';
+    overlay.style.cssText='position:fixed!important;inset:0!important;z-index:2147483647!important;display:flex!important;align-items:center!important;justify-content:center!important;padding:18px!important;background:rgba(8,13,22,.82)!important;backdrop-filter:blur(5px);';
     const panel=document.createElement('div');
     panel.style.cssText='width:min(440px,100%);border:1px solid rgba(212,149,42,.3);border-radius:22px;padding:26px 22px 22px;background:var(--card-bg,#fff);color:var(--text,#222);box-shadow:0 24px 90px rgba(0,0,0,.48);text-align:center;';
     const icon=document.createElement('div');icon.textContent='📝';icon.style.cssText='font-size:44px;margin-bottom:8px;';
     const heading=document.createElement('h2');heading.id='utomVideoQuizPopupTitle';heading.textContent='QUIZ AFTER THIS VIDEO';heading.style.cssText='font-size:19px;font-weight:900;letter-spacing:.3px;margin:0 0 13px;';
     const name=document.createElement('p');name.textContent=quizName||'Video quiz';name.style.cssText='font-size:17px;font-weight:900;color:#d4952a;margin:0 0 13px;overflow-wrap:anywhere;';
-    const message=document.createElement('p');message.textContent='This lesson has a quiz. Select OKAY to open the video. Watch the complete video using only Play and Pause. A confirmation will appear when the video finishes.';message.style.cssText='font-size:14px;line-height:1.65;margin:0 0 21px;';
+    const message=document.createElement('p');message.textContent='This lesson has a quiz. Select OKAY to open the video. Watch the complete video using only Play and Pause. The quiz will open when the video finishes.';message.style.cssText='font-size:14px;line-height:1.65;margin:0 0 21px;';
     const button=document.createElement('button');button.type='button';button.textContent='OKAY';button.style.cssText='width:100%;padding:14px 18px;border:0;border-radius:12px;background:#d4952a;color:#fff;font-weight:900;font-size:15px;cursor:pointer;';
-    const finish=()=>{overlay.remove();resolve();};
+    const finish=()=>{overlay.remove();document.body.style.overflow=previousBodyOverflow;resolve();};
     button.addEventListener('click',finish,{once:true});
     panel.append(icon,heading,name,message,button);overlay.appendChild(panel);document.body.appendChild(overlay);button.focus();
   });
@@ -24995,6 +24998,9 @@ console.log('✅ UTOM Student — dual-source assessments & payments ready (admi
     const classes = toArray(quiz.classNames || quiz.targetClassNames || quiz.requiredWatchClassNames).map(clean);
     const students = toArray(quiz.studentIds || quiz.requiredWatchStudentIds).map(String);
     const targeted = clean(quiz.audienceMode) === "targeted" || registers.length || classes.length || students.length;
+    // Public quizzes must still be found while the auth profile is loading.
+    if (!targeted) return true;
+    if (!getUid()) return false;
     if (!targeted) return true;
     const data = (typeof userData !== "undefined" && userData) || window.userData || {};
     const myRegisters = new Set([
