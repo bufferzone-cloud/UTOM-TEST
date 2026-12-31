@@ -7793,14 +7793,9 @@ body.dark-mode #settingsSection input,body.dark-mode #settingsSection select,bod
             </form>
         </div>
 
-        <div class="form-card" style="margin-top:12px;">
-            <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">
-                <div><h4 style="margin:0;"><i class="fas fa-book-open"></i> Courses</h4><p style="font-size:11px;color:var(--text-secondary);margin-top:3px;">Create courses inside a program, then assign existing subjects to each course.</p></div>
-                <button type="button" id="openCreateLearningCourse" class="btn-primary"><i class="fas fa-plus"></i> Create Course</button>
-            </div>
-            <div id="adminLearningCoursesList" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px;margin-top:12px;"></div>
-        </div>
-        <h3 style="font-size:15px;font-weight:700;color:var(--text);margin:14px 0 8px 0;">All Programs</h3>
+        <h3 style="font-size:15px;font-weight:700;color:var(--text);margin:14px 0 8px 0;">
+            All Programs
+        </h3>
         <div id="programsListContainer"></div>
     </div>
 </div>
@@ -7817,16 +7812,6 @@ body.dark-mode #settingsSection input,body.dark-mode #settingsSection select,bod
         </h3>
         <div id="programCoursesGrid" class="program-courses-grid"></div>
     </div>
-</div>
-
-<!-- ===== LEARNING COURSE VIEW — SUBJECTS ===== -->
-<div id="learningCourseViewSection" class="section">
- <div style="padding:0 0 4px 0;">
-  <button id="backFromLearningCourseBtn" class="btn-outline" style="padding:8px 18px;font-size:11px;margin-bottom:10px;"><i class="fas fa-arrow-left"></i> Back to Courses</button>
-  <div id="learningCourseViewHeader"></div>
-  <h3 style="font-size:15px;font-weight:700;color:var(--text);margin:8px 0;"><i class="fas fa-book" style="color:var(--gold);"></i> Subjects</h3>
-  <div id="learningCourseSubjectsGrid" class="program-courses-grid"></div>
- </div>
 </div>
 
 <!-- ===== COURSE VIEW — SUBFOLDERS ===== -->
@@ -9962,24 +9947,6 @@ body.dark-mode #settingsSection input,body.dark-mode #settingsSection select,bod
         </div>
     </div>
 
-    <!-- ===== CREATE COURSE PAGE ===== -->
-    <div id="createLearningCourseSection" class="section">
-      <div style="max-width:760px;margin:0 auto;padding:4px 0 20px;">
-       <button type="button" class="btn-outline" id="closeCreateLearningCourse" style="margin-bottom:12px;"><i class="fas fa-arrow-left"></i> Back to Programs</button>
-       <div class="form-card">
-        <h3 style="margin-bottom:6px;"><i class="fas fa-book-open"></i> Create Course</h3>
-        <p style="font-size:12px;color:var(--text-secondary);margin-bottom:16px;">Create a course under a program. You can then assign existing subjects to it.</p>
-        <form id="createLearningCourseForm">
-         <div class="form-row"><label>Program *</label><select id="learningCourseProgram" required style="flex:1"><option value="">Choose program</option></select></div>
-         <div class="form-row"><label>Course name *</label><input id="learningCourseName" required placeholder="Course name"></div>
-         <div class="form-row"><label>Price type</label><select id="learningCoursePriceType"><option value="free">Free</option><option value="paid">Paid</option></select></div>
-         <div class="form-row" id="learningCoursePriceRow" style="display:none"><label>Price (ZMW)</label><input id="learningCoursePrice" type="number" min="0" step="0.01" value="0"></div>
-         <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:12px;"><button type="button" class="btn-cancel" id="cancelCreateLearningCourse">Cancel</button><button class="btn-confirm" type="submit">Create Course</button></div>
-        </form>
-       </div>
-      </div>
-    </div>
-
     <!-- ===== COURSE EDIT MODAL ===== -->
     <div id="courseEditModal" class="modal-overlay course-edit-modal">
         <div class="modal-box">
@@ -9998,8 +9965,6 @@ body.dark-mode #settingsSection input,body.dark-mode #settingsSection select,bod
                     <label>Subject Name</label>
                     <input type="text" id="editCourseName" placeholder="Subject name" required>
                 </div>
-                <div class="form-row"><label>Subject ID / Code</label><input type="text" id="editSubjectCode" placeholder="e.g. MAT101"></div>
-                <div class="form-row"><label>Assign to Course</label><select id="editLearningCourseId" style="flex:1"><option value="">No course assigned</option></select></div>
                 <div class="form-row">
                     <label>Price Type</label>
                     <select id="editCoursePriceType" style="flex:1;">
@@ -10445,7 +10410,7 @@ body.dark-mode #settingsSection input,body.dark-mode #settingsSection select,bod
 
         let currentAdmin = null;
         let programs = [];
-        let academicCourses = []; // New hierarchy layer: Program > Course > Subject > Topic
+        let programCourses = [];
         let registrationSetup = {}; // Source of truth from registration.html: system/registrationSetup
         let videos = [],
             users = [],
@@ -10701,7 +10666,7 @@ function formatAssessmentSchedule(ass) {
         const videosRef = ref(db, 'videos');
         const usersRef = ref(db, 'users');
         const coursesRef = ref(db, 'courses');
-        const academicCoursesRef = ref(db, 'academicCourses');
+        const programCoursesRef = ref(db, 'programCourses');
         const programsRef = ref(db, 'programs');
         const registrationSetupRef = ref(db, 'system/registrationSetup');
         const subfoldersRef = ref(db, 'subfolders');
@@ -12102,10 +12067,6 @@ function loadCommentsForVideo(videoId, onChange) {
     pendingEditCourseId = courseId;
     document.getElementById('editCourseId').value = courseId;
     document.getElementById('editCourseName').value = course.name || '';
-    document.getElementById('editSubjectCode').value = course.subjectCode || course.subjectId || '';
-    const assignSelect = document.getElementById('editLearningCourseId');
-    assignSelect.innerHTML = '<option value="">No course assigned</option>' + academicCourses.map(x => `<option value="${escapeHtml(x.id)}">${escapeHtml(x.name || 'Untitled course')}</option>`).join('');
-    assignSelect.value = course.learningCourseId || ''; 
     document.getElementById('editCoursePriceType').value = (course.price === 0) ? 'free' : 'paid';
     document.getElementById('editCoursePrice').value = course.price || 0;
     document.getElementById('editCoursePrice').style.display = (course.price === 0) ? 'none' : 'inline-block';
@@ -12222,9 +12183,7 @@ function loadCommentsForVideo(videoId, onChange) {
     // ▲▲▲ END NEW ▲▲▲
 
     if (!name) return alert('Subject name is required');
-    const subjectCode = document.getElementById('editSubjectCode').value.trim();
-    const learningCourseId = document.getElementById('editLearningCourseId').value || null;
-    const updateData = { name, price, durationType, durationValue, description, programId, subjectCode, subjectId: subjectCode, learningCourseId };
+    const updateData = { name, price, durationType, durationValue, description, programId };
     if (imageUrl) {
         updateData.imageUrl = imageUrl;
     } else {
@@ -13335,17 +13294,6 @@ document.getElementById('usersClearFilters')?.addEventListener('click',()=>{docu
     }
     return;
 }
-if(sectionId==='createLearningCourse'){
- const sel=document.getElementById('learningCourseProgram');sel.innerHTML='<option value="">Choose program</option>'+programs.map(p=>`<option value="${escapeHtml(p.id)}">${escapeHtml(p.name)}</option>`).join('');
- document.getElementById('createLearningCourseSection').classList.add('active');return;
-}
-if (sectionId === 'learningCourseView') {
- const learningCourseId=params.learningCourseId;
- if(learningCourseId){renderLearningCourseView(learningCourseId);document.getElementById('learningCourseViewSection').classList.add('active');}
- else showSection('programs');
- return;
-}
-
 if (sectionId === 'courseView') {
     const courseId = params.courseId;
     if (courseId) {
@@ -17723,27 +17671,10 @@ function renderPopupRegisterList(searchTerm = '') {
             });
         }
 
-        // Create-course page/modal actions.
-document.getElementById('openCreateLearningCourse')?.addEventListener('click',()=>{
- const sel=document.getElementById('learningCourseProgram');sel.innerHTML='<option value="">Choose program</option>'+programs.map(p=>`<option value="${escapeHtml(p.id)}">${escapeHtml(p.name)}</option>`).join('');
- showSection('createLearningCourse');
-});
-function closeLearningCourseModal(){showSection('programs');}
-document.getElementById('closeCreateLearningCourse')?.addEventListener('click',closeLearningCourseModal);
-document.getElementById('cancelCreateLearningCourse')?.addEventListener('click',closeLearningCourseModal);
-document.getElementById('learningCoursePriceType')?.addEventListener('change',e=>{document.getElementById('learningCoursePriceRow').style.display=e.target.value==='paid'?'flex':'none';});
-document.getElementById('createLearningCourseForm')?.addEventListener('submit',async e=>{
- e.preventDefault();const programId=document.getElementById('learningCourseProgram').value;const name=document.getElementById('learningCourseName').value.trim();const type=document.getElementById('learningCoursePriceType').value;const price=type==='paid'?Math.max(0,Number(document.getElementById('learningCoursePrice').value)||0):0;
- if(!programId||!name)return showToast('Choose a program and enter a course name.','error');if(type==='paid'&&price<=0)return showToast('Enter a course price greater than zero.','error');
- try{const r=push(academicCoursesRef);await set(r,{name,programId,price,priceType:type,createdAt:Date.now()});document.getElementById('createLearningCourseForm').reset();document.getElementById('learningCoursePriceRow').style.display='none';closeLearningCourseModal();showToast('Course created successfully.','success');}catch(err){showToast('Could not create course: '+err.message,'error');}
-});
-document.getElementById('backFromLearningCourseBtn')?.addEventListener('click',()=>{const id=new URLSearchParams(location.hash.split('?')[1]||'').get('learningCourseId');const c=academicCourses.find(x=>x.id===id);showSection('programView',{programId:c?.programId||''});});
-
-// =================================================================
+        // =================================================================
         // COURSES ACCORDION
         // =================================================================
         function renderCoursesAccordion() {
-            renderLearningCoursesAdmin();
             const container = document.getElementById('coursesAccordionContainer');
             container.innerHTML = courses.map(course => {
                        const courseSubfolders = subfolders.filter(s => s.courseId === course.id);
@@ -18846,20 +18777,6 @@ async function removeCourseFromProgram(course, programId) {
     }
 }
 
-// New course layer helpers: Program > Course > Subject > Topic.
-function renderLearningCoursesAdmin() {
- const host=document.getElementById('adminLearningCoursesList'); if(!host)return;
- host.innerHTML=academicCourses.map(c=>{const p=programs.find(x=>x.id===c.programId);const n=courses.filter(x=>x.learningCourseId===c.id).length;return `<button type="button" class="course-card-wrapper" data-learning-course-id="${c.id}" style="text-align:left;border:1px solid #e8ebf0;background:#fff;border-radius:14px;padding:13px;min-width:0;"><div style="font-weight:800;font-size:13px;">${escapeHtml(c.name||'Untitled course')}</div><div style="font-size:10px;color:#7b8190;margin-top:4px;">${escapeHtml(p?.name||'No program')} · ${n} subjects</div><div style="font-size:10px;font-weight:800;color:${Number(c.price||0)>0?'#c47f1a':'#219653'};margin-top:7px;">${Number(c.price||0)>0?'PAID · ZMW '+c.price:'FREE'}</div></button>`;}).join('')||'<div style="font-size:12px;color:#858b98;padding:8px;">No courses created yet.</div>';
- host.querySelectorAll('[data-learning-course-id]').forEach(el=>el.addEventListener('click',()=>showSection('learningCourseView',{learningCourseId:el.dataset.learningCourseId})));
-}
-function renderLearningCourseView(id){
- const c=academicCourses.find(x=>x.id===id);if(!c){showToast('Course not found.','error');showSection('programs');return;}
- const p=programs.find(x=>x.id===c.programId);const items=courses.filter(x=>x.learningCourseId===id);
- document.getElementById('learningCourseViewHeader').innerHTML=`<div class="course-view-header"><h2>${escapeHtml(c.name||'Course')}</h2><div class="cv-meta"><span><i class="fas fa-graduation-cap"></i> ${escapeHtml(p?.name||'Program')}</span><span><i class="fas fa-book"></i> ${items.length} subjects</span><span><i class="fas fa-tag"></i> ${Number(c.price||0)>0?'ZMW '+c.price:'Free'}</span></div></div>`;
- const grid=document.getElementById('learningCourseSubjectsGrid');grid.innerHTML=items.map(x=>`<div class="course-card-wrapper" data-subject-id="${x.id}" style="cursor:pointer"><div class="course-card-img-wrapper">${x.imageUrl?`<img src="${x.imageUrl}" alt="">`:'<div style="display:grid;place-items:center;height:100%;font-size:28px;color:#c47f1a;"><i class="fas fa-book"></i></div>'}</div><div class="course-card-body"><h4>${escapeHtml(x.name||'Subject')}</h4><div class="course-desc">${escapeHtml(x.subjectCode||x.subjectId||'No subject code')}</div><div class="course-meta"><span class="course-price">${Number(x.price||0)>0?'ZMW '+x.price:'Free'}</span></div></div></div>`).join('')||'<div style="grid-column:1/-1;text-align:center;padding:24px;color:#8b8fa3;">No subjects assigned. Edit an existing subject and assign it to this course.</div>';
- grid.querySelectorAll('[data-subject-id]').forEach(el=>el.addEventListener('click',()=>showSection('courseView',{courseId:el.dataset.subjectId})));
-}
-
 // Program view (3x3 courses)
 function renderProgramView(programId) {
     const program = programs.find(p => p.id === programId);
@@ -18869,7 +18786,7 @@ function renderProgramView(programId) {
     const priceDisplay = (program.price || 0) === 0 ? 'FREE' : `ZMW ${program.price}`;
     const durationLabel = program.durationType && program.durationType !== 'lifetime'
         ? `${program.durationValue} ${program.durationType}` : 'Lifetime';
-    const programCourses = academicCourses.filter(c => c.programId === program.id);
+    const programCourses = courses.filter(c => c.programId === program.id);
     const imgUrl = program.imageUrl || '';
 
     header.innerHTML = `
@@ -18893,13 +18810,27 @@ function renderProgramView(programId) {
         grid.innerHTML = '<div style="grid-column:1/-1;text-align:center;padding:24px;color:#8b8fa3;">No courses in this program yet.</div>';
         } else {
         const sorted = [...programCourses].sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
-        grid.innerHTML = sorted.map(c => `<div class="course-card-wrapper" data-id="${c.id}" style="cursor:pointer"><div class="course-card-img-wrapper"><div style="height:100%;display:grid;place-items:center;color:#c47f1a;font-size:28px;"><i class="fas fa-book-open"></i></div></div><div class="course-card-body"><h4>${escapeHtml(c.name||'Course')}</h4><div class="course-desc">${courses.filter(s=>s.learningCourseId===c.id).length} subjects</div><div class="course-meta"><span class="course-price">${Number(c.price||0)>0?'ZMW '+c.price:'Free'}</span></div></div></div>`).join('');
+        grid.innerHTML = sorted.map(c => buildAdminCourseCard(c)).join('');
 
         grid.querySelectorAll('.course-card-wrapper').forEach(card => {
             const courseObj = sorted.find(c => c.id === card.dataset.id);
 
+            // ✕ Remove-from-program button
+            if (courseObj) {
+                const removeBtn = document.createElement('button');
+                removeBtn.type = 'button';
+                removeBtn.className = 'remove-from-program-btn';
+                removeBtn.title = 'Remove from program (course is kept)';
+                removeBtn.innerHTML = '<i class="fas fa-times"></i>';
+                removeBtn.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    removeCourseFromProgram(courseObj, program.id);
+                });
+                card.appendChild(removeBtn);
+            }
+
             card.addEventListener('click', () => {
-                showSection('learningCourseView', { learningCourseId: card.dataset.id });
+                showSection('courseView', { courseId: card.dataset.id });
             });
         });
     }
@@ -18912,8 +18843,7 @@ function renderCourseView(courseId) {
 
     const header = document.getElementById('courseViewHeader');
     const priceDisplay = (course.price || 0) === 0 ? 'Free' : `ZMW ${course.price}`;
-    const parentCourse = academicCourses.find(x => x.id === course.learningCourseId);
-    const program = programs.find(p => p.id === (parentCourse?.programId || course.programId));
+    const program = programs.find(p => p.id === course.programId);
     const subs = subfolders.filter(s => s.courseId === course.id);
     const videoCount = videos.filter(v => v.courseId === course.id).length;
 
@@ -19227,7 +19157,6 @@ updateCourseSelects = function () {
 
             onValue(programsRef, (snap) => {
     programs = snap.val() ? Object.entries(snap.val()).map(([id, d]) => ({ id, ...d })) : [];
-                renderLearningCoursesAdmin();
     refreshUserFilterOptions();
     fillPromoTargetLists();
     scheduleRender('programs');
@@ -19299,18 +19228,10 @@ onValue(classNotesRef, (snap) => {
     scheduleRender('home');
 });
 
-            // ---- academic courses listener (new hierarchy layer) ----
-            onValue(academicCoursesRef, snap => {
-                academicCourses = snap.val() ? Object.entries(snap.val()).map(([id, d]) => ({ id, ...d })) : [];
-                scheduleRender('programs');
-                const active = (location.hash || '').split('?')[0];
-                if (active === '#programView') { const pid = new URLSearchParams(location.hash.split('?')[1] || '').get('programId'); if (pid) renderProgramView(pid); }
-                if (active === '#learningCourseView') { const cid = new URLSearchParams(location.hash.split('?')[1] || '').get('learningCourseId'); if (cid) renderLearningCourseView(cid); }
-            });
-
             // ---- courses listener ----
             onValue(coursesRef, snap => {
                 courses = snap.val() ? Object.entries(snap.val()).map(([id, d]) => ({ id, ...d })) : [];
+                if (typeof migrateLegacySubjectsIntoCourses === 'function') migrateLegacySubjectsIntoCourses();
                 fillPromoTargetLists();
                 updateCourseSelects();
                 scheduleRender('home');
@@ -30589,6 +30510,458 @@ else boot();
   }
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',lpBoot,{once:true});else lpBoot();
 })();
+
+
+        // =====================================================================
+        // UTOM FOUR-LEVEL ACADEMIC STRUCTURE
+        // Programs -> Program Courses -> Existing Subjects (courses node) -> Topics
+        // Existing course records are preserved as subjects.
+        // =====================================================================
+        let activeProgramIdForCourse = null;
+        let activeProgramCourseId = null;
+
+        onValue(programCoursesRef, snap => {
+            programCourses = snap.val()
+                ? Object.entries(snap.val()).map(([id, value]) => ({ id, ...value }))
+                : [];
+            scheduleRender('programs');
+            if (window.location.hash.startsWith('#programView')) {
+                const params = new URLSearchParams(window.location.hash.split('?')[1] || '');
+                if (params.get('programId')) renderProgramView(params.get('programId'));
+            }
+            if (window.location.hash.startsWith('#courseView')) {
+                const params = new URLSearchParams(window.location.hash.split('?')[1] || '');
+                if (params.get('courseId')) renderCourseView(params.get('courseId'));
+            }
+        });
+
+        // One-time compatibility migration: group old programme-linked subjects
+        // into a "General Course" without deleting or recreating subject records.
+        let legacyAcademicMigrationRunning = false;
+        async function migrateLegacySubjectsIntoCourses() {
+            if (legacyAcademicMigrationRunning || !programs.length || !courses.length) return;
+            legacyAcademicMigrationRunning = true;
+            try {
+                for (const program of programs) {
+                    const oldSubjects = courses.filter(s =>
+                        s.programId === program.id && !s.courseId
+                    );
+                    if (!oldSubjects.length) continue;
+                    let parent = programCourses.find(c => c.programId === program.id);
+                    if (!parent) {
+                        const newRef = push(programCoursesRef);
+                        parent = {
+                            id: newRef.key,
+                            name: 'General Course',
+                            programId: program.id,
+                            price: 0,
+                            durationType: 'lifetime',
+                            durationValue: 0,
+                            description: 'Existing subjects migrated from this programme.',
+                            createdAt: Date.now(),
+                            migratedLegacySubjects: true
+                        };
+                        await set(newRef, parent);
+                        programCourses.push(parent);
+                    }
+                    for (const subject of oldSubjects) {
+                        await update(ref(db, `courses/${subject.id}`), {
+                            courseId: parent.id,
+                            // Retain programId for compatibility with existing videos,
+                            // documents, payment records and older client versions.
+                            programId: program.id
+                        });
+                    }
+                }
+            } catch (error) {
+                console.error('Academic structure migration:', error);
+                showToast('Some existing subjects could not be grouped. Please check your connection.', 'error');
+            } finally {
+                legacyAcademicMigrationRunning = false;
+            }
+        }
+
+        // Extend existing listeners after their source arrays have loaded.
+        const _utomOriginalSetupRealtime = setupRealtime;
+        // Existing setupRealtime is already called by the app; wrap the course/program
+        // data callbacks via the existing render cycle instead of registering duplicates.
+        const _utomOriginalRenderProgramsList = renderProgramsList;
+        renderProgramsList = function () {
+            _utomOriginalRenderProgramsList();
+            migrateLegacySubjectsIntoCourses();
+        };
+
+        function utomEscape(value) {
+            return typeof escapeHtml === 'function' ? escapeHtml(String(value ?? '')) :
+                String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+        }
+
+        function utomAcademicStyles() {
+            if (document.getElementById('utom-four-level-academic-css')) return;
+            const style = document.createElement('style');
+            style.id = 'utom-four-level-academic-css';
+            style.textContent = `
+              .utom-academic-toolbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:10px 0 14px}
+              .utom-academic-btn{border:0;border-radius:12px;padding:10px 14px;background:#172033;color:#fff;font-size:11px;font-weight:700;cursor:pointer;display:inline-flex;gap:7px;align-items:center}
+              .utom-academic-btn.gold{background:#d49a32;color:#171717}
+              .utom-academic-btn.light{background:#f1f3f7;color:#263247}
+              .utom-academic-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,220px),1fr));gap:12px}
+              .utom-academic-card{background:var(--card-bg,#fff);border:1px solid rgba(30,41,59,.10);border-radius:16px;overflow:hidden;box-shadow:0 5px 18px rgba(15,23,42,.05);min-width:0}
+              .utom-academic-card-top{padding:15px;background:linear-gradient(135deg,#f7f8fb,#fff);border-bottom:1px solid #edf0f4}
+              .utom-academic-card h4{font-size:14px;color:var(--text,#172033);margin:0 0 7px;overflow-wrap:anywhere}
+              .utom-academic-card p{font-size:10px;color:var(--text-secondary,#788195);line-height:1.5;margin:0;overflow-wrap:anywhere}
+              .utom-academic-card-foot{padding:10px 13px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+              .utom-academic-price{font-size:10px;font-weight:800;border-radius:20px;padding:5px 9px;background:#eaf8ef;color:#18733b}
+              .utom-academic-price.paid{background:#fff3df;color:#a45c00}
+              .utom-academic-actions{display:flex;gap:6px;flex-wrap:wrap}
+              .utom-academic-actions button{border:1px solid #e3e7ee;background:#fff;color:#344054;border-radius:9px;padding:7px 9px;font-size:10px;font-weight:700;cursor:pointer}
+              .utom-academic-modal{position:fixed;inset:0;z-index:99999;background:rgba(13,20,33,.55);display:flex;align-items:center;justify-content:center;padding:14px;overflow:auto}
+              .utom-academic-modal-box{background:#fff;color:#172033;width:min(100%,560px);max-height:92vh;overflow:auto;border-radius:18px;padding:18px;box-shadow:0 20px 70px rgba(0,0,0,.25)}
+              .utom-academic-modal-box h3{font-size:16px;margin:0 0 14px}
+              .utom-academic-field{display:flex;flex-direction:column;gap:6px;margin:10px 0}
+              .utom-academic-field label{font-size:11px;font-weight:700;color:#475467}
+              .utom-academic-field input,.utom-academic-field select,.utom-academic-field textarea{width:100%;min-width:0;border:1px solid #dce1e9;border-radius:10px;padding:11px 12px;font-size:12px;background:#fff;color:#172033}
+              .utom-academic-modal-actions{display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap;margin-top:16px}
+              .utom-academic-empty{padding:25px 14px;text-align:center;color:#7b8495;font-size:12px;background:#f8f9fb;border:1px dashed #dce1e9;border-radius:14px}
+              .utom-subject-select{display:flex;gap:9px;align-items:flex-start;padding:10px;border:1px solid #e6eaf0;border-radius:10px;margin:6px 0}
+              .utom-subject-select input{width:auto;margin-top:2px}
+              @media(max-width:600px){.utom-academic-toolbar{display:grid;grid-template-columns:1fr}.utom-academic-toolbar button{justify-content:center;width:100%}.utom-academic-card-foot{align-items:flex-start}.utom-academic-modal-box{padding:14px}}
+            `;
+            document.head.appendChild(style);
+        }
+
+        function utomAcademicModal(title, body, onReady) {
+            utomAcademicStyles();
+            document.getElementById('utomAcademicModal')?.remove();
+            const overlay = document.createElement('div');
+            overlay.id = 'utomAcademicModal';
+            overlay.className = 'utom-academic-modal';
+            overlay.innerHTML = `<div class="utom-academic-modal-box"><h3>${title}</h3>${body}</div>`;
+            overlay.addEventListener('click', e => { if (e.target === overlay) overlay.remove(); });
+            document.body.appendChild(overlay);
+            onReady?.(overlay);
+            return overlay;
+        }
+
+        function utomPriceFields(prefix, currentPrice = 0, durationType = 'lifetime', durationValue = 0) {
+            return `
+              <div class="utom-academic-field"><label>Access type</label>
+                <select id="${prefix}PriceType"><option value="free" ${Number(currentPrice) === 0 ? 'selected' : ''}>Free</option><option value="paid" ${Number(currentPrice) > 0 ? 'selected' : ''}>Paid</option></select>
+              </div>
+              <div class="utom-academic-field" id="${prefix}PriceWrap" style="${Number(currentPrice) > 0 ? '' : 'display:none'}">
+                <label>Price (ZMW)</label><input id="${prefix}Price" type="number" min="0" step="0.01" value="${Number(currentPrice) || ''}" placeholder="Enter course price">
+              </div>
+              <div class="utom-academic-field"><label>Access duration</label>
+                <select id="${prefix}DurationType">
+                  <option value="lifetime" ${durationType === 'lifetime' ? 'selected' : ''}>Lifetime</option>
+                  <option value="days" ${durationType === 'days' ? 'selected' : ''}>Days</option>
+                  <option value="weeks" ${durationType === 'weeks' ? 'selected' : ''}>Weeks</option>
+                  <option value="months" ${durationType === 'months' ? 'selected' : ''}>Months</option>
+                </select>
+              </div>
+              <div class="utom-academic-field"><label>Duration value (when not lifetime)</label><input id="${prefix}DurationValue" type="number" min="0" value="${Number(durationValue) || 0}"></div>`;
+        }
+
+        function openCreateProgramCourseModal(programId) {
+            const program = programs.find(p => p.id === programId);
+            if (!program) return showToast('Programme not found.', 'error');
+            const modal = utomAcademicModal('<i class="fas fa-book-open"></i> Create Course', `
+              <form id="utomCreateProgramCourseForm">
+                <div class="utom-academic-field"><label>Programme</label><input value="${utomEscape(program.name)}" disabled></div>
+                <div class="utom-academic-field"><label>Course name *</label><input id="utomNewProgramCourseName" required maxlength="120" placeholder="Enter course name"></div>
+                <div class="utom-academic-field"><label>Description</label><textarea id="utomNewProgramCourseDescription" rows="3" placeholder="Optional course description"></textarea></div>
+                ${utomPriceFields('utomNewProgramCourse',0)}
+                <div class="utom-academic-modal-actions"><button type="button" class="utom-academic-btn light" data-close>Cancel</button><button class="utom-academic-btn gold" type="submit"><i class="fas fa-plus"></i> Create Course</button></div>
+              </form>`);
+            modal.querySelector('[data-close]').onclick = () => modal.remove();
+            const type = modal.querySelector('#utomNewProgramCoursePriceType');
+            type.onchange = () => modal.querySelector('#utomNewProgramCoursePriceWrap').style.display = type.value === 'paid' ? '' : 'none';
+            modal.querySelector('form').onsubmit = async e => {
+                e.preventDefault();
+                const name = modal.querySelector('#utomNewProgramCourseName').value.trim();
+                const price = type.value === 'paid' ? Number(modal.querySelector('#utomNewProgramCoursePrice').value) : 0;
+                if (!name) return showToast('Enter a course name.', 'error');
+                if (type.value === 'paid' && !(price > 0)) return showToast('Enter a price greater than zero.', 'error');
+                try {
+                    const r = push(programCoursesRef);
+                    await set(r, {
+                        name, programId, price,
+                        durationType: modal.querySelector('#utomNewProgramCourseDurationType').value,
+                        durationValue: Number(modal.querySelector('#utomNewProgramCourseDurationValue').value) || 0,
+                        description: modal.querySelector('#utomNewProgramCourseDescription').value.trim(),
+                        createdAt: Date.now()
+                    });
+                    modal.remove();
+                    showToast('Course created successfully.', 'success');
+                } catch (err) { showToast('Could not create course: ' + err.message, 'error'); }
+            };
+        }
+
+        function openEditProgramCourseModal(courseId) {
+            const c = programCourses.find(x => x.id === courseId);
+            if (!c) return showToast('Course not found.', 'error');
+            const modal = utomAcademicModal('<i class="fas fa-pen"></i> Edit Course', `
+              <form id="utomEditProgramCourseForm">
+                <div class="utom-academic-field"><label>Course name *</label><input id="utomEditProgramCourseName" required value="${utomEscape(c.name)}"></div>
+                <div class="utom-academic-field"><label>Description</label><textarea id="utomEditProgramCourseDescription" rows="3">${utomEscape(c.description || '')}</textarea></div>
+                ${utomPriceFields('utomEditProgramCourse',c.price || 0,c.durationType || 'lifetime',c.durationValue || 0)}
+                <div class="utom-academic-modal-actions"><button type="button" class="utom-academic-btn light" data-close>Cancel</button><button class="utom-academic-btn gold" type="submit">Save Course</button></div>
+              </form>`);
+            modal.querySelector('[data-close]').onclick = () => modal.remove();
+            const type = modal.querySelector('#utomEditProgramCoursePriceType');
+            type.onchange = () => modal.querySelector('#utomEditProgramCoursePriceWrap').style.display = type.value === 'paid' ? '' : 'none';
+            modal.querySelector('form').onsubmit = async e => {
+                e.preventDefault();
+                const name = modal.querySelector('#utomEditProgramCourseName').value.trim();
+                const price = type.value === 'paid' ? Number(modal.querySelector('#utomEditProgramCoursePrice').value) : 0;
+                if (!name) return showToast('Enter a course name.', 'error');
+                if (type.value === 'paid' && !(price > 0)) return showToast('Enter a price greater than zero.', 'error');
+                try {
+                    await update(ref(db, `programCourses/${courseId}`), {
+                        name, description: modal.querySelector('#utomEditProgramCourseDescription').value.trim(),
+                        price, durationType: modal.querySelector('#utomEditProgramCourseDurationType').value,
+                        durationValue: Number(modal.querySelector('#utomEditProgramCourseDurationValue').value) || 0,
+                        updatedAt: Date.now()
+                    });
+                    modal.remove(); showToast('Course updated.', 'success');
+                } catch (err) { showToast('Could not update course: ' + err.message, 'error'); }
+            };
+        }
+
+        function openAssignSubjectsModal(courseId) {
+            const parent = programCourses.find(c => c.id === courseId);
+            if (!parent) return showToast('Course not found.', 'error');
+            const programSubjects = courses.filter(s => s.courseId === courseId || s.programId === parent.programId || (!s.courseId && !s.programId));
+            const currentIds = new Set(courses.filter(s => s.courseId === courseId).map(s => s.id));
+            const rows = programSubjects.map(s => `
+              <label class="utom-subject-select">
+                <input type="checkbox" value="${utomEscape(s.id)}" ${currentIds.has(s.id) ? 'checked' : ''}>
+                <span><strong style="font-size:12px">${utomEscape(s.name)}</strong><br><small style="color:#7b8495">${utomEscape(s.subjectCode || s.code || 'No subject code')} · ${utomEscape(s.subjectId || 'No subject ID')}</small></span>
+              </label>`).join('');
+            const modal = utomAcademicModal('<i class="fas fa-link"></i> Assign Subjects to Course', `
+              <p style="font-size:11px;color:#667085;margin-bottom:10px">Select existing subjects that belong to <strong>${utomEscape(parent.name)}</strong>. Subjects are not assigned directly to programmes.</p>
+              <div id="utomAssignSubjectList">${rows || '<div class="utom-academic-empty">No existing subjects are available for this programme yet. Create subjects using the existing subject workflow, then return here.</div>'}</div>
+              <div class="utom-academic-modal-actions"><button type="button" class="utom-academic-btn light" data-close>Cancel</button><button type="button" class="utom-academic-btn gold" id="utomSaveSubjectAssignments">Save Assignments</button></div>`);
+            modal.querySelector('[data-close]').onclick = () => modal.remove();
+            modal.querySelector('#utomSaveSubjectAssignments').onclick = async () => {
+                const selected = [...modal.querySelectorAll('#utomAssignSubjectList input:checked')].map(x => x.value);
+                try {
+                    const writes = [];
+                    for (const subject of courses.filter(s => s.courseId === courseId)) {
+                        if (!selected.includes(subject.id)) {
+                            const next = { courseId: null };
+                            writes.push(update(ref(db, `courses/${subject.id}`), next));
+                        }
+                    }
+                    for (const id of selected) {
+                        const subject = courses.find(s => s.id === id);
+                        writes.push(update(ref(db, `courses/${id}`), {
+                            courseId,
+                            programId: parent.programId,
+                            subjectId: subject?.subjectId || subject?.id || id
+                        }));
+                    }
+                    await Promise.all(writes);
+                    modal.remove(); showToast('Subject assignments saved.', 'success');
+                } catch (err) { showToast('Could not save assignments: ' + err.message, 'error'); }
+            };
+        }
+
+        function openEditSubjectModal(subjectId) {
+            const subject = courses.find(s => s.id === subjectId);
+            if (!subject) return showToast('Subject not found.', 'error');
+            const modal = utomAcademicModal('<i class="fas fa-pen-to-square"></i> Edit Subject', `
+              <form id="utomEditSubjectForm">
+                <div class="utom-academic-field"><label>Subject name *</label><input id="utomEditSubjectName" required value="${utomEscape(subject.name)}"></div>
+                <div class="utom-academic-field"><label>Subject ID</label><input id="utomEditSubjectId" value="${utomEscape(subject.subjectId || subject.id)}" placeholder="Enter subject ID"></div>
+                <div class="utom-academic-field"><label>Subject code</label><input id="utomEditSubjectCode" value="${utomEscape(subject.subjectCode || subject.code || '')}" placeholder="e.g. MAT 101"></div>
+                <div class="utom-academic-field"><label>Description</label><textarea id="utomEditSubjectDescription" rows="3">${utomEscape(subject.description || '')}</textarea></div>
+                <div class="utom-academic-modal-actions"><button type="button" class="utom-academic-btn light" data-close>Cancel</button><button class="utom-academic-btn gold" type="submit">Save Subject</button></div>
+              </form>`);
+            modal.querySelector('[data-close]').onclick = () => modal.remove();
+            modal.querySelector('form').onsubmit = async e => {
+                e.preventDefault();
+                const name = modal.querySelector('#utomEditSubjectName').value.trim();
+                const subjectIdValue = modal.querySelector('#utomEditSubjectId').value.trim();
+                if (!name) return showToast('Subject name is required.', 'error');
+                try {
+                    await update(ref(db, `courses/${subjectId}`), {
+                        name, subjectId: subjectIdValue || subjectId,
+                        subjectCode: modal.querySelector('#utomEditSubjectCode').value.trim(),
+                        description: modal.querySelector('#utomEditSubjectDescription').value.trim(),
+                        updatedAt: Date.now()
+                    });
+                    modal.remove(); showToast('Subject updated.', 'success');
+                } catch (err) { showToast('Could not update subject: ' + err.message, 'error'); }
+            };
+        }
+
+        // Replace the old programme -> subject view with programme -> course view.
+        renderProgramView = function(programId) {
+            const program = programs.find(p => p.id === programId);
+            if (!program) { showToast('Programme not found.', 'error'); showSection('programs'); return; }
+            const list = programCourses.filter(c => c.programId === programId);
+            const header = document.getElementById('programViewHeader');
+            const price = Number(program.price || 0);
+            header.innerHTML = `
+              <div class="program-view-header">
+                ${program.imageUrl ? `<img src="${utomEscape(program.imageUrl)}" class="pv-image" alt="">` : `<div class="pv-image" style="display:grid;place-items:center;background:#243047;color:white;font-size:26px;font-weight:800">${utomEscape((program.name || 'P')[0].toUpperCase())}</div>`}
+                <div class="pv-info"><h2>${utomEscape(program.name)}</h2><div class="pv-meta"><span><i class="fas fa-book-open"></i> ${list.length} courses</span><span>${price === 0 ? 'FREE' : 'ZMW ' + price}</span></div></div>
+              </div>
+              <div class="utom-academic-toolbar"><button class="utom-academic-btn gold" id="utomAddCourseToProgram"><i class="fas fa-plus"></i> Add Course to Programme</button></div>`;
+            document.getElementById('utomAddCourseToProgram').onclick = () => openCreateProgramCourseModal(programId);
+            const grid = document.getElementById('programCoursesGrid');
+            grid.innerHTML = list.length ? `<div class="utom-academic-grid">${list.map(c => {
+                const count = courses.filter(s => s.courseId === c.id).length;
+                const paid = Number(c.price || 0) > 0;
+                return `<div class="utom-academic-card" data-academic-course="${utomEscape(c.id)}">
+                  <div class="utom-academic-card-top"><div style="display:flex;justify-content:space-between;gap:8px"><h4>${utomEscape(c.name)}</h4><i class="fas fa-book-open" style="color:#d49a32"></i></div><p>${utomEscape(c.description || 'Course subjects and learning content')}</p></div>
+                  <div class="utom-academic-card-foot"><span class="utom-academic-price ${paid ? 'paid' : ''}">${paid ? 'ZMW ' + Number(c.price).toFixed(2) : 'FREE'}</span><span style="font-size:10px;color:#778195">${count} subjects</span></div>
+                  <div class="utom-academic-card-foot"><div class="utom-academic-actions"><button data-open-course="${utomEscape(c.id)}">Open Course</button><button data-edit-course="${utomEscape(c.id)}">Edit</button></div></div>
+                </div>`;
+            }).join('')}</div>` : '<div class="utom-academic-empty">No courses have been added to this programme yet. Select “Add Course to Programme” to begin.</div>';
+            grid.querySelectorAll('[data-open-course]').forEach(b => b.onclick = () => showSection('courseView', {courseId:b.dataset.openCourse}));
+            grid.querySelectorAll('[data-edit-course]').forEach(b => b.onclick = () => openEditProgramCourseModal(b.dataset.editCourse));
+        };
+
+        // A course opens its assigned subjects. Existing subject IDs and topic links stay intact.
+        renderCourseView = function(courseId) {
+            const parent = programCourses.find(c => c.id === courseId);
+            if (!parent) { showToast('Course not found.', 'error'); showSection('programs'); return; }
+            const program = programs.find(p => p.id === parent.programId);
+            const list = courses.filter(s => s.courseId === courseId);
+            const paid = Number(parent.price || 0) > 0;
+            document.getElementById('courseViewHeader').innerHTML = `
+              <div class="course-view-header"><h2>${utomEscape(parent.name)}</h2>
+                <div style="font-size:11px;color:#b17a18;margin-top:4px"><i class="fas fa-graduation-cap"></i> ${utomEscape(program?.name || '')}</div>
+                <div class="cv-meta"><span><i class="fas fa-book"></i> ${list.length} subjects</span><span><i class="fas fa-tag"></i> ${paid ? 'ZMW ' + Number(parent.price).toFixed(2) : 'FREE'}</span></div>
+              </div>
+              <div class="utom-academic-toolbar"><button class="utom-academic-btn gold" id="utomAssignSubjectsBtn"><i class="fas fa-link"></i> Assign Existing Subjects</button><button class="utom-academic-btn light" id="utomEditParentCourseBtn"><i class="fas fa-pen"></i> Edit Course</button></div>`;
+            document.getElementById('utomAssignSubjectsBtn').onclick = () => openAssignSubjectsModal(courseId);
+            document.getElementById('utomEditParentCourseBtn').onclick = () => openEditProgramCourseModal(courseId);
+            const grid = document.getElementById('courseSubfoldersGrid');
+            grid.innerHTML = list.length ? `<div class="utom-academic-grid">${list.map(s => {
+                const topicCount = subfolders.filter(t => t.courseId === s.id).length;
+                return `<div class="utom-academic-card"><div class="utom-academic-card-top"><h4>${utomEscape(s.name)}</h4><p>Subject ID: ${utomEscape(s.subjectId || s.id)} · Code: ${utomEscape(s.subjectCode || s.code || 'Not set')}</p></div><div class="utom-academic-card-foot"><span style="font-size:10px;color:#778195">${topicCount} topics</span><div class="utom-academic-actions"><button data-open-subject="${utomEscape(s.id)}">Open Subject</button><button data-edit-subject="${utomEscape(s.id)}">Edit</button></div></div></div>`;
+            }).join('')}</div>` : '<div class="utom-academic-empty">No subjects are assigned to this course. Select “Assign Existing Subjects” to add them.</div>';
+            grid.querySelectorAll('[data-open-subject]').forEach(b => b.onclick = () => showSection('subjectView', {subjectId:b.dataset.openSubject}));
+            grid.querySelectorAll('[data-edit-subject]').forEach(b => b.onclick = () => openEditSubjectModal(b.dataset.editSubject));
+        };
+
+        function renderSubjectView(subjectId) {
+            const subject = courses.find(s => s.id === subjectId);
+            if (!subject) { showToast('Subject not found.', 'error'); showSection('programs'); return; }
+            const parent = programCourses.find(c => c.id === subject.courseId);
+            const program = programs.find(p => p.id === (parent?.programId || subject.programId));
+            const topics = subfolders.filter(t => t.courseId === subjectId);
+            const host = document.getElementById('utomSubjectTopicsGrid');
+            document.getElementById('utomSubjectViewHeader').innerHTML = `
+              <div class="course-view-header"><h2>${utomEscape(subject.name)}</h2><div style="font-size:11px;color:#b17a18;margin-top:5px">${utomEscape(program?.name || '')} ${parent ? ' / ' + utomEscape(parent.name) : ''}</div><div class="cv-meta"><span>Subject ID: ${utomEscape(subject.subjectId || subject.id)}</span><span>Code: ${utomEscape(subject.subjectCode || subject.code || 'Not set')}</span><span>${topics.length} topics</span></div></div>
+              <div class="utom-academic-toolbar"><button class="utom-academic-btn light" id="utomEditSubjectDetails"><i class="fas fa-pen"></i> Edit Subject</button></div>`;
+            document.getElementById('utomEditSubjectDetails').onclick = () => openEditSubjectModal(subjectId);
+            host.innerHTML = topics.length ? topics.map(t => `<div class="subfolder-card" data-topic-id="${utomEscape(t.id)}"><i class="fas fa-folder"></i><div class="subfolder-name">${utomEscape(t.name)}</div><div class="subfolder-meta">${videos.filter(v=>v.subfolderId===t.id).length} videos · ${docs.filter(d=>d.subfolderId===t.id).length} docs</div><span class="subfolder-price ${(Number(t.price||0)>0)?'paid':'free'}">${Number(t.price||0)>0?'ZMW '+t.price:'Free'}</span></div>`).join('') : '<div class="utom-academic-empty">No topics have been added to this subject yet.</div>';
+            host.querySelectorAll('[data-topic-id]').forEach(card => card.onclick = () => showSection('subfolder',{sfId:card.dataset.topicId}));
+        }
+
+
+        // Dedicated full-page course creation workflow.
+        function renderCreateProgramCoursePage(programId) {
+            const program = programs.find(p => p.id === programId);
+            if (!program) { showToast('Choose a valid programme first.', 'error'); showSection('programs'); return; }
+            const host = document.getElementById('utomCreateCourseSection');
+            host.innerHTML = `
+              <div style="max-width:760px;margin:0 auto">
+                <button class="btn-outline" id="utomCancelCreateCourse" style="padding:8px 16px;font-size:11px;margin-bottom:12px"><i class="fas fa-arrow-left"></i> Back to Programme</button>
+                <div class="form-card" style="padding:18px">
+                  <div style="display:flex;align-items:center;gap:10px;margin-bottom:15px"><div style="width:42px;height:42px;border-radius:13px;background:#fff3df;color:#b47713;display:grid;place-items:center"><i class="fas fa-book-open"></i></div><div><h3 style="font-size:17px;margin:0">Add Course</h3><p style="font-size:11px;color:var(--text-secondary);margin-top:3px">Create a course under ${utomEscape(program.name)}.</p></div></div>
+                  <form id="utomCreateCoursePageForm">
+                    <div class="utom-academic-field"><label>Programme</label><input value="${utomEscape(program.name)}" disabled></div>
+                    <div class="utom-academic-field"><label>Course name *</label><input id="utomCoursePageName" required maxlength="120" placeholder="Enter course name"></div>
+                    <div class="utom-academic-field"><label>Description</label><textarea id="utomCoursePageDescription" rows="4" placeholder="Describe this course (optional)"></textarea></div>
+                    ${utomPriceFields('utomCoursePage',0)}
+                    <div class="utom-academic-modal-actions"><button type="button" class="utom-academic-btn light" id="utomCancelCreateCourseBottom">Cancel</button><button type="submit" class="utom-academic-btn gold"><i class="fas fa-plus"></i> Create Course</button></div>
+                  </form>
+                </div>
+              </div>`;
+            const back = () => showSection('programView',{programId});
+            host.querySelector('#utomCancelCreateCourse').onclick = back;
+            host.querySelector('#utomCancelCreateCourseBottom').onclick = back;
+            const type = host.querySelector('#utomCoursePagePriceType');
+            type.onchange = () => host.querySelector('#utomCoursePagePriceWrap').style.display = type.value === 'paid' ? '' : 'none';
+            host.querySelector('form').onsubmit = async e => {
+                e.preventDefault();
+                const name = host.querySelector('#utomCoursePageName').value.trim();
+                const price = type.value === 'paid' ? Number(host.querySelector('#utomCoursePagePrice').value) : 0;
+                if (!name) return showToast('Enter a course name.', 'error');
+                if (type.value === 'paid' && !(price > 0)) return showToast('Enter a price greater than zero.', 'error');
+                try {
+                    const r = push(programCoursesRef);
+                    await set(r,{
+                        name, programId, price,
+                        durationType: host.querySelector('#utomCoursePageDurationType').value,
+                        durationValue: Number(host.querySelector('#utomCoursePageDurationValue').value) || 0,
+                        description: host.querySelector('#utomCoursePageDescription').value.trim(),
+                        createdAt: Date.now()
+                    });
+                    showToast('Course created successfully.', 'success');
+                    showSection('programView',{programId});
+                } catch (err) { showToast('Could not create course: ' + err.message,'error'); }
+            };
+        }
+        openCreateProgramCourseModal = function(programId) {
+            showSection('createProgramCourse',{programId});
+        };
+        if (!document.getElementById('utomCreateCourseSection')) {
+            const page = document.createElement('div');
+            page.id = 'utomCreateCourseSection';
+            page.className = 'section';
+            (document.querySelector('.app-content') || document.body).appendChild(page);
+        }
+
+        // Add the subject-level topics page and route without disturbing existing routes.
+        const academicHost = document.querySelector('.app-content') || document.querySelector('main') || document.body;
+        if (!document.getElementById('subjectViewSection')) {
+            const section = document.createElement('div');
+            section.id = 'subjectViewSection';
+            section.className = 'section';
+            section.innerHTML = `<div style="padding:0 0 8px"><button class="btn-outline" id="utomBackFromSubject" style="padding:8px 18px;font-size:11px;margin-bottom:10px"><i class="fas fa-arrow-left"></i> Back to Subjects</button><div id="utomSubjectViewHeader"></div><h3 style="font-size:15px;margin:10px 0"><i class="fas fa-folder-open"></i> Topics</h3><div id="utomSubjectTopicsGrid" class="course-subfolders-grid"></div></div>`;
+            academicHost.appendChild(section);
+            section.querySelector('#utomBackFromSubject').onclick = () => {
+                const p = new URLSearchParams(window.location.hash.split('?')[1] || '');
+                const s = courses.find(x => x.id === p.get('subjectId'));
+                if (s?.courseId) showSection('courseView',{courseId:s.courseId}); else showSection('programs');
+            };
+        }
+
+        const _utomNavigateBeforeAcademic = navigateToSection;
+        navigateToSection = function(sectionId, params = {}) {
+            if (sectionId === 'createProgramCourse') {
+                document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+                renderCreateProgramCoursePage(params.programId);
+                document.getElementById('utomCreateCourseSection')?.classList.add('active');
+                return;
+            }
+            if (sectionId === 'subjectView') {
+                document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+                renderSubjectView(params.subjectId);
+                document.getElementById('subjectViewSection')?.classList.add('active');
+                return;
+            }
+            return _utomNavigateBeforeAcademic(sectionId, params);
+        };
+
+        // Update existing subject/course selectors to show subject names, never programme assignment.
+        // Existing content posting and topic associations continue to use the original courses node.
+        utomAcademicStyles();
+        document.getElementById('programViewSection')?.querySelector('h3')?.replaceChildren(document.createTextNode('Courses'));
+        document.getElementById('courseViewSection')?.querySelector('h3')?.replaceChildren(document.createTextNode('Subjects'));
+        document.getElementById('backFromProgramBtn')?.addEventListener('click', () => showSection('programs'));
+        document.getElementById('backFromCourseBtn')?.addEventListener('click', () => {
+            const p = new URLSearchParams(window.location.hash.split('?')[1] || '');
+            const course = programCourses.find(c => c.id === p.get('courseId'));
+            if (course) showSection('programView',{programId:course.programId}); else showSection('programs');
+        });
+
 
 </script>
 
