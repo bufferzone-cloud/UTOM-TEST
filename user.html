@@ -25302,7 +25302,11 @@ console.log('✅ UTOM Student — dual-source assessments & payments ready (admi
   window.__utomVideoCardPlayerRoutingFix = true;
 
   function findVideo(id) {
-    const list = Array.isArray(window.allVideos) ? window.allVideos : [];
+    // allVideos is declared with top-level `let`, so it is NOT exposed as
+    // window.allVideos. Read the real lexical array first.
+    const list = (typeof allVideos !== "undefined" && Array.isArray(allVideos))
+      ? allVideos
+      : (Array.isArray(window.allVideos) ? window.allVideos : []);
     return list.find(function (item) { return String(item && item.id) === String(id); });
   }
 
@@ -25334,7 +25338,8 @@ console.log('✅ UTOM Student — dual-source assessments & payments ready (admi
     event.stopPropagation();
     event.stopImmediatePropagation();
 
-    const player = window.playVideoInPlayer;
+    const player = window.playVideoInPlayer ||
+      (typeof playVideoInPlayer === "function" ? playVideoInPlayer : null);
     if (typeof player !== "function") {
       console.error("UTOM player routing: playVideoInPlayer is unavailable.");
       if (typeof window.addNotification === "function") {
