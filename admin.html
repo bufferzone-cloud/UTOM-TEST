@@ -30117,7 +30117,7 @@ else boot();
   const STYLE_ID='utom-learning-path-admin-style';
   const ROOT_ID='utomLearningPathAdmin';
   let lpVideos=[], lpTopics=[], lpCourses=[], lpRegisters=[], lpUsers=[];
-  let lpSelectedVideo='', lpSelectedTopic='', lpEditingQuiz='', lpQuestions=[], lpQuizStep=1, lpQuizCover='', lpQuizCoverName='', lpQuizForm={videoId:'',topicId:'',title:'',accessType:'free',price:0,passingMark:60,maxAttempts:0,durationMinutes:0,instructions:''};
+  let lpSelectedVideo='', lpSelectedTopic='', lpEditingQuiz='', lpQuestions=[], lpQuizStep=1, lpQuizCover='', lpQuizCoverName='', lpQuizForm={videoId:'',topicId:'',title:'',accessType:'free',price:0,passingMark:60,maxAttempts:0,durationMinutes:0,instructions:'',registerIds:[],classNames:[],studentIds:[]};
   const lpEsc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const lpEl=id=>document.getElementById(id);
   const lpDb=()=>typeof db!=='undefined'?db:null;
@@ -30277,7 +30277,7 @@ else boot();
         <div id="lpQuizWizardBody"></div>
       </div>
       <div class="lp-card"><h3>Published & draft quizzes</h3><div class="lp-muted">Open any quiz to edit, preview, republish, or inspect student answers.</div><div id="lpQuizLibrary" style="margin-top:12px">Loading…</div></div>`;
-    lpEl('lpNewQuiz').onclick=()=>{lpEditingQuiz='';lpQuestions=[];lpSections=['Section 1'];lpCurrentSection='Section 1';lpQuizStep=1;lpQuizCover='';lpQuizCoverName='';lpQuizForm={videoId:'',topicId:'',title:'',accessType:'free',price:0,passingMark:60,maxAttempts:0,durationMinutes:0,instructions:''};lpRenderQuizzes();};
+    lpEl('lpNewQuiz').onclick=()=>{lpEditingQuiz='';lpQuestions=[];lpSections=['Section 1'];lpCurrentSection='Section 1';lpQuizStep=1;lpQuizCover='';lpQuizCoverName='';lpQuizForm={videoId:'',topicId:'',title:'',accessType:'free',price:0,passingMark:60,maxAttempts:0,durationMinutes:0,instructions:'',registerIds:[],classNames:[],studentIds:[]};lpRenderQuizzes();};
     lpRenderQuizStep();lpLoadQuizLibrary();
   }
   function lpRenderQuizStep(){
@@ -30296,7 +30296,7 @@ else boot();
       <div class="lp-field"><label>Maximum attempts (0 = unlimited retakes)</label><input id="lpQuizAttempts" type="number" min="0" value="0"></div>
       <div class="lp-field"><label>Quiz duration (minutes, 0 = no limit)</label><input id="lpQuizDuration" type="number" min="0" value="0"></div>
       </div>
-      <div class="lp-field"><label>Quiz audience — leave all blank for every eligible learner</label>
+      <div class="lp-field"><label>Quiz audience — required. Only selected registers, classes and students can see this quiz.</label>
         <div class="lp-grid">
           <div><label>Search & select registers</label><input class="lp-search" id="lpQuizRegisterSearch" placeholder="Search registers..."><div class="lp-checks lp-audience-picker" id="lpQuizRegisters">${lpAudienceChecks(lpQuizForm.registerIds||[])}</div></div>
           <div><label>Search & select classes</label><input class="lp-search" id="lpQuizClassSearch" placeholder="Search classes..."><div class="lp-checks lp-audience-picker" id="lpQuizClasses">${lpClassChecks(lpQuizForm.classNames||[])}</div></div>
@@ -30324,7 +30324,7 @@ else boot();
       lpEl('lpSaveQuizDraft').onclick=()=>lpSaveQuiz('draft');lpEl('lpPublishQuiz').onclick=()=>lpSaveQuiz('published');
     }
     lpEl('lpQuizBack')?.addEventListener('click',()=>{lpQuizStep=Math.max(1,lpQuizStep-1);lpRenderQuizStep();});
-    lpEl('lpQuizNext')?.addEventListener('click',()=>{if(lpQuizStep===2){if(!lpEl('lpQuizVideo').value||!lpEl('lpQuizTitle').value.trim())return lpToast('Select a video and enter a quiz title before continuing.','error');if(lpEl('lpQuizPriceType').value==='paid'&&Number(lpEl('lpQuizPrice').value)<=0)return lpToast('Enter a valid price for this paid quiz.','error');lpQuizForm={videoId:lpEl('lpQuizVideo').value,topicId:lpEl('lpQuizTopic').value,title:lpEl('lpQuizTitle').value.trim(),accessType:lpEl('lpQuizPriceType').value,price:Number(lpEl('lpQuizPrice').value)||0,passingMark:Number(lpEl('lpQuizPass').value)||60,maxAttempts:Number(lpEl('lpQuizAttempts').value)||0,durationMinutes:Number(lpEl('lpQuizDuration').value)||0,instructions:lpEl('lpQuizInstructions').value};}if(lpQuizStep===3){if(!lpQuestions.length||lpQuestions.some(q=>!q.text?.trim()))return lpToast('Add and complete at least one question.','error');}lpQuizStep=Math.min(4,lpQuizStep+1);lpRenderQuizStep();});
+    lpEl('lpQuizNext')?.addEventListener('click',()=>{if(lpQuizStep===2){if(!lpEl('lpQuizVideo').value||!lpEl('lpQuizTitle').value.trim())return lpToast('Select a video and enter a quiz title before continuing.','error');if(lpEl('lpQuizPriceType').value==='paid'&&Number(lpEl('lpQuizPrice').value)<=0)return lpToast('Enter a valid price for this paid quiz.','error');lpQuizForm={videoId:lpEl('lpQuizVideo').value,topicId:lpEl('lpQuizTopic').value,title:lpEl('lpQuizTitle').value.trim(),accessType:lpEl('lpQuizPriceType').value,price:Number(lpEl('lpQuizPrice').value)||0,passingMark:Number(lpEl('lpQuizPass').value)||60,maxAttempts:Number(lpEl('lpQuizAttempts').value)||0,durationMinutes:Number(lpEl('lpQuizDuration').value)||0,instructions:lpEl('lpQuizInstructions').value,registerIds:[...document.querySelectorAll('#lpQuizRegisters .lp-audience:checked')].map(x=>x.value),classNames:[...document.querySelectorAll('#lpQuizClasses .lp-class-audience:checked')].map(x=>x.value),studentIds:[...document.querySelectorAll('#lpQuizStudents .lp-quiz-student:checked')].map(x=>x.value)};}if(lpQuizStep===3){if(!lpQuestions.length||lpQuestions.some(q=>!q.text?.trim()))return lpToast('Add and complete at least one question.','error');}lpQuizStep=Math.min(4,lpQuizStep+1);lpRenderQuizStep();});
   }
   let lpCurrentSection='Section 1';
   let lpSections=['Section 1'];
@@ -30364,13 +30364,14 @@ else boot();
       if(q.type==='range'){const bounds=String(q.answer).split(',').map(Number);if(bounds.length!==2||!bounds.every(Number.isFinite)||bounds[0]>bounds[1])return lpToast('Range Answer must use a valid minimum,maximum pair.','error');}
     }
     const video=lpVideos.find(v=>v.id===videoId),topicId=lpQuizForm.topicId||video?.subfolderId||'';
-    const registerIds=[...document.querySelectorAll('#lpQuizRegisters .lp-audience:checked')].map(x=>x.value);
-    const classNames=[...document.querySelectorAll('#lpQuizClasses .lp-class-audience:checked')].map(x=>x.value);
-    const studentIds=[...document.querySelectorAll('#lpQuizStudents .lp-quiz-student:checked')].map(x=>x.value);
+    const registerIds=[...(lpQuizForm.registerIds||[])];
+    const classNames=[...(lpQuizForm.classNames||[])];
+    const studentIds=[...(lpQuizForm.studentIds||[])];
+    if(status==='published'&&!registerIds.length&&!classNames.length&&!studentIds.length)return lpToast('Select at least one register, class or individual student as the quiz audience before publishing.','error');
     const id=lpEditingQuiz||push(lpRef('videoLearningQuizzes')).key;
     const previous=lpEditingQuiz?await lpRead(`videoLearningQuizzes/${id}`):{};
     const data={...previous,id,title,videoId,videoTitle:video?.title||'',courseId:video?.courseId||'',topicId,
-      accessType:lpQuizForm.accessType||previous.accessType||'free',price:Number(lpQuizForm.price)||Number(previous.price)||0,registerIds,classNames,studentIds,audienceMode:(registerIds.length||classNames.length||studentIds.length)?'targeted':'all',coverImage:lpQuizCover||previous.coverImage||'',coverName:lpQuizCoverName||previous.coverName||'',durationMinutes:Number(lpQuizForm.durationMinutes)||Number(previous.durationMinutes)||0,
+      accessType:lpQuizForm.accessType||previous.accessType||'free',price:Number(lpQuizForm.price)||Number(previous.price)||0,registerIds,classNames,studentIds,audienceMode:'targeted',visibility:'audience_only',coverImage:lpQuizCover||previous.coverImage||'',coverName:lpQuizCoverName||previous.coverName||'',durationMinutes:Number(lpQuizForm.durationMinutes)||Number(previous.durationMinutes)||0,
       passingMark:Math.min(100,Math.max(1,Number(lpQuizForm.passingMark)||60)),
       maxAttempts:Math.max(0,Number(lpQuizForm.maxAttempts)||0),instructions:lpQuizForm.instructions||'',
       questions:lpQuestions.map((q,i)=>({...q,id:q.id||'q'+(i+1),section:q.section||'Section 1',marks:Number(q.marks)||0,options:q.options||[],answer:q.answer??''})),totalMarks:lpQuestions.reduce((n,q)=>n+(Number(q.marks)||0),0),status,updatedAt:Date.now(),
@@ -30383,7 +30384,7 @@ else boot();
       await update(lpRef(`videos/${videoId}`),{learningQuizId:id,hasLearningQuiz:true,learningQuizTitle:title,learningQuizUpdatedAt:Date.now()});
       if(topicId)await update(lpRef(`subfolders/${topicId}`),{learningQuizIds:{...(await lpRead(`subfolders/${topicId}/learningQuizIds`)||{}),[id]:true}});
       lpToast(status==='published'?'Quiz published.':'Quiz draft saved.');
-      lpEditingQuiz='';lpQuestions=[];lpSections=['Section 1'];lpCurrentSection='Section 1';lpQuizStep=1;lpQuizCover='';lpQuizCoverName='';lpQuizForm={videoId:'',topicId:'',title:'',accessType:'free',price:0,passingMark:60,maxAttempts:0,durationMinutes:0,instructions:''};lpRenderQuizzes();
+      lpEditingQuiz='';lpQuestions=[];lpSections=['Section 1'];lpCurrentSection='Section 1';lpQuizStep=1;lpQuizCover='';lpQuizCoverName='';lpQuizForm={videoId:'',topicId:'',title:'',accessType:'free',price:0,passingMark:60,maxAttempts:0,durationMinutes:0,instructions:'',registerIds:[],classNames:[],studentIds:[]};lpRenderQuizzes();
     }catch(e){console.error(e);lpToast('Could not save quiz: '+e.message,'error');}
   }
   async function lpLoadQuizLibrary(){
@@ -30396,6 +30397,7 @@ else boot();
         const q=await lpRead(`videoLearningQuizzes/${id}`);
         if(!q?.questions?.length)return lpToast('Add questions before publishing this quiz.','error');
         if(!q.videoId)return lpToast('This quiz is not linked to a video. Open it for editing and select its video first.','error');
+        if(!(q.registerIds||[]).length&&!(q.classNames||[]).length&&!(q.studentIds||[]).length)return lpToast('This quiz has no audience. Open it for editing, select registers, classes or students, then publish.','error');
         try{
           // Publish the quiz and repair the reciprocal video pointer together.
           await update(lpRef(`videoLearningQuizzes/${id}`),{status:'published',publishedAt:Date.now(),version:(Number(q.version)||0)+1,updatedAt:Date.now()});
