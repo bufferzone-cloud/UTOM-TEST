@@ -7793,9 +7793,14 @@ body.dark-mode #settingsSection input,body.dark-mode #settingsSection select,bod
             </form>
         </div>
 
-        <h3 style="font-size:15px;font-weight:700;color:var(--text);margin:14px 0 8px 0;">
-            All Programs
-        </h3>
+        <div class="form-card" style="margin-top:12px;">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">
+                <div><h4 style="margin:0;"><i class="fas fa-book-open"></i> Courses</h4><p style="font-size:11px;color:var(--text-secondary);margin-top:3px;">Create courses inside a program, then assign existing subjects to each course.</p></div>
+                <button type="button" id="openCreateLearningCourse" class="btn-primary"><i class="fas fa-plus"></i> Create Course</button>
+            </div>
+            <div id="adminLearningCoursesList" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px;margin-top:12px;"></div>
+        </div>
+        <h3 style="font-size:15px;font-weight:700;color:var(--text);margin:14px 0 8px 0;">All Programs</h3>
         <div id="programsListContainer"></div>
     </div>
 </div>
@@ -7812,6 +7817,16 @@ body.dark-mode #settingsSection input,body.dark-mode #settingsSection select,bod
         </h3>
         <div id="programCoursesGrid" class="program-courses-grid"></div>
     </div>
+</div>
+
+<!-- ===== LEARNING COURSE VIEW — SUBJECTS ===== -->
+<div id="learningCourseViewSection" class="section">
+ <div style="padding:0 0 4px 0;">
+  <button id="backFromLearningCourseBtn" class="btn-outline" style="padding:8px 18px;font-size:11px;margin-bottom:10px;"><i class="fas fa-arrow-left"></i> Back to Courses</button>
+  <div id="learningCourseViewHeader"></div>
+  <h3 style="font-size:15px;font-weight:700;color:var(--text);margin:8px 0;"><i class="fas fa-book" style="color:var(--gold);"></i> Subjects</h3>
+  <div id="learningCourseSubjectsGrid" class="program-courses-grid"></div>
+ </div>
 </div>
 
 <!-- ===== COURSE VIEW — SUBFOLDERS ===== -->
@@ -9947,6 +9962,24 @@ body.dark-mode #settingsSection input,body.dark-mode #settingsSection select,bod
         </div>
     </div>
 
+    <!-- ===== CREATE COURSE PAGE ===== -->
+    <div id="createLearningCourseSection" class="section">
+      <div style="max-width:760px;margin:0 auto;padding:4px 0 20px;">
+       <button type="button" class="btn-outline" id="closeCreateLearningCourse" style="margin-bottom:12px;"><i class="fas fa-arrow-left"></i> Back to Programs</button>
+       <div class="form-card">
+        <h3 style="margin-bottom:6px;"><i class="fas fa-book-open"></i> Create Course</h3>
+        <p style="font-size:12px;color:var(--text-secondary);margin-bottom:16px;">Create a course under a program. You can then assign existing subjects to it.</p>
+        <form id="createLearningCourseForm">
+         <div class="form-row"><label>Program *</label><select id="learningCourseProgram" required style="flex:1"><option value="">Choose program</option></select></div>
+         <div class="form-row"><label>Course name *</label><input id="learningCourseName" required placeholder="Course name"></div>
+         <div class="form-row"><label>Price type</label><select id="learningCoursePriceType"><option value="free">Free</option><option value="paid">Paid</option></select></div>
+         <div class="form-row" id="learningCoursePriceRow" style="display:none"><label>Price (ZMW)</label><input id="learningCoursePrice" type="number" min="0" step="0.01" value="0"></div>
+         <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:12px;"><button type="button" class="btn-cancel" id="cancelCreateLearningCourse">Cancel</button><button class="btn-confirm" type="submit">Create Course</button></div>
+        </form>
+       </div>
+      </div>
+    </div>
+
     <!-- ===== COURSE EDIT MODAL ===== -->
     <div id="courseEditModal" class="modal-overlay course-edit-modal">
         <div class="modal-box">
@@ -9965,6 +9998,8 @@ body.dark-mode #settingsSection input,body.dark-mode #settingsSection select,bod
                     <label>Subject Name</label>
                     <input type="text" id="editCourseName" placeholder="Subject name" required>
                 </div>
+                <div class="form-row"><label>Subject ID / Code</label><input type="text" id="editSubjectCode" placeholder="e.g. MAT101"></div>
+                <div class="form-row"><label>Assign to Course</label><select id="editLearningCourseId" style="flex:1"><option value="">No course assigned</option></select></div>
                 <div class="form-row">
                     <label>Price Type</label>
                     <select id="editCoursePriceType" style="flex:1;">
@@ -10410,6 +10445,7 @@ body.dark-mode #settingsSection input,body.dark-mode #settingsSection select,bod
 
         let currentAdmin = null;
         let programs = [];
+        let academicCourses = []; // New hierarchy layer: Program > Course > Subject > Topic
         let registrationSetup = {}; // Source of truth from registration.html: system/registrationSetup
         let videos = [],
             users = [],
@@ -10665,6 +10701,7 @@ function formatAssessmentSchedule(ass) {
         const videosRef = ref(db, 'videos');
         const usersRef = ref(db, 'users');
         const coursesRef = ref(db, 'courses');
+        const academicCoursesRef = ref(db, 'academicCourses');
         const programsRef = ref(db, 'programs');
         const registrationSetupRef = ref(db, 'system/registrationSetup');
         const subfoldersRef = ref(db, 'subfolders');
@@ -12065,6 +12102,10 @@ function loadCommentsForVideo(videoId, onChange) {
     pendingEditCourseId = courseId;
     document.getElementById('editCourseId').value = courseId;
     document.getElementById('editCourseName').value = course.name || '';
+    document.getElementById('editSubjectCode').value = course.subjectCode || course.subjectId || '';
+    const assignSelect = document.getElementById('editLearningCourseId');
+    assignSelect.innerHTML = '<option value="">No course assigned</option>' + academicCourses.map(x => `<option value="${escapeHtml(x.id)}">${escapeHtml(x.name || 'Untitled course')}</option>`).join('');
+    assignSelect.value = course.learningCourseId || ''; 
     document.getElementById('editCoursePriceType').value = (course.price === 0) ? 'free' : 'paid';
     document.getElementById('editCoursePrice').value = course.price || 0;
     document.getElementById('editCoursePrice').style.display = (course.price === 0) ? 'none' : 'inline-block';
@@ -12181,7 +12222,9 @@ function loadCommentsForVideo(videoId, onChange) {
     // ▲▲▲ END NEW ▲▲▲
 
     if (!name) return alert('Subject name is required');
-    const updateData = { name, price, durationType, durationValue, description, programId };
+    const subjectCode = document.getElementById('editSubjectCode').value.trim();
+    const learningCourseId = document.getElementById('editLearningCourseId').value || null;
+    const updateData = { name, price, durationType, durationValue, description, programId, subjectCode, subjectId: subjectCode, learningCourseId };
     if (imageUrl) {
         updateData.imageUrl = imageUrl;
     } else {
@@ -13292,6 +13335,17 @@ document.getElementById('usersClearFilters')?.addEventListener('click',()=>{docu
     }
     return;
 }
+if(sectionId==='createLearningCourse'){
+ const sel=document.getElementById('learningCourseProgram');sel.innerHTML='<option value="">Choose program</option>'+programs.map(p=>`<option value="${escapeHtml(p.id)}">${escapeHtml(p.name)}</option>`).join('');
+ document.getElementById('createLearningCourseSection').classList.add('active');return;
+}
+if (sectionId === 'learningCourseView') {
+ const learningCourseId=params.learningCourseId;
+ if(learningCourseId){renderLearningCourseView(learningCourseId);document.getElementById('learningCourseViewSection').classList.add('active');}
+ else showSection('programs');
+ return;
+}
+
 if (sectionId === 'courseView') {
     const courseId = params.courseId;
     if (courseId) {
@@ -17669,10 +17723,27 @@ function renderPopupRegisterList(searchTerm = '') {
             });
         }
 
-        // =================================================================
+        // Create-course page/modal actions.
+document.getElementById('openCreateLearningCourse')?.addEventListener('click',()=>{
+ const sel=document.getElementById('learningCourseProgram');sel.innerHTML='<option value="">Choose program</option>'+programs.map(p=>`<option value="${escapeHtml(p.id)}">${escapeHtml(p.name)}</option>`).join('');
+ showSection('createLearningCourse');
+});
+function closeLearningCourseModal(){showSection('programs');}
+document.getElementById('closeCreateLearningCourse')?.addEventListener('click',closeLearningCourseModal);
+document.getElementById('cancelCreateLearningCourse')?.addEventListener('click',closeLearningCourseModal);
+document.getElementById('learningCoursePriceType')?.addEventListener('change',e=>{document.getElementById('learningCoursePriceRow').style.display=e.target.value==='paid'?'flex':'none';});
+document.getElementById('createLearningCourseForm')?.addEventListener('submit',async e=>{
+ e.preventDefault();const programId=document.getElementById('learningCourseProgram').value;const name=document.getElementById('learningCourseName').value.trim();const type=document.getElementById('learningCoursePriceType').value;const price=type==='paid'?Math.max(0,Number(document.getElementById('learningCoursePrice').value)||0):0;
+ if(!programId||!name)return showToast('Choose a program and enter a course name.','error');if(type==='paid'&&price<=0)return showToast('Enter a course price greater than zero.','error');
+ try{const r=push(academicCoursesRef);await set(r,{name,programId,price,priceType:type,createdAt:Date.now()});document.getElementById('createLearningCourseForm').reset();document.getElementById('learningCoursePriceRow').style.display='none';closeLearningCourseModal();showToast('Course created successfully.','success');}catch(err){showToast('Could not create course: '+err.message,'error');}
+});
+document.getElementById('backFromLearningCourseBtn')?.addEventListener('click',()=>{const id=new URLSearchParams(location.hash.split('?')[1]||'').get('learningCourseId');const c=academicCourses.find(x=>x.id===id);showSection('programView',{programId:c?.programId||''});});
+
+// =================================================================
         // COURSES ACCORDION
         // =================================================================
         function renderCoursesAccordion() {
+            renderLearningCoursesAdmin();
             const container = document.getElementById('coursesAccordionContainer');
             container.innerHTML = courses.map(course => {
                        const courseSubfolders = subfolders.filter(s => s.courseId === course.id);
@@ -18775,6 +18846,20 @@ async function removeCourseFromProgram(course, programId) {
     }
 }
 
+// New course layer helpers: Program > Course > Subject > Topic.
+function renderLearningCoursesAdmin() {
+ const host=document.getElementById('adminLearningCoursesList'); if(!host)return;
+ host.innerHTML=academicCourses.map(c=>{const p=programs.find(x=>x.id===c.programId);const n=courses.filter(x=>x.learningCourseId===c.id).length;return `<button type="button" class="course-card-wrapper" data-learning-course-id="${c.id}" style="text-align:left;border:1px solid #e8ebf0;background:#fff;border-radius:14px;padding:13px;min-width:0;"><div style="font-weight:800;font-size:13px;">${escapeHtml(c.name||'Untitled course')}</div><div style="font-size:10px;color:#7b8190;margin-top:4px;">${escapeHtml(p?.name||'No program')} · ${n} subjects</div><div style="font-size:10px;font-weight:800;color:${Number(c.price||0)>0?'#c47f1a':'#219653'};margin-top:7px;">${Number(c.price||0)>0?'PAID · ZMW '+c.price:'FREE'}</div></button>`;}).join('')||'<div style="font-size:12px;color:#858b98;padding:8px;">No courses created yet.</div>';
+ host.querySelectorAll('[data-learning-course-id]').forEach(el=>el.addEventListener('click',()=>showSection('learningCourseView',{learningCourseId:el.dataset.learningCourseId})));
+}
+function renderLearningCourseView(id){
+ const c=academicCourses.find(x=>x.id===id);if(!c){showToast('Course not found.','error');showSection('programs');return;}
+ const p=programs.find(x=>x.id===c.programId);const items=courses.filter(x=>x.learningCourseId===id);
+ document.getElementById('learningCourseViewHeader').innerHTML=`<div class="course-view-header"><h2>${escapeHtml(c.name||'Course')}</h2><div class="cv-meta"><span><i class="fas fa-graduation-cap"></i> ${escapeHtml(p?.name||'Program')}</span><span><i class="fas fa-book"></i> ${items.length} subjects</span><span><i class="fas fa-tag"></i> ${Number(c.price||0)>0?'ZMW '+c.price:'Free'}</span></div></div>`;
+ const grid=document.getElementById('learningCourseSubjectsGrid');grid.innerHTML=items.map(x=>`<div class="course-card-wrapper" data-subject-id="${x.id}" style="cursor:pointer"><div class="course-card-img-wrapper">${x.imageUrl?`<img src="${x.imageUrl}" alt="">`:'<div style="display:grid;place-items:center;height:100%;font-size:28px;color:#c47f1a;"><i class="fas fa-book"></i></div>'}</div><div class="course-card-body"><h4>${escapeHtml(x.name||'Subject')}</h4><div class="course-desc">${escapeHtml(x.subjectCode||x.subjectId||'No subject code')}</div><div class="course-meta"><span class="course-price">${Number(x.price||0)>0?'ZMW '+x.price:'Free'}</span></div></div></div>`).join('')||'<div style="grid-column:1/-1;text-align:center;padding:24px;color:#8b8fa3;">No subjects assigned. Edit an existing subject and assign it to this course.</div>';
+ grid.querySelectorAll('[data-subject-id]').forEach(el=>el.addEventListener('click',()=>showSection('courseView',{courseId:el.dataset.subjectId})));
+}
+
 // Program view (3x3 courses)
 function renderProgramView(programId) {
     const program = programs.find(p => p.id === programId);
@@ -18784,7 +18869,7 @@ function renderProgramView(programId) {
     const priceDisplay = (program.price || 0) === 0 ? 'FREE' : `ZMW ${program.price}`;
     const durationLabel = program.durationType && program.durationType !== 'lifetime'
         ? `${program.durationValue} ${program.durationType}` : 'Lifetime';
-    const programCourses = courses.filter(c => c.programId === program.id);
+    const programCourses = academicCourses.filter(c => c.programId === program.id);
     const imgUrl = program.imageUrl || '';
 
     header.innerHTML = `
@@ -18808,27 +18893,13 @@ function renderProgramView(programId) {
         grid.innerHTML = '<div style="grid-column:1/-1;text-align:center;padding:24px;color:#8b8fa3;">No courses in this program yet.</div>';
         } else {
         const sorted = [...programCourses].sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
-        grid.innerHTML = sorted.map(c => buildAdminCourseCard(c)).join('');
+        grid.innerHTML = sorted.map(c => `<div class="course-card-wrapper" data-id="${c.id}" style="cursor:pointer"><div class="course-card-img-wrapper"><div style="height:100%;display:grid;place-items:center;color:#c47f1a;font-size:28px;"><i class="fas fa-book-open"></i></div></div><div class="course-card-body"><h4>${escapeHtml(c.name||'Course')}</h4><div class="course-desc">${courses.filter(s=>s.learningCourseId===c.id).length} subjects</div><div class="course-meta"><span class="course-price">${Number(c.price||0)>0?'ZMW '+c.price:'Free'}</span></div></div></div>`).join('');
 
         grid.querySelectorAll('.course-card-wrapper').forEach(card => {
             const courseObj = sorted.find(c => c.id === card.dataset.id);
 
-            // ✕ Remove-from-program button
-            if (courseObj) {
-                const removeBtn = document.createElement('button');
-                removeBtn.type = 'button';
-                removeBtn.className = 'remove-from-program-btn';
-                removeBtn.title = 'Remove from program (course is kept)';
-                removeBtn.innerHTML = '<i class="fas fa-times"></i>';
-                removeBtn.addEventListener('click', (e) => {
-                    e.stopPropagation();
-                    removeCourseFromProgram(courseObj, program.id);
-                });
-                card.appendChild(removeBtn);
-            }
-
             card.addEventListener('click', () => {
-                showSection('courseView', { courseId: card.dataset.id });
+                showSection('learningCourseView', { learningCourseId: card.dataset.id });
             });
         });
     }
@@ -18841,7 +18912,8 @@ function renderCourseView(courseId) {
 
     const header = document.getElementById('courseViewHeader');
     const priceDisplay = (course.price || 0) === 0 ? 'Free' : `ZMW ${course.price}`;
-    const program = programs.find(p => p.id === course.programId);
+    const parentCourse = academicCourses.find(x => x.id === course.learningCourseId);
+    const program = programs.find(p => p.id === (parentCourse?.programId || course.programId));
     const subs = subfolders.filter(s => s.courseId === course.id);
     const videoCount = videos.filter(v => v.courseId === course.id).length;
 
@@ -19155,6 +19227,7 @@ updateCourseSelects = function () {
 
             onValue(programsRef, (snap) => {
     programs = snap.val() ? Object.entries(snap.val()).map(([id, d]) => ({ id, ...d })) : [];
+                renderLearningCoursesAdmin();
     refreshUserFilterOptions();
     fillPromoTargetLists();
     scheduleRender('programs');
@@ -19225,6 +19298,15 @@ onValue(classNotesRef, (snap) => {
     scheduleRender('promotions');
     scheduleRender('home');
 });
+
+            // ---- academic courses listener (new hierarchy layer) ----
+            onValue(academicCoursesRef, snap => {
+                academicCourses = snap.val() ? Object.entries(snap.val()).map(([id, d]) => ({ id, ...d })) : [];
+                scheduleRender('programs');
+                const active = (location.hash || '').split('?')[0];
+                if (active === '#programView') { const pid = new URLSearchParams(location.hash.split('?')[1] || '').get('programId'); if (pid) renderProgramView(pid); }
+                if (active === '#learningCourseView') { const cid = new URLSearchParams(location.hash.split('?')[1] || '').get('learningCourseId'); if (cid) renderLearningCourseView(cid); }
+            });
 
             // ---- courses listener ----
             onValue(coursesRef, snap => {
