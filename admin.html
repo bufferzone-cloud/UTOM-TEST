@@ -7510,7 +7510,7 @@ body.dark-mode #settingsSection input,body.dark-mode #settingsSection select,bod
                     <div class="dash-card">
                         <div class="dash-icon"><i class="fas fa-book-open"></i></div>
                         <div class="dash-number" id="dashCourses">0</div>
-                        <div class="dash-label">Courses</div>
+                        <div class="dash-label">Subjects</div>
                     </div>
                     <div class="dash-card">
                         <div class="dash-icon"><i class="fas fa-coins"></i></div>
@@ -7532,17 +7532,17 @@ body.dark-mode #settingsSection input,body.dark-mode #settingsSection select,bod
                 </div>
                 <div id="homeRunningPromotionsSection" style="display:none;margin-top:10px;">
                     <div class="grid-title"><h3><i class="fas fa-bullhorn"></i> Running Promotions</h3><span class="badge-count" id="homeRunningPromoCount">0</span></div>
-                    <div id="homeRunningPromotions" class="subjects-scroll-container"></div>
+                    <div id="homeRunningPromotions" class="courses-scroll-container"></div>
                 </div>
 
                 <!-- All Subjects – Name Only -->
-                <div class="subjects-section" style="margin-top:10px;">
+                <div class="courses-section" style="margin-top:10px;">
                     <div class="grid-title"><h3><i class="fas fa-list-ul" style="color:var(--gold);"></i> All Programs</h3><span class="badge-count" id="adminTotalCourseCount">0</span></div>
-                    <div id="adminAllCoursesNameContainer" class="all-subjects-name-scroll"></div>
+                    <div id="adminAllCoursesNameContainer" class="all-courses-name-scroll"></div>
                 </div>
 
 <!-- Free Programs -->
-<div class="subjects-section" style="margin-top:4px;">
+<div class="courses-section" style="margin-top:4px;">
     <div class="grid-title">
         <h3><i class="fas fa-gift" style="color:#2ecc71;"></i> Free Programs</h3>
         <span class="badge-count" id="adminFreeProgramCount">0</span>
@@ -7551,7 +7551,7 @@ body.dark-mode #settingsSection input,body.dark-mode #settingsSection select,bod
 </div>
 
 <!-- Paid Programs -->
-<div class="subjects-section" style="margin-top:4px;">
+<div class="courses-section" style="margin-top:4px;">
     <div class="grid-title">
         <h3><i class="fas fa-crown" style="color:#F5B042;"></i> Paid Programs</h3>
         <span class="badge-count" id="adminPaidProgramCount">0</span>
@@ -7679,7 +7679,7 @@ body.dark-mode #settingsSection input,body.dark-mode #settingsSection select,bod
                         <select id="newCourseProgramSelect" style="flex:1;background:rgba(255,255,255,0.8);border-radius:40px;border:1.5px solid rgba(229,232,237,0.6);padding:10px 18px;font-size:12px;">
     <option value="">Select program...</option>
 </select>
-                        <input type="text" id="newCourseName" placeholder="subject name" style="flex:2;background:rgba(255,255,255,0.8);border-radius:40px;border:1.5px solid rgba(229,232,237,0.6);padding:10px 18px;font-size:12px;">
+                        <input type="text" id="newCourseName" placeholder="Subject name" style="flex:2;background:rgba(255,255,255,0.8);border-radius:40px;border:1.5px solid rgba(229,232,237,0.6);padding:10px 18px;font-size:12px;">
                         <select id="newCoursePriceType" style="flex:1;background:rgba(255,255,255,0.8);border-radius:40px;border:1.5px solid rgba(229,232,237,0.6);padding:10px 18px;font-size:12px;">
                             <option value="free">Free</option>
                             <option value="paid">Paid</option>
@@ -7697,8 +7697,8 @@ body.dark-mode #settingsSection input,body.dark-mode #settingsSection select,bod
                         <button id="addCourseBtn" class="btn-primary" style="padding:10px 20px;font-size:11px;">+ Add</button>
                     </div>
                     <div id="newCourseImageSection" class="form-card" style="margin-top:6px;padding:14px 18px;">
-                        <h4 style="font-size:13px;margin-bottom:6px;"><i class="fas fa-image"></i> Course Image (optional)</h4>
-                        <div class="subject-image-upload" id="newCourseImageUpload">
+                        <h4 style="font-size:13px;margin-bottom:6px;"><i class="fas fa-image"></i> Subject Image (optional)</h4>
+                        <div class="course-image-upload" id="newCourseImageUpload">
                             <div class="image-preview" id="newCourseImagePreview">
                                 <div class="placeholder">
                                     <i class="fas fa-cloud-upload-alt"></i>
@@ -7720,7 +7720,7 @@ body.dark-mode #settingsSection input,body.dark-mode #settingsSection select,bod
         <div style="display:flex;justify-content:flex-end;margin:6px 0 10px 0;">
             <button type="button" id="bulkAssignProgramBtn" class="btn-outline"
                     style="padding:10px 20px;font-size:11px;">
-                <i class="fas fa-object-group"></i> Add Courses to Program
+                <i class="fas fa-object-group"></i> Add Subjects to Program
             </button>
         </div>
         <!-- ▲▲▲ END ▼▲▲ -->
@@ -7762,7 +7762,7 @@ body.dark-mode #settingsSection input,body.dark-mode #settingsSection select,bod
                               placeholder="Description (optional)"
                               style="width:100%;border-radius:var(--radius-sm);min-height:60px;flex:1;padding:12px 18px;font-size:12px;font-family:inherit;border:1.5px solid rgba(229,232,237,0.6);"></textarea>
                 </div>
-                <div class="subject-image-upload" id="newProgramImageUpload" style="margin:10px 0;">
+                <div class="course-image-upload" id="newProgramImageUpload" style="margin:10px 0;">
                     <label style="font-weight:600;font-size:11px;margin-bottom:3px;display:block;">Program Photo</label>
                     <div class="image-preview" id="newProgramImagePreview">
                         <div class="placeholder" id="newProgramPlaceholder">
@@ -7808,9 +7808,9 @@ body.dark-mode #settingsSection input,body.dark-mode #settingsSection select,bod
         </button>
         <div id="programViewHeader"></div>
         <h3 style="font-size:15px;font-weight:700;color:var(--text);margin:6px 0 8px 0;">
-            <i class="fas fa-book" style="color:var(--gold);"></i> Courses
+            <i class="fas fa-book" style="color:var(--gold);"></i> Subjects
         </h3>
-        <div id="programCoursesGrid" class="program-subjects-grid"></div>
+        <div id="programCoursesGrid" class="program-courses-grid"></div>
     </div>
 </div>
 
@@ -7824,7 +7824,7 @@ body.dark-mode #settingsSection input,body.dark-mode #settingsSection select,bod
         <h3 style="font-size:15px;font-weight:700;color:var(--text);margin:6px 0 8px 0;">
             <i class="fas fa-folder-open" style="color:var(--gold);"></i> Topics
         </h3>
-        <div id="courseSubfoldersGrid" class="subject-subfolders-grid"></div>
+        <div id="courseSubfoldersGrid" class="course-subfolders-grid"></div>
     </div>
 </div>
 
@@ -8191,10 +8191,10 @@ body.dark-mode #settingsSection input,body.dark-mode #settingsSection select,bod
                 Promotions Dashboard
             </h2>
             <p style="font-size:12px;color:#8b8fa3;margin:4px 0 14px 0;">
-                Launch free-access campaigns or discount codes for courses and subfolders.
+                Launch free-access campaigns or discount codes for subjects and topics.
             </p>
 
-            <p style="font-size:12px;color:#777;">Create a guided promotion for all students, a register, selected students, a qualification, program, course or topic.</p>
+            <p style="font-size:12px;color:#777;">Create a guided promotion for all students, a register, selected students, a qualification, program, subject or topic.</p>
             <div class="popup-choice-buttons">
                 <button id="promoAllBtn" class="popup-choice-btn"><i class="fas fa-wand-magic-sparkles"></i><span class="choice-title">Create Promotion</span><span class="choice-desc">Start the 3-step wizard</span></button>
                 <button id="promoSelectedBtn" class="popup-choice-btn" style="display:none;"><i class="fas fa-user-check"></i><span class="choice-title">Selected</span></button>
@@ -8241,7 +8241,7 @@ body.dark-mode #settingsSection input,body.dark-mode #settingsSection select,bod
                     <h4>Who or what should this promotion apply to?</h4>
                     <div class="form-row"><select id="promoAudienceType" style="flex:1;">
                         <option value="all">All students</option><option value="register">Register</option><option value="students">Specific students</option>
-                        <option value="qualification">Qualification</option><option value="program">Program</option><option value="course">Course</option><option value="subfolder">Topic</option>
+                        <option value="qualification">Qualification</option><option value="program">Program</option><option value="course">Subject</option><option value="subfolder">Topic</option>
                     </select></div>
                     <div class="form-row" id="promoAudienceRegisterRow" style="display:none;"><select id="promoAudienceRegister" style="flex:1;"><option value="">Choose register</option></select></div>
                     <div id="promoAudienceStudentsRow" style="display:none;"><input id="promoAudienceStudentSearch" placeholder="Search students..." style="width:100%;padding:10px;border-radius:12px;border:1px solid #ddd;margin-bottom:6px;"><select id="promoAudienceStudents" multiple size="6" style="width:100%;min-height:130px;padding:8px;border-radius:12px;border:1px solid #ddd;"></select><small style="color:#888;">Hold Ctrl (Windows) or Command (Mac) to select multiple students.</small></div>
@@ -8278,14 +8278,14 @@ body.dark-mode #settingsSection input,body.dark-mode #settingsSection select,bod
                 <div class="form-row" id="promoLearningScopeRow" style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:12px;border:1px solid rgba(212,149,42,.28);border-radius:12px;background:rgba(245,176,66,.06);">
     <label style="font-weight:700;font-size:12px;min-width:130px;">Learning content covered:</label>
     <select id="promoApplicableTo" style="flex:1;min-width:190px;">
-        <option value="all">All learning content (programs, courses and topics)</option>
+        <option value="all">All learning content (programs, subjects and topics)</option>
         <option value="courses">All Subjects</option>
         <option value="subfolders">All Topics</option>
         <option value="specific-program">A Specific Program</option>
-        <option value="specific-course">A Specific Course</option>
+        <option value="specific-course">A Specific Subject</option>
         <option value="specific-subfolder">A Specific Topic</option>
     </select>
-    <small style="width:100%;color:#8b8fa3;font-size:10px;">This is separate from the audience above. For example, select a register or individual students, then choose the program, course or topic they can access at the promotional price.</small>
+    <small style="width:100%;color:#8b8fa3;font-size:10px;">This is separate from the audience above. For example, select a register or individual students, then choose the program, subject or topic they can access at the promotional price.</small>
 </div>
 
 <!-- Specific Program picker for the learning-content scope. -->
@@ -8294,11 +8294,11 @@ body.dark-mode #settingsSection input,body.dark-mode #settingsSection select,bod
     <select id="promoSpecificProgramId" style="flex:1;"><option value="">-- Choose a program --</option></select>
 </div>
 
-<!-- NEW: Specific Course picker -->
+<!-- NEW: Specific Subject picker -->
 <div class="form-row" id="promoSpecificCourseRow" style="display:none;">
-    <label style="font-weight:600;font-size:12px;min-width:120px;">Select course:</label>
+    <label style="font-weight:600;font-size:12px;min-width:120px;">Select subject:</label>
     <select id="promoSpecificCourseId" style="flex:1;">
-        <option value="">-- Choose a subject --</option>
+        <option value="">-- Choose a course --</option>
     </select>
 </div>
 
@@ -8593,7 +8593,7 @@ body.dark-mode #settingsSection input,body.dark-mode #settingsSection select,bod
                 <input type="hidden" id="cnRegisterIds" value="" />
 
                 <div class="form-group">
-                    <label>Course Name *</label>
+                    <label>Subject Name *</label>
                     <input type="text" id="cnCourseName" placeholder="e.g. Mathematics 101" required />
                 </div>
 
@@ -9815,7 +9815,7 @@ body.dark-mode #settingsSection input,body.dark-mode #settingsSection select,bod
     <i class="fas fa-graduation-cap" style="color:var(--gold);"></i>
     <span class="nav-label">Programs</span>
 </button>
-            <button class="nav-link" data-section="courses"><i class="fas fa-book"></i> <span class="nav-label">Courses</span></button>
+            <button class="nav-link" data-section="courses"><i class="fas fa-book"></i> <span class="nav-label">Subjects</span></button>
             <button class="nav-link" data-section="docs"><i class="fas fa-file-alt"></i> <span class="nav-label">Docs</span></button>
             <button class="nav-link" onclick="window.location.href='registration.html'">
     <i class="fas fa-user-cog" style="color:var(--gold);"></i>
@@ -9936,9 +9936,9 @@ body.dark-mode #settingsSection input,body.dark-mode #settingsSection select,bod
         <div class="delete-confirm-box">
             <div class="utom-brand">UTOM</div>
             <div class="danger-icon"><i class="fas fa-trash-alt"></i></div>
-            <h3>Delete Course</h3>
+            <h3>Delete Subject</h3>
             <p>Are you sure you want to delete this course?</p>
-            <div class="subject-name-highlight" id="deleteCourseNameDisplay">Course Name</div>
+            <div class="course-name-highlight" id="deleteCourseNameDisplay">Subject Name</div>
             <p style="font-size:11px;color:#8b8fa3;margin-top:3px;">This action cannot be undone.</p>
             <div class="btn-group">
                 <button id="cancelDeleteCourseBtn" class="btn-cancel-delete">Cancel</button>
@@ -9948,11 +9948,11 @@ body.dark-mode #settingsSection input,body.dark-mode #settingsSection select,bod
     </div>
 
     <!-- ===== COURSE EDIT MODAL ===== -->
-    <div id="courseEditModal" class="modal-overlay subject-edit-modal">
+    <div id="courseEditModal" class="modal-overlay course-edit-modal">
         <div class="modal-box">
             <button class="close-modal" id="closeCourseEditModal">&times;</button>
             <div class="utom-brand">UTOM</div>
-            <h3><i class="fas fa-pen-to-square"></i> Edit Course</h3>
+            <h3><i class="fas fa-pen-to-square"></i> Edit Subject</h3>
             <form id="courseEditForm">
                 <input type="hidden" id="editCourseId">
                 <div class="form-row">
@@ -9962,8 +9962,8 @@ body.dark-mode #settingsSection input,body.dark-mode #settingsSection select,bod
     </select>
 </div>
                 <div class="form-row">
-                    <label>Course Name</label>
-                    <input type="text" id="editCourseName" placeholder="subject name" required>
+                    <label>Subject Name</label>
+                    <input type="text" id="editCourseName" placeholder="Subject name" required>
                 </div>
                 <div class="form-row">
                     <label>Price Type</label>
@@ -9990,16 +9990,16 @@ body.dark-mode #settingsSection input,body.dark-mode #settingsSection select,bod
                 </div>
                 <div class="form-row">
                     <label>Description</label>
-                    <textarea id="editCourseDescription" rows="3" placeholder="subject description (optional)"></textarea>
+                    <textarea id="editCourseDescription" rows="3" placeholder="Subject description (optional)"></textarea>
                 </div>
-                <div class="subject-image-upload" id="editCourseImageUpload">
-                    <label style="font-weight:600;font-size:11px;margin-bottom:3px;display:block;">Course Image</label>
+                <div class="course-image-upload" id="editCourseImageUpload">
+                    <label style="font-weight:600;font-size:11px;margin-bottom:3px;display:block;">Subject Image</label>
                     <div class="image-preview" id="editCourseImagePreview">
                         <div class="placeholder" id="editCoursePlaceholder" style="display:none;">
                             <i class="fas fa-cloud-upload-alt"></i>
                             <span>No image</span>
                         </div>
-                        <img id="editCourseImagePreviewImg" src="" alt="subject image" style="display:none;">
+                        <img id="editCourseImagePreviewImg" src="" alt="Subject image" style="display:none;">
                     </div>
                     <div class="image-actions">
                         <button type="button" class="btn-upload-image" id="editCourseUploadBtn"><i class="fas fa-cloud-upload-alt"></i> Upload Image</button>
@@ -10281,11 +10281,11 @@ body.dark-mode #settingsSection input,body.dark-mode #settingsSection select,bod
         <div class="modal-box">
             <button class="close-modal" id="closeCopyVideoModal">&times;</button>
             <div class="utom-brand">UTOM</div>
-            <h3><i class="fas fa-copy"></i> Copy Video to Another Course</h3>
+            <h3><i class="fas fa-copy"></i> Copy Video to Another Subject</h3>
             <p style="font-size:12px;color:#8b8fa3;margin-bottom:12px;">Select the destination course (and optionally topic) where you want to copy this video.</p>
             <input type="hidden" id="copyVideoSourceId">
             <div class="form-row">
-                <label>Course</label>
+                <label>Subject</label>
                 <select id="copyDestCourse"></select>
             </div>
             <div class="form-row">
@@ -11532,7 +11532,7 @@ function checkAndShowPendingPopup() {
 
         
 
-        // --- Course Grids ---
+        // --- Subject Grids ---
        
 
         function buildAdminCourseCard(course) {
@@ -12024,7 +12024,7 @@ function loadCommentsForVideo(videoId, onChange) {
             const destSubfolderId = document.getElementById('copyDestSubfolder').value;
             const sourceVideo = videos.find(v => v.id === sourceId);
             if (!sourceVideo) { showToast('Video not found.', 'error'); return; }
-            if (!destCourseId) { showToast('Please select a destination subject.', 'error'); return; }
+            if (!destCourseId) { showToast('Please select a destination course.', 'error'); return; }
 
             try {
                 const newRef = push(videosRef);
@@ -12048,7 +12048,7 @@ function loadCommentsForVideo(videoId, onChange) {
                     sourceVideoId: sourceId
                 };
                 await set(newRef, newVideo);
-                showToast('Video copied to subject successfully!', 'success');
+                showToast('Video copied to course successfully!', 'success');
                 push(notificationsRef, { message: `📹 Video copied to ${courses.find(c => c.id === destCourseId)?.name || 'course'}`, timestamp: serverTimestamp() });
                 document.getElementById('copyVideoModal').classList.remove('open');
             } catch (err) {
@@ -12180,7 +12180,7 @@ function loadCommentsForVideo(videoId, onChange) {
     const programId = document.getElementById('editCourseProgram').value || null;
     // ▲▲▲ END NEW ▲▲▲
 
-    if (!name) return alert('Course name is required');
+    if (!name) return alert('Subject name is required');
     const updateData = { name, price, durationType, durationValue, description, programId };
     if (imageUrl) {
         updateData.imageUrl = imageUrl;
@@ -12190,9 +12190,9 @@ function loadCommentsForVideo(videoId, onChange) {
     await update(ref(db, `courses/${id}`), updateData);
     document.getElementById('courseEditModal').classList.remove('open');
     pendingEditCourseId = null;
-    showToast('subject updated!', 'success');
+    showToast('Subject updated!', 'success');
     push(notificationsRef, {
-        message: `✏️ Course "${name}" updated`,
+        message: `✏️ Subject "${name}" updated`,
         timestamp: serverTimestamp()
     });
 });
@@ -12249,7 +12249,7 @@ function loadCommentsForVideo(videoId, onChange) {
             const durationType = document.getElementById('subfolderDurationType').value;
             const durationValue = parseInt(document.getElementById('subfolderDurationValue').value) || 0;
             if (!name) { showToast('Please enter a name.', 'error'); return; }
-            if (!courseId) { showToast('subject not specified.', 'error'); return; }
+            if (!courseId) { showToast('Subject not specified.', 'error'); return; }
             try {
                 if (id) {
                     await update(ref(db, `subfolders/${id}`), { name, price, durationType, durationValue });
@@ -13086,7 +13086,7 @@ document.getElementById('usersClearFilters')?.addEventListener('click',()=>{docu
             let coursesHtml = enrolledCourses.length > 0 ?
                 enrolledCourses.map(c => `<span style="background:rgba(245,176,66,0.10);padding:2px 12px;border-radius:30px;font-size:10px;display:inline-block;margin:2px;">${escapeHtml(c.name)}</span>`)
                 .join('') :
-                '<span style="color:#8b8fa3;font-size:11px;">No approved subjects</span>';
+                '<span style="color:#8b8fa3;font-size:11px;">No approved courses</span>';
 
             const banReasonRow = isBanned
                 ? `<tr><td style="padding:6px 10px;font-weight:600;">Ban Reason</td><td style="padding:6px 10px;color:#c62828;">${escapeHtml(banInfo?.reason || 'No reason provided')}</td></tr>`
@@ -13103,7 +13103,7 @@ document.getElementById('usersClearFilters')?.addEventListener('click',()=>{docu
             <tr><td style="padding:8px 10px;font-weight:700;">First Name</td><td style="padding:8px 10px;">${formatStudentValue('firstName',user.firstName)}</td></tr>
             <tr><td style="padding:8px 10px;font-weight:700;">Last Name</td><td style="padding:8px 10px;">${formatStudentValue('lastName',user.lastName)}</td></tr>
             <tr><td style="padding:8px 10px;font-weight:700;">Phone</td><td style="padding:8px 10px;">${formatStudentValue('phone',user.phone)}</td></tr>
-            <tr><td colspan="2" style="padding:10px;background:#f4f6fa;font-weight:800;">Enrolled Courses</td></tr>
+            <tr><td colspan="2" style="padding:10px;background:#f4f6fa;font-weight:800;">Enrolled Subjects</td></tr>
             <tr><td colspan="2" style="padding:8px 10px;">${coursesHtml}</td></tr>`;
             modal.classList.add('open');
             modal.dataset.uid = user.uid;
@@ -13783,7 +13783,7 @@ if (sectionId === 'courseView') {
                     const r = push(subfoldersRef);
                     set(r, { name, courseId, price: 0, durationType: 'lifetime', durationValue: 0 });
                     document.getElementById('newSubfolderNameHome').value = '';
-                    showToast('Topic added (free). Use subjects tab to set a price.', 'info');
+                    showToast('Topic added (free). Use Subjects tab to set a price.', 'info');
                 }
             });
             document.getElementById('quickAddDocSubfolderBtn').addEventListener('click', () => {
@@ -13793,7 +13793,7 @@ if (sectionId === 'courseView') {
                     const r = push(subfoldersRef);
                     set(r, { name, courseId, price: 0, durationType: 'lifetime', durationValue: 0 });
                     document.getElementById('newDocSubfolder').value = '';
-                    showToast('Topic added (free). Use subjects tab to set a price.', 'info');
+                    showToast('Topic added (free). Use Subjects tab to set a price.', 'info');
                 }
             });
             document.getElementById('addCourseBtn').addEventListener('click', async () => {
@@ -13816,7 +13816,7 @@ if (sectionId === 'courseView') {
                     document.getElementById('newCourseDurationValue').value = '0';
                     document.getElementById('newCourseImageUrl').value = '';
                     document.getElementById('newCourseRemoveImageBtn').style.display = 'none';
-                    showToast('subject added!', 'success');
+                    showToast('Subject added!', 'success');
                 }
                 setLoading('addCourse', false, '#addCourseBtn');
             });
@@ -14076,7 +14076,7 @@ if (sectionId === 'courseView') {
                     return;
                 }
                 if (!courseId) {
-                    showToast('Please select a subject.', 'error');
+                    showToast('Please select a course.', 'error');
                     setLoading('publishVideo', false, '#homePostForm button[type="submit"]');
                     return;
                 }
@@ -14170,7 +14170,7 @@ if (sectionId === 'courseView') {
                     return;
                 }
                 if (!courseId) {
-                    showToast('Please select a subject.', 'error');
+                    showToast('Please select a course.', 'error');
                     setLoading('publishDoc', false, '#docPostForm button[type="submit"]');
                     return;
                 }
@@ -16206,7 +16206,7 @@ if (sectionId === 'courseView') {
         function downloadUsersCsv() {
             if (users.length === 0) { showToast('No users to export', 'info'); return; }
             const rows = [
-                ['UID', 'First Name', 'Last Name', 'Email', 'Phone', 'Banned', 'Ban Reason', 'Approved subjects']
+                ['UID', 'First Name', 'Last Name', 'Email', 'Phone', 'Banned', 'Ban Reason', 'Approved Subjects']
             ];
             users.forEach(u => {
                 const isBanned = isUserBanned(u.uid);
@@ -16304,13 +16304,13 @@ if (sectionId === 'courseView') {
             updateSubfolderSelects();
         }
 
-        // Program → Course filter for video post form
+        // Program → Subject filter for video post form
 document.getElementById('programSelectHome')?.addEventListener('change', function() {
     updateCourseSelectByProgram(this.value, 'courseSelectHome', 'subfolderSelectHome');
     updateVideoPriceDisplay();
 });
 
-// Program → Course filter for doc post form
+// Program → Subject filter for doc post form
 document.getElementById('programSelectDoc')?.addEventListener('change', function() {
     updateCourseSelectByProgram(this.value, 'docCourseSelect', 'docSubfolderSelect');
     updateDocPriceDisplay();
@@ -16806,7 +16806,7 @@ async function submitClassNotes() {
     const userIdsRaw = document.getElementById('cnUserIds').value;
     const registerIdsRaw = document.getElementById('cnRegisterIds').value;
 
-    if (!courseName) { showToast('subject name is required.', 'error'); return; }
+    if (!courseName) { showToast('Subject name is required.', 'error'); return; }
     if (!description) { showToast('Description is required.', 'error'); return; }
     if (cnUploadedDocs.length === 0 &&
         cnUploadedMedia.length === 0 &&
@@ -17691,8 +17691,8 @@ function renderPopupRegisterList(searchTerm = '') {
                             <details class="utom-item-actions">
                                 <summary><i class="fas fa-ellipsis"></i> Actions</summary>
                                 <div class="utom-item-actions-menu">
-                                    <button type="button" class="btn-edit-course" data-course-id="${course.id}"><i class="fas fa-pen-to-square"></i> Edit subject</button>
-                                    <button type="button" class="btn-delete-course" data-course-id="${course.id}" data-course-name="${escapeHtml(course.name)}"><i class="fas fa-trash-alt"></i> Remove subject</button>
+                                    <button type="button" class="btn-edit-course" data-course-id="${course.id}"><i class="fas fa-pen-to-square"></i> Edit course</button>
+                                    <button type="button" class="btn-delete-course" data-course-id="${course.id}" data-course-name="${escapeHtml(course.name)}"><i class="fas fa-trash-alt"></i> Remove course</button>
                                 </div>
                             </details>
                             <i class="fas fa-chevron-down course-expand-icon"></i>
@@ -17707,7 +17707,7 @@ function renderPopupRegisterList(searchTerm = '') {
                                 ? `<span class="subfolder-price-badge paid"><i class="fas fa-crown"></i> ZMW ${sf.price}${sf.durationType && sf.durationType !== 'lifetime' ? ' · '+sf.durationValue+' '+sf.durationType : ''}</span>`
                                 : `<span class="subfolder-price-badge free"><i class="fas fa-gift"></i> Free</span>`;
                             return `
-                            <div class="subfolder-item" data-subfolder-id="${sf.id}" data-course-id="${subject.id}">
+                            <div class="subfolder-item" data-subfolder-id="${sf.id}" data-course-id="${course.id}">
                                 <div class="subfolder-left">
                                     <i class="fas fa-folder"></i>
                                     <span>${escapeHtml(sf.name)} (${vCount} videos, ${dCount} docs)</span>
@@ -17717,8 +17717,8 @@ function renderPopupRegisterList(searchTerm = '') {
                                     <details class="utom-item-actions">
                                         <summary><i class="fas fa-ellipsis"></i> Actions</summary>
                                         <div class="utom-item-actions-menu">
-                                            <button type="button" class="sf-edit" data-subfolder-id="${sf.id}" data-course-id="${subject.id}"><i class="fas fa-pen-to-square"></i> Edit topic</button>
-                                            <button type="button" class="sf-delete" data-subfolder-id="${sf.id}" data-course-id="${subject.id}"><i class="fas fa-trash-alt"></i> Remove topic</button>
+                                            <button type="button" class="sf-edit" data-subfolder-id="${sf.id}" data-course-id="${course.id}"><i class="fas fa-pen-to-square"></i> Edit topic</button>
+                                            <button type="button" class="sf-delete" data-subfolder-id="${sf.id}" data-course-id="${course.id}"><i class="fas fa-trash-alt"></i> Remove topic</button>
                                         </div>
                                     </details>
                                 </div>
@@ -17729,7 +17729,7 @@ function renderPopupRegisterList(searchTerm = '') {
                 </div>`;
             }).join('');
 
-            document.querySelectorAll('.btn-edit-subject').forEach(btn => {
+            document.querySelectorAll('.btn-edit-course').forEach(btn => {
                 btn.addEventListener('click', (e) => {
                     e.stopPropagation();
                     const courseId = btn.dataset.courseId;
@@ -17737,7 +17737,7 @@ function renderPopupRegisterList(searchTerm = '') {
                 });
             });
 
-            document.querySelectorAll('.btn-delete-subject').forEach(btn => {
+            document.querySelectorAll('.btn-delete-course').forEach(btn => {
                 btn.addEventListener('click', (e) => {
                     e.stopPropagation();
                     const courseId = btn.dataset.courseId;
@@ -17748,9 +17748,9 @@ function renderPopupRegisterList(searchTerm = '') {
                 });
             });
 
-            document.querySelectorAll('.subject-header').forEach(header => {
+            document.querySelectorAll('.course-header').forEach(header => {
                 header.addEventListener('click', (e) => {
-                    if (e.target.closest('.btn-edit-subject') || e.target.closest('.btn-delete-subject') || e.target.closest('.utom-item-actions'))
+                    if (e.target.closest('.btn-edit-course') || e.target.closest('.btn-delete-course') || e.target.closest('.utom-item-actions'))
                         return;
                     const list = header.nextElementSibling;
                     list.classList.toggle('open');
@@ -17832,13 +17832,13 @@ function renderPopupRegisterList(searchTerm = '') {
                         await remove(ref(db, `subfolders/${sub.id}`));
                     }
                     await remove(ref(db, `courses/${pendingDeleteCourseId}`));
-                    showToast('subject deleted successfully!', 'success');
+                    showToast('Subject deleted successfully!', 'success');
                     push(notificationsRef, {
-                        message: `🗑️ Course deleted`,
+                        message: `🗑️ Subject deleted`,
                         timestamp: serverTimestamp()
                     });
                 } catch (err) {
-                    showToast('Error deleting subject: ' + err.message, 'error');
+                    showToast('Error deleting course: ' + err.message, 'error');
                 }
                 document.getElementById('deleteCourseConfirmOverlay').classList.remove('open');
                 pendingDeleteCourseId = null;
@@ -17854,7 +17854,7 @@ function openBulkAssignProgramModal() {
         return;
     }
     if (!courses || courses.length === 0) {
-        showToast('No subjects available.', 'error');
+        showToast('No courses available.', 'error');
         return;
     }
 
@@ -17868,7 +17868,7 @@ function openBulkAssignProgramModal() {
             <button class="close-modal" type="button"
                     onclick="this.closest('.modal-overlay').remove()">&times;</button>
             <div class="utom-brand">UTOM</div>
-            <h3><i class="fas fa-object-group"></i> Add Courses to a Program</h3>
+            <h3><i class="fas fa-object-group"></i> Add Subjects to a Program</h3>
 
             <div class="form-row">
                 <label style="font-weight:600;font-size:11px;min-width:80px;">Program</label>
@@ -17938,7 +17938,7 @@ function openBulkAssignProgramModal() {
         ).map(cb => cb.value);
 
         if (selected.length === 0) {
-            showToast('Please select at least one subject.', 'error');
+            showToast('Please select at least one course.', 'error');
             return;
         }
 
@@ -17946,8 +17946,8 @@ function openBulkAssignProgramModal() {
         const confirmed = await showConfirmPopup({
             icon: '📚',
             type: 'info',
-            title: 'Assign subjects?',
-            message: `Add <strong>${selected.length}</strong> subject(s) to ` +
+            title: 'Assign Subjects?',
+            message: `Add <strong>${selected.length}</strong> course(s) to ` +
                      `<strong>${escapeHtml(programName)}</strong>?`,
             okText: 'Assign',
             okClass: 'btn-confirm'
@@ -17964,9 +17964,9 @@ function openBulkAssignProgramModal() {
             });
             await update(ref(db), updates);
 
-            showToast(`${selected.length} subject(s) added to "${programName}"!`, 'success');
+            showToast(`${selected.length} course(s) added to "${programName}"!`, 'success');
             push(notificationsRef, {
-                message: `📚 ${selected.length} subject(s) assigned to "${programName}"`,
+                message: `📚 ${selected.length} course(s) assigned to "${programName}"`,
                 timestamp: serverTimestamp()
             });
             modal.remove();
@@ -18017,7 +18017,7 @@ function fillPromoTargetLists(){
  fill('promoAudienceRegister',registers,r=>r.name||'Register','Choose register');
  fill('promoProgramTarget',programs,p=>`${programQualificationName(p)} · ${p.name}`,'Choose program');
  fill('promoCourseTarget',courses,c=>`${programs.find(p=>p.id===c.programId)?.name||'Unassigned'} · ${c.name}`,'Choose subject');
- fill('promoSubfolderTarget',subfolders,sf=>`${courses.find(c=>c.id===sf.courseId)?.name||'Course'} · ${sf.name}`,'Choose topic');
+ fill('promoSubfolderTarget',subfolders,sf=>`${courses.find(c=>c.id===sf.courseId)?.name||'Subject'} · ${sf.name}`,'Choose topic');
  refreshUserFilterOptions();
  const students=document.getElementById('promoAudienceStudents');
  if(students){const old=[...students.selectedOptions].map(o=>o.value);students.innerHTML=users.map(u=>`<option value="${u.uid}">${escapeHtml(`${u.firstName||''} ${u.lastName||''}`.trim()||'Student')} · ${escapeHtml(u.email||u.phone||u.uid)}</option>`).join('');old.forEach(id=>{const o=[...students.options].find(x=>x.value===id);if(o)o.selected=true;});}
@@ -18042,7 +18042,7 @@ function promoAudienceError(){
  if(a.targetScopeType==='students'&&!a.targetUserIds.length)return 'Select at least one student.';
  if(a.targetScopeType==='qualification'&&!a.targetQualification)return 'Select a qualification.';
  if(a.targetScopeType==='program'&&!a.targetProgramId)return 'Select a program.';
- if(a.targetScopeType==='course'&&!a.targetCourseId)return 'Select a subject.';
+ if(a.targetScopeType==='course'&&!a.targetCourseId)return 'Select a course.';
  if(a.targetScopeType==='subfolder'&&!a.targetSubfolderId)return 'Select a topic.';
  return '';
 }
@@ -18052,7 +18052,7 @@ function promoAudienceDescription(a){
  if(a.targetScopeType==='students')return `${a.targetUserIds.length} selected student(s)`;
  if(a.targetScopeType==='qualification')return a.targetQualification;
  if(a.targetScopeType==='program')return programs.find(x=>x.id===a.targetProgramId)?.name||'Selected program';
- if(a.targetScopeType==='course')return courses.find(x=>x.id===a.targetCourseId)?.name||'Selected subject';
+ if(a.targetScopeType==='course')return courses.find(x=>x.id===a.targetCourseId)?.name||'Selected course';
  if(a.targetScopeType==='subfolder')return subfolders.find(x=>x.id===a.targetSubfolderId)?.name||'Selected topic';
  return 'All students';
 }
@@ -18064,7 +18064,7 @@ function buildPromoPreview(){
  const programName=programs.find(x=>x.id===document.getElementById('promoSpecificProgramId').value)?.name||'';
  const courseName=courses.find(x=>x.id===document.getElementById('promoSpecificCourseId').value)?.name||'';
  const folderName=subfolders.find(x=>x.id===document.getElementById('promoSpecificSubfolderId').value)?.name||'';
- const contentLabel=applies==='specific-program'?`Specific program: ${programName}`:applies==='specific-course'?`Specific subject: ${courseName}`:applies==='specific-subfolder'?`Specific topic: ${folderName}`:applies==='courses'?'All subjects':applies==='subfolders'?'All topics':'All learning content';
+ const contentLabel=applies==='specific-program'?`Specific program: ${programName}`:applies==='specific-course'?`Specific course: ${courseName}`:applies==='specific-subfolder'?`Specific topic: ${folderName}`:applies==='courses'?'All subjects':applies==='subfolders'?'All topics':'All learning content';
  document.getElementById('promoPreviewCard').innerHTML=`<small style="color:#a36b17;font-weight:800;">PROMOTION PREVIEW</small><h3 style="font-size:20px;margin:6px 0;">${escapeHtml(document.getElementById('promoName').value)}</h3><div style="font-size:18px;color:#d4952a;font-weight:900;">${escapeHtml(discount)}</div><p style="font-size:12px;margin:10px 0;">Recipients: <strong>${escapeHtml(promoAudienceDescription(a))}</strong></p><p style="font-size:12px;margin:6px 0;">Learning content covered: <strong>${escapeHtml(contentLabel)}</strong></p><p style="font-size:12px;">Promo code: <strong>${escapeHtml(document.getElementById('promoCode').value||'No code')}</strong></p><p style="font-size:12px;">Usage: <strong>${document.getElementById('promoUsageLimitPerUser')?.value==='multiple'?'Multiple uses per student':'Once per student'}</strong></p><small>Starts: ${start?new Date(start).toLocaleString():'Not set'}<br>Ends: ${end?new Date(end).toLocaleString():'Not set'}</small>`;
 }
 function setupPromoWizard(){
@@ -18147,7 +18147,7 @@ function refreshPromoApplicableItemSelects() {
     if (courseSelect) {
         const prev = courseSelect.value;
         courseSelect.innerHTML =
-            '<option value="">-- Choose a subject --</option>' +
+            '<option value="">-- Choose a course --</option>' +
             courses.map(c =>
                 `<option value="${c.id}">${escapeHtml(c.name)}${c.price > 0 ? ' (ZMW '+c.price+')' : ''}</option>`
             ).join('');
@@ -18221,8 +18221,8 @@ function renderPromotionsList() {
             : scope === 'subfolder' ? `📂 Topic: ${subfolders.find(x=>x.id===(p.targetSubfolderId||p.targetScopeId))?.name || 'Selected'}`
             : `🎯 ${scope}`;
        const appliesLabel = (() => {
-    if (p.applicableTo === 'all')              return 'subjects & Topics';
-    if (p.applicableTo === 'courses')          return 'All subjects';
+    if (p.applicableTo === 'all')              return 'Subjects & Topics';
+    if (p.applicableTo === 'courses')          return 'All Subjects';
     if (p.applicableTo === 'subfolders')       return 'All Topics';
     if (p.applicableTo === 'specific-program') {
         const program = programs.find(x => x.id === p.applicableProgramId);
@@ -18384,7 +18384,7 @@ function openPromoForm(editId = null, preserve = false) {
         wrap.querySelector('h3').innerHTML = '<i class="fas fa-pen-fancy"></i> Edit Promotion';
         promoWizardGo(1);
 
-        // NEW: populate the specific course/subfolder pickers
+        // NEW: populate the specific subject/subfolder pickers
         refreshPromoApplicableItemSelects();
         document.getElementById('promoSpecificProgramId').value  = p.applicableProgramId  || '';
         document.getElementById('promoSpecificCourseId').value    = p.applicableCourseId    || '';
@@ -18554,7 +18554,7 @@ document.getElementById('promoForm').addEventListener('submit', async (e) => {
     const discountValue = parseFloat(document.getElementById('promoDiscountValue').value) || 0;
     if (type === 'discount' && discountValue <= 0) { showToast('Enter a discount value.', 'error'); return; }
 
-    // ---- NEW: validate specific course / subfolder ----
+    // ---- NEW: validate specific subject / subfolder ----
     const audienceScope = document.getElementById('promoScopeType')?.value || 'all';
     const applicableTo = document.getElementById('promoApplicableTo').value;
     const applicableProgramId = applicableTo === 'specific-program' ? document.getElementById('promoSpecificProgramId').value : '';
@@ -18565,7 +18565,7 @@ document.getElementById('promoForm').addEventListener('submit', async (e) => {
         showToast('Please select a program.', 'error'); return;
     }
     if (applicableTo === 'specific-course' && !applicableCourseId) {
-        showToast('Please select a subject.', 'error'); return;
+        showToast('Please select a course.', 'error'); return;
     }
     if (applicableTo === 'specific-subfolder' && !applicableSubfolderId) {
         showToast('Please select a topic.', 'error'); return;
@@ -18685,7 +18685,7 @@ function renderAdminAllCoursesNames() {
     const total = document.getElementById('adminTotalCourseCount');
     if (total) total.innerText = filtered.length;
 
-    container.querySelectorAll('.subject-name-item').forEach(el => {
+    container.querySelectorAll('.course-name-item').forEach(el => {
         el.addEventListener('click', () => {
             showSection('programView', { programId: el.dataset.id });
         });
@@ -18724,7 +18724,7 @@ function renderProgramsList() {
         <div class="ap-actions"><button class="btn-outline edit-program-btn" data-id="${p.id}">Edit</button><button class="btn-outline" onclick="showSection('programView',{programId:'${p.id}'})">View</button><button class="btn-danger delete-program-btn" data-id="${p.id}">Delete</button></div></div>`;}).join('')}
         </section>`).join('');
     container.querySelectorAll('.delete-program-btn').forEach(btn=>btn.addEventListener('click',async()=>{
-        const ok=await showConfirmPopup({icon:'🗑️',type:'danger',title:'Delete Program?',message:'subjects will be unassigned, not deleted.',okText:'Delete',okClass:'btn-confirm-danger'});if(!ok)return;
+        const ok=await showConfirmPopup({icon:'🗑️',type:'danger',title:'Delete Program?',message:'Subjects will be unassigned, not deleted.',okText:'Delete',okClass:'btn-confirm-danger'});if(!ok)return;
         const pid=btn.dataset.id,patch={};courses.filter(c=>c.programId===pid).forEach(c=>patch[`courses/${c.id}/programId`]=null);
         if(Object.keys(patch).length)await update(ref(db),patch);await remove(ref(db,`programs/${pid}`));showToast('Program deleted.','info');
     }));
@@ -18749,7 +18749,7 @@ async function removeCourseFromProgram(course, programId) {
             `Remove "<strong>${escapeHtml(course.name)}</strong>" from ` +
             `"<strong>${escapeHtml(programName)}</strong>"?<br><br>` +
             `The course will <strong>NOT be deleted</strong>. It will simply be ` +
-            `unassigned from this program and stay available in your subject library.`,
+            `unassigned from this program and stay available in your course library.`,
         okText: 'Remove',
         okClass: 'btn-confirm-danger'
     });
@@ -18760,7 +18760,7 @@ async function removeCourseFromProgram(course, programId) {
 
         showToast(`"${course.name}" removed from "${programName}".`, 'success');
         push(notificationsRef, {
-            message: `📤 Course "${course.name}" removed from program "${programName}"`,
+            message: `📤 Subject "${course.name}" removed from program "${programName}"`,
             timestamp: serverTimestamp()
         });
 
@@ -18775,7 +18775,7 @@ async function removeCourseFromProgram(course, programId) {
     }
 }
 
-// Program view (3x3 subjects)
+// Program view (3x3 courses)
 function renderProgramView(programId) {
     const program = programs.find(p => p.id === programId);
     if (!program) { showToast('Program not found.', 'error'); showSection('home'); return; }
@@ -18805,12 +18805,12 @@ function renderProgramView(programId) {
 
     const grid = document.getElementById('programCoursesGrid');
     if (programCourses.length === 0) {
-        grid.innerHTML = '<div style="grid-column:1/-1;text-align:center;padding:24px;color:#8b8fa3;">No subjects in this program yet.</div>';
+        grid.innerHTML = '<div style="grid-column:1/-1;text-align:center;padding:24px;color:#8b8fa3;">No courses in this program yet.</div>';
         } else {
         const sorted = [...programCourses].sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
         grid.innerHTML = sorted.map(c => buildAdminCourseCard(c)).join('');
 
-        grid.querySelectorAll('.subject-card-wrapper').forEach(card => {
+        grid.querySelectorAll('.course-card-wrapper').forEach(card => {
             const courseObj = sorted.find(c => c.id === card.dataset.id);
 
             // ✕ Remove-from-program button
@@ -18818,7 +18818,7 @@ function renderProgramView(programId) {
                 const removeBtn = document.createElement('button');
                 removeBtn.type = 'button';
                 removeBtn.className = 'remove-from-program-btn';
-                removeBtn.title = 'Remove from program (subject is kept)';
+                removeBtn.title = 'Remove from program (course is kept)';
                 removeBtn.innerHTML = '<i class="fas fa-times"></i>';
                 removeBtn.addEventListener('click', (e) => {
                     e.stopPropagation();
@@ -18834,10 +18834,10 @@ function renderProgramView(programId) {
     }
 }
 
-// Course view (subfolders grid)
+// Subject view (subfolders grid)
 function renderCourseView(courseId) {
     const course = courses.find(c => c.id === courseId);
-    if (!course) { showToast('subject not found.', 'error'); showSection('programs'); return; }
+    if (!course) { showToast('Subject not found.', 'error'); showSection('programs'); return; }
 
     const header = document.getElementById('courseViewHeader');
     const priceDisplay = (course.price || 0) === 0 ? 'Free' : `ZMW ${course.price}`;
@@ -18861,7 +18861,7 @@ function renderCourseView(courseId) {
 
     const grid = document.getElementById('courseSubfoldersGrid');
     if (subs.length === 0) {
-        grid.innerHTML = '<div style="grid-column:1/-1;text-align:center;padding:24px;color:#8b8fa3;">No topics in this subject yet.</div>';
+        grid.innerHTML = '<div style="grid-column:1/-1;text-align:center;padding:24px;color:#8b8fa3;">No topics in this course yet.</div>';
         return;
     }
     const sorted = [...subs].sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
@@ -27462,7 +27462,7 @@ window.addEventListener('hashchange', () => {
             card.innerHTML=`
                 <h4><i class="fas fa-book-open"></i> CA assessment details</h4>
                 <div class="form-row">
-                    <input id="utomCACourseName" type="text" placeholder="Course / subject name" maxlength="120">
+                    <input id="utomCACourseName" type="text" placeholder="Subject / subject name" maxlength="120">
                     <input id="utomCACourseCode" type="text" placeholder="Subject code (e.g. 933)" maxlength="40">
                 </div>
                 <div class="form-row">
@@ -27490,7 +27490,7 @@ window.addEventListener('hashchange', () => {
                 const course=(courses||[]).find(c=>String(c.id)===String(x.courseId));
                 const type=utomCAComponentTypes.find(t=>t.value===x.caType)?.label||'CA ASSESSMENT';
                 return `<div style="display:flex;justify-content:space-between;gap:10px;align-items:center;padding:9px 11px;margin:5px 0;background:#fff;border:1px solid #eadfc9;border-radius:10px;">
-                    <div><strong>${academicSafe(type)}</strong><br><small>${academicSafe(a?.name||'Assessment')} · ${academicSafe(course?.name||x.courseName||'Course not selected')} · Code: ${academicSafe(x.courseCode||'—')} · Contribution: ${Number(x.caContribution)||0} marks</small></div>
+                    <div><strong>${academicSafe(type)}</strong><br><small>${academicSafe(a?.name||'Assessment')} · ${academicSafe(course?.name||x.courseName||'Subject not selected')} · Code: ${academicSafe(x.courseCode||'—')} · Contribution: ${Number(x.caContribution)||0} marks</small></div>
                 </div>`;
             }).join(''):'<small>No CA components selected yet. Add two components for this term.</small>';
         }
@@ -27514,7 +27514,7 @@ window.addEventListener('hashchange', () => {
             const caType=document.getElementById('utomCAComponentType')?.value||'';
             const contribution=Number(document.getElementById('utomCAComponentMaximum')?.value);
             if(!term||!ass){showToast('Select an academic year, term and assessment first.','error');return;}
-            if(!courseName||!courseCode){showToast('Enter the course/subject name and subject code.','error');return;}
+            if(!courseName||!courseCode){showToast('Enter the subject name and subject code.','error');return;}
             if(!caType||!Number.isFinite(contribution)||contribution<=0){showToast('Select Assignment, End of Term Test or Mock Exam and enter its contribution marks.','error');return;}
             const linked=Object.entries(term.assessments||{}).filter(([key,value])=>value.role==='ca'&&key!==id);
             if(linked.some(([key,value])=>value.caType===caType)){
@@ -27597,7 +27597,7 @@ window.addEventListener('hashchange', () => {
                 return `<div class="academic-assignment academic-ca-assessment-card">
                     <div class="academic-ca-assessment-info">
                         <strong>${academicSafe(a?academicAssessmentTitle(a):'Assessment unavailable')}</strong>
-                        <small>${academicSafe(type)} · ${academicSafe(course?.name||link.courseName||'Course')} · Subject code ${academicSafe(link.courseCode||'—')}</small>
+                        <small>${academicSafe(type)} · ${academicSafe(course?.name||link.courseName||'Subject')} · Subject code ${academicSafe(link.courseCode||'—')}</small>
                         <small>Contribution to term: ${Number(link.caContribution)||0} marks · ${count} completed scripts</small>
                         ${a?`<small class="academic-ca-meta">${Number(a.totalMarks)||0} assessment marks available · ${academicSafe(a.status||'draft')}</small>`:''}
                     </div>
@@ -27685,7 +27685,7 @@ window.addEventListener('hashchange', () => {
                 .utom-ca-modal-hint{font-size:10px;color:#7b8495;margin:0 23px 8px}
                 @media(max-width:520px){.utom-ca-modal-body{grid-template-columns:1fr}.utom-ca-modal-field.full{grid-column:auto}.utom-ca-modal-head{padding:17px}.utom-ca-modal-body{padding:17px}}
                 `;document.head.appendChild(style);
-                document.body.insertAdjacentHTML('beforeend',`<div id="utomCAExportDetailsModal" class="utom-ca-modal-backdrop" style="display:none" role="dialog" aria-modal="true" aria-labelledby="utomCAExportTitle"><div class="utom-ca-modal"><div class="utom-ca-modal-head"><div class="mark"><i class="fas fa-file-excel"></i></div><div><h3 id="utomCAExportTitle">Result sheet details</h3><p>Select the subject from existing courses, intake and programme, then enter the institution details.</p></div></div><form id="utomCAExportDetailsForm"><div class="utom-ca-modal-body"><div class="utom-ca-modal-field full"><label for="utomCAExportInstitution">INSTITUTION NAME</label><input id="utomCAExportInstitution" type="text" maxlength="160" placeholder="Enter institution name" required></div><div class="utom-ca-modal-field"><label for="utomCAExportTVA">TVA NUMBER</label><input id="utomCAExportTVA" type="text" maxlength="80" placeholder="Enter TVA number" required></div><div class="utom-ca-modal-field full"><label for="utomCAExportCourseSearch">SEARCH EXISTING COURSE</label><input id="utomCAExportCourseSearch" type="search" placeholder="Type to search created courses..."><small>Choose the existing course that represents the subject for this result sheet.</small></div><div class="utom-ca-modal-field full"><label for="utomCAExportCourse">SUBJECT / COURSE NAME</label><select id="utomCAExportCourse" required><option value="">Select a course</option></select></div><div class="utom-ca-modal-field"><label for="utomCAExportAcademicYear">INTAKE</label><select id="utomCAExportAcademicYear" required><option value="">Select intake</option></select><small>Select an intake already configured under Registration Setup → Colleges → Intakes. No year is filled automatically.</small></div><div class="utom-ca-modal-field full"><label for="utomCAExportProgramme">PROGRAM NAME</label><select id="utomCAExportProgramme" required><option value="">Select programme</option></select><small>Select a programme already configured under Registration Setup → Colleges → Programs.</small></div></div><p class="utom-ca-modal-hint">The selected existing course name will be written as the SUBJECT in the Excel sheet. The same subject code is used for both assessment components.</p><div class="utom-ca-modal-foot"><button type="button" class="utom-ca-cancel" id="utomCAExportCancel">Cancel</button><button type="submit" class="utom-ca-submit"><i class="fas fa-download"></i> Continue to download</button></div></form></div></div>`);
+                document.body.insertAdjacentHTML('beforeend',`<div id="utomCAExportDetailsModal" class="utom-ca-modal-backdrop" style="display:none" role="dialog" aria-modal="true" aria-labelledby="utomCAExportTitle"><div class="utom-ca-modal"><div class="utom-ca-modal-head"><div class="mark"><i class="fas fa-file-excel"></i></div><div><h3 id="utomCAExportTitle">Result sheet details</h3><p>Select the subject from existing subjects, intake and programme, then enter the institution details.</p></div></div><form id="utomCAExportDetailsForm"><div class="utom-ca-modal-body"><div class="utom-ca-modal-field full"><label for="utomCAExportInstitution">INSTITUTION NAME</label><input id="utomCAExportInstitution" type="text" maxlength="160" placeholder="Enter institution name" required></div><div class="utom-ca-modal-field"><label for="utomCAExportTVA">TVA NUMBER</label><input id="utomCAExportTVA" type="text" maxlength="80" placeholder="Enter TVA number" required></div><div class="utom-ca-modal-field full"><label for="utomCAExportCourseSearch">SEARCH EXISTING COURSE</label><input id="utomCAExportCourseSearch" type="search" placeholder="Type to search created courses..."><small>Choose the existing subject that represents the subject for this result sheet.</small></div><div class="utom-ca-modal-field full"><label for="utomCAExportCourse">SUBJECT / COURSE NAME</label><select id="utomCAExportCourse" required><option value="">Select a course</option></select></div><div class="utom-ca-modal-field"><label for="utomCAExportAcademicYear">INTAKE</label><select id="utomCAExportAcademicYear" required><option value="">Select intake</option></select><small>Select an intake already configured under Registration Setup → Colleges → Intakes. No year is filled automatically.</small></div><div class="utom-ca-modal-field full"><label for="utomCAExportProgramme">PROGRAM NAME</label><select id="utomCAExportProgramme" required><option value="">Select programme</option></select><small>Select a programme already configured under Registration Setup → Colleges → Programs.</small></div></div><p class="utom-ca-modal-hint">The selected existing subject name will be written as the SUBJECT in the Excel sheet. The same subject code is used for both assessment components.</p><div class="utom-ca-modal-foot"><button type="button" class="utom-ca-cancel" id="utomCAExportCancel">Cancel</button><button type="submit" class="utom-ca-submit"><i class="fas fa-download"></i> Continue to download</button></div></form></div></div>`);
                 modal=document.getElementById('utomCAExportDetailsModal');
             }
             const structure=await utomCALoadRegistrationStructure();
@@ -27703,7 +27703,7 @@ window.addEventListener('hashchange', () => {
             const renderCourseOptions=()=>{
                 const query=String(courseSearch.value||'').trim().toLowerCase();
                 const matches=exportCourses.filter(c=>String(c.name||c.title||c.courseName||'').toLowerCase().includes(query));
-                courseSelect.innerHTML='<option value="">'+(matches.length?'Select a subject':'No matching subjects found')+'</option>'+matches.map(c=>`<option value="${academicSafe(c.id)}">${academicSafe(c.name||c.title||c.courseName)}</option>`).join('');
+                courseSelect.innerHTML='<option value="">'+(matches.length?'Select a course':'No matching courses found')+'</option>'+matches.map(c=>`<option value="${academicSafe(c.id)}">${academicSafe(c.name||c.title||c.courseName)}</option>`).join('');
             };
             renderCourseOptions();
             courseSearch.oninput=renderCourseOptions;
@@ -27738,10 +27738,10 @@ window.addEventListener('hashchange', () => {
                 const rows=academicBuildTermRows();
                 const components=links.map(([id,link])=>({id,link,assessment:assessments.find(a=>String(a.id)===String(id))}))
                     .filter(x=>x.assessment);
-                const headers=['S/N','subject CODE','SUBJECT','STUDENT NUMBER','SURNAME','FIRST NAME','OTHER NAMES','NRC','GENDER','CLASS',
+                const headers=['S/N','COURSE CODE','SUBJECT','STUDENT NUMBER','SURNAME','FIRST NAME','OTHER NAMES','NRC','GENDER','CLASS',
                     ...components.map(x=>`${utomCAComponentTypes.find(t=>t.value===x.link.caType)?.label||'ASSESSMENT'} (${Number(x.link.caContribution)||0} MARKS)`),
                     `TERM ${String(term.name||'').toUpperCase()} TOTAL OUT OF ${components.reduce((n,x)=>n+(Number(x.link.caContribution)||0),0)}`];
-                const group=['subject DETAILS','subject DETAILS','subject DETAILS','STUDENT DETAILS','STUDENT DETAILS','STUDENT DETAILS','STUDENT DETAILS','STUDENT DETAILS','STUDENT DETAILS','STUDENT DETAILS',
+                const group=['COURSE DETAILS','COURSE DETAILS','COURSE DETAILS','STUDENT DETAILS','STUDENT DETAILS','STUDENT DETAILS','STUDENT DETAILS','STUDENT DETAILS','STUDENT DETAILS','STUDENT DETAILS',
                     ...components.map(()=>String(term.name||'TERM').toUpperCase()),'TERM TOTAL'];
                 const data=[
                     ['CONTINUOUS ASSESSMENT RESULT SHEET'],
@@ -27755,7 +27755,7 @@ window.addEventListener('hashchange', () => {
                     const parts=academicExportText(r.name).split(' ');
                     const surname=parts.shift()||'',firstName=parts.shift()||'',otherNames=parts.join(' ');
                     // One subject code belongs to both components; the chosen
-                    // existing course name is the subject printed on every row.
+                    // existing subject name is the subject printed on every row.
                     const courseCode=academicExportText(components[0]?.link?.courseCode||components[1]?.link?.courseCode||'');
                     const values=[index+1,courseCode,details.subjectName,
                         r.studentNumber||'',surname,firstName,otherNames,r.nrc||'',r.gender||'',r.className||''];
@@ -28086,14 +28086,14 @@ window.addEventListener('hashchange', () => {
                 const secondAssessmentName=academicAssessmentTitle(secondComponent.assessment);
                 const totalMaximum=components.reduce((sum,x)=>sum+Math.max(0,Number(x.link.caContribution)||0),0);
                 const headers=[
-                    'S/N','subject CODE','SUBJECT','STUDENT NUMBER','SURNAME','FIRST NAME',
+                    'S/N','COURSE CODE','SUBJECT','STUDENT NUMBER','SURNAME','FIRST NAME',
                     'OTHER NAMES','NRC NUMBER','GENDER','CLASS',
                     `ASSIGNMENT — ${assignmentAssessmentName} (${Number(assignment.link.caContribution)||0} MARKS)`,
                     `${secondLabel} — ${secondAssessmentName} (${Number(secondComponent.link.caContribution)||0} MARKS)`,
                     `TERM ${String(term.name||'').toUpperCase()} TOTAL OUT OF ${totalMaximum}`
                 ];
                 const group=[
-                    'STUDENT DETAILS','subject DETAILS','SUBJECT DETAILS','STUDENT DETAILS',
+                    'STUDENT DETAILS','COURSE DETAILS','SUBJECT DETAILS','STUDENT DETAILS',
                     'STUDENT DETAILS','STUDENT DETAILS','STUDENT DETAILS','STUDENT DETAILS',
                     'STUDENT DETAILS','STUDENT DETAILS','ASSIGNMENT',secondLabel,'TERM TOTAL'
                 ];
@@ -30016,7 +30016,7 @@ function addPageMarkup(){
     byId('utomPromoNext3').addEventListener('click',()=>{
         const applies=byId('promoApplicableTo').value;
         if(applies==='specific-program'&&!byId('promoSpecificProgramId').value)return showToast('Please select a program.','error');
-        if(applies==='specific-course'&&!byId('promoSpecificCourseId').value)return showToast('Please select a subject.','error');
+        if(applies==='specific-course'&&!byId('promoSpecificCourseId').value)return showToast('Please select a course.','error');
         if(applies==='specific-subfolder'&&!byId('promoSpecificSubfolderId').value)return showToast('Please select a topic.','error');
         setPromoStep(4);
     });
@@ -30215,8 +30215,8 @@ else boot();
     if(tab==='quizzes')lpRenderQuizzes();if(tab==='rules')lpRenderRules();if(tab==='reports')lpRenderReports();
     const content=document.querySelector('.app-content');if(content)content.scrollTop=0;
   }
-  const lpVideoOptions=()=>lpVideos.map(v=>`<option value="${lpEsc(v.id)}">${lpEsc(v.title||'Untitled video')} — ${lpEsc(v.courseName||lpCourses.find(c=>c.id===v.courseId)?.name||'Course')}</option>`).join('');
-  const lpTopicOptions=()=>lpTopics.map(t=>`<option value="${lpEsc(t.id)}">${lpEsc(t.name||'Topic')} — ${lpEsc(lpCourses.find(c=>c.id===t.courseId)?.name||'Course')}</option>`).join('');
+  const lpVideoOptions=()=>lpVideos.map(v=>`<option value="${lpEsc(v.id)}">${lpEsc(v.title||'Untitled video')} — ${lpEsc(v.courseName||lpCourses.find(c=>c.id===v.courseId)?.name||'Subject')}</option>`).join('');
+  const lpTopicOptions=()=>lpTopics.map(t=>`<option value="${lpEsc(t.id)}">${lpEsc(t.name||'Topic')} — ${lpEsc(lpCourses.find(c=>c.id===t.courseId)?.name||'Subject')}</option>`).join('');
   const lpFirst=(...values)=>values.find(v=>v!==undefined&&v!==null&&String(v).trim()!=='');
   const lpUid=u=>String(lpFirst(u.uid,u.userId,u.id,u.key,u.studentId,u.authUid)||'');
   const lpStudentName=u=>String(lpFirst(u.fullName,u.name,[u.firstName,u.lastName].filter(Boolean).join(' '),u.displayName,u.email,u.studentNumber,lpUid(u),'Student'));
@@ -30303,8 +30303,8 @@ else boot();
       <div class="lp-field"><label>Quiz instructions / rules</label><textarea id="lpQuizInstructions" placeholder="Explain what students must do..."></textarea></div>${footer(true,true,'Next: Questions')}`;
       lpEl('lpQuizVideo').value=lpQuizForm.videoId||'';lpEl('lpQuizTopic').value=lpQuizForm.topicId||'';lpEl('lpQuizTitle').value=lpQuizForm.title||'';lpEl('lpQuizPriceType').value=lpQuizForm.accessType||'free';lpEl('lpQuizPrice').value=lpQuizForm.price||0;lpEl('lpQuizPass').value=lpQuizForm.passingMark||60;lpEl('lpQuizAttempts').value=lpQuizForm.maxAttempts??0;lpEl('lpQuizDuration').value=lpQuizForm.durationMinutes||0;lpEl('lpQuizInstructions').value=lpQuizForm.instructions||'';lpEl('lpQuizPriceType').dispatchEvent(new Event('change'));
       const filter=(inputId,selectId,items,make)=>{const input=lpEl(inputId),select=lpEl(selectId);input.oninput=()=>{const term=input.value.toLowerCase();const old=select.value;select.innerHTML=make(items.filter(x=>JSON.stringify(x).toLowerCase().includes(term)));if([...select.options].some(o=>o.value===old))select.value=old;};};
-      filter('lpVideoSearch','lpQuizVideo',lpVideos,arr=>'<option value="">Choose video</option>'+arr.map(v=>`<option value="${lpEsc(v.id)}">${lpEsc(v.title||'Untitled video')} — ${lpEsc(v.courseName||lpCourses.find(c=>c.id===v.courseId)?.name||'Course')}</option>`).join(''));
-      filter('lpTopicSearch','lpQuizTopic',lpTopics,arr=>'<option value="">Use selected video\'s topic</option>'+arr.map(t=>`<option value="${lpEsc(t.id)}">${lpEsc(t.name||'Topic')} — ${lpEsc(lpCourses.find(c=>c.id===t.courseId)?.name||'Course')}</option>`).join(''));
+      filter('lpVideoSearch','lpQuizVideo',lpVideos,arr=>'<option value="">Choose video</option>'+arr.map(v=>`<option value="${lpEsc(v.id)}">${lpEsc(v.title||'Untitled video')} — ${lpEsc(v.courseName||lpCourses.find(c=>c.id===v.courseId)?.name||'Subject')}</option>`).join(''));
+      filter('lpTopicSearch','lpQuizTopic',lpTopics,arr=>'<option value="">Use selected video\'s topic</option>'+arr.map(t=>`<option value="${lpEsc(t.id)}">${lpEsc(t.name||'Topic')} — ${lpEsc(lpCourses.find(c=>c.id===t.courseId)?.name||'Subject')}</option>`).join(''));
       const bindQuizAudienceSearch=(inputId,containerId,selector)=>{
         const input=lpEl(inputId),container=lpEl(containerId);if(!input||!container)return;
         input.addEventListener('input',()=>{const term=input.value.trim().toLowerCase();container.querySelectorAll(selector).forEach(row=>{row.style.display=row.textContent.toLowerCase().includes(term)?'':'none';});});
@@ -30928,7 +30928,7 @@ These are verification cases for deployment testing; they are not claims that a 
        1. Main app-content scrolling and the History / script-viewer sections.
        2. Promotion audience versus learning-content scope selection.
        3. Promotion preview, validation, persistence and report labelling for
-          the selected program, course or topic.
+          the selected program, subject or topic.
 
      PROMOTION AUDIENCE AND CONTENT SCOPE ARE DIFFERENT CONCEPTS
      ---------------------------------------------------------------------
@@ -30936,7 +30936,7 @@ These are verification cases for deployment testing; they are not claims that a 
        - All students
        - A register / registers
        - Specific students
-       - A qualification, program, course or topic audience (where used
+       - A qualification, program, subject or topic audience (where used
          by the original wizard and existing stored promotion records)
 
      Learning-content scope answers WHAT the promotion applies to:
@@ -30944,7 +30944,7 @@ These are verification cases for deployment testing; they are not claims that a 
        - All subjects
        - All topics
        - One specific program
-       - One specific course
+       - One specific subject
        - One specific topic
 
      This separation is important for the Register and Selected Students
@@ -30958,7 +30958,7 @@ These are verification cases for deployment testing; they are not claims that a 
      PROGRAM SCOPE DATA
      ---------------------------------------------------------------------
      A program-scoped promotion stores applicableTo = specific-program and
-     applicableProgramId = the selected program ID. Course and subfolder
+     applicableProgramId = the selected program ID. Subject and subfolder
      scope continue to use applicableCourseId and applicableSubfolderId.
      These values are saved alongside the existing promotion object; this
      patch does not rename the Firebase promotions node or remove existing
@@ -30969,7 +30969,7 @@ These are verification cases for deployment testing; they are not claims that a 
      ---------------------------------------------------------------------
      Before submission, the preview displays both the selected recipients
      and the learning content covered. Promotion report cards also show the
-     name of the selected program, course or topic where that record is
+     name of the selected program, subject or topic where that record is
      still available. If a selected item has been deleted, the report uses a
      neutral deleted-item label rather than inventing a replacement.
 
@@ -31017,7 +31017,7 @@ These are verification cases for deployment testing; they are not claims that a 
        - The saved promotion retains the selected item identifier.
        - Editing an existing promotion restores its saved item identifier.
        - Promotion report cards identify a saved specific program.
-       - Promotion report cards continue identifying specific courses.
+       - Promotion report cards continue identifying specific subjects.
        - Promotion report cards continue identifying specific topics.
 
      SCROLLING CHECKLIST
@@ -31499,7 +31499,7 @@ button:disabled{opacity:.55;cursor:not-allowed;transform:none!important}
   videos:['Media library','Manage recorded learning resources and publishing activity.'],
   users:['People & access','Review student and staff records using the existing administration tools.'],
   programs:['Academic programmes','Oversee programmes, learning pathways and programme availability.'],
-  courses:['subject catalogue','Maintain subject information and the learning catalogue.'],
+  courses:['Subject catalogue','Maintain course information and the learning catalogue.'],
   docs:['Learning documents','Manage study materials and supporting academic resources.'],
   testExams:['Tests & examinations','Coordinate assessment resources and examination administration.'],
   caPage:['Continuous assessment','Manage academic terms, assessment links and student performance.'],
@@ -32135,7 +32135,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 
 <!-- CA COMPONENT PICKER UPDATE: each component now uses the folder-first assessment picker and stores its own required subject code. -->
 
-<!-- FINAL CA EXPORT SUBJECT AND SELECTOR POLISH: SUBJECT now uses the selected existing course name; dropdowns match the Assessment Library styling. -->
+<!-- FINAL CA EXPORT SUBJECT AND SELECTOR POLISH: SUBJECT now uses the selected existing subject name; dropdowns match the Assessment Library styling. -->
 
 <style id="utom-payment-popup-disabled">#pendingPaymentPopup,.pending-payment-popup{display:none!important;visibility:hidden!important;opacity:0!important;pointer-events:none!important}</style>
 
@@ -34024,7 +34024,7 @@ function populateSubjects(){const type=$('pvSchoolType').value,school=schoolMap(
 $('pvSchoolType').onchange=populateSchools;$('pvSchool').onchange=populateGrades;$('pvGrade').onchange=populateSubjects;populateSchools();document.querySelectorAll('input[name="pvSource"]').forEach(r=>r.onchange=()=>{const upload=document.querySelector('input[name="pvSource"]:checked').value==='upload';$('pvLinkWrap').style.display=upload?'none':'block';$('pvUploadWrap').style.display=upload?'block':'none';});$('pvUploadBtn').onclick=()=>{if(!window.cloudinary){window.showToast?.('Video uploader is not available.','error');return;}window.cloudinary.openUploadWidget({cloudName:'dd3lcymrk',uploadPreset:'h3eyhc2o',sources:['local','url'],maxFileSize:155000000,resourceType:'video',clientAllowedFormats:['mp4','mov','avi','webm'],maxFiles:1},(err,res)=>{if(err){window.showToast?.(err.message||'Upload failed','error');return;}if(res?.event==='success'){$('pvUploadedUrl').value=res.info.secure_url;$('pvUploadStatus').textContent=res.info.original_filename||'Video uploaded';}});};$('pvPublish').onclick=async()=>{const schoolId=$('pvSchool').value,gradeId=$('pvGrade').value,subjectId=$('pvSubject').value,type=$('pvSchoolType').value,school=schoolMap(type)[schoolId]||{},grade=school.grades?.[gradeId]||{},subject=grade.subjects?.[subjectId]||{},source=document.querySelector('input[name="pvSource"]:checked').value,url=source==='upload'?$('pvUploadedUrl').value:$('pvUrl').value.trim(),title=$('pvTitle').value.trim();if(!title||!schoolId||!gradeId||!subjectId||!url){window.showToast?.('Complete title, school, grade, subject and video URL.','error');return;}const payload={title,instructor:$('pvInstructor').value.trim(),description:$('pvDescription').value.trim(),videoUrl:url,thumbnail:$('pvThumbnail').value.trim(),schoolType:type,schoolId,schoolName:school.name||school.schoolName||'',gradeId,gradeName:grade.name||grade.gradeName||'',subjectId,subjectName:typeof subject==='string'?subject:(subject.name||subject.title||'Subject'),targetGradeId:gradeId,targetSubjectId:subjectId,price:0};try{await bridge.publishPupilVideo(payload);window.showToast?.('Pupil video published.','success');['pvTitle','pvInstructor','pvDescription','pvUrl','pvThumbnail','pvUploadedUrl'].forEach(id=>$(id).value='');$('pvUploadStatus').textContent='No video selected';renderPupilVideos();}catch(e){window.showToast?.(e.message||'Could not publish video','error');}};$('pvReset').onclick=()=>['pvTitle','pvInstructor','pvDescription','pvUrl','pvThumbnail','pvUploadedUrl'].forEach(id=>$(id).value='');$('pvRefresh').onclick=renderPupilVideos;
 }
 function renderPupilVideos(){const host=$('pvVideoList');if(!host||!bridge)return;const rows=(bridge.videos||[]).filter(v=>v.isPupilVideo||v.targetAudience==='pupils');host.innerHTML=rows.map(v=>`<div class="utom-pupil-video-row"><div><b>${esc(v.title)}</b><small>${esc(v.schoolName)} · ${esc(v.gradeName)} · ${esc(v.subjectName)}</small><small>${v.createdAt?new Date(v.createdAt).toLocaleString():'Published'}</small></div><a href="${esc(v.videoUrl)}" target="_blank" rel="noopener">View video</a></div>`).join('')||'<div class="utom-empty">No pupil videos published yet.</div>';}
-function addPaymentHistory(){const account=$('accountSection');if(account&&!$('utomPaymentHistoryButton')){const b=document.createElement('button');b.id='utomPaymentHistoryButton';b.className='btn-primary utom-history-btn';b.innerHTML='<i class="fas fa-clock-rotate-left"></i> History';account.querySelector('.more-options-wrapper')?.insertAdjacentElement('beforebegin',b);b.onclick=()=>{showSection('paymentHistory');loadPaymentHistory();};}if($('paymentHistorySection'))return;const nav=document.createElement('button');nav.type='button';nav.className='nav-link';nav.dataset.section='paymentHistory';nav.innerHTML='<i class="fas fa-clock-rotate-left"></i><span class="nav-label">Payment History</span>';document.querySelector('.nav-link[data-section="account"]')?.insertAdjacentElement('afterend',nav);const sec=document.createElement('section');sec.id='paymentHistorySection';sec.className='section';sec.innerHTML=`<div class="utom-feature-hero"><div><small>UTOM · FINANCE RECORDS</small><h2>Purchase history</h2><p>Review purchases by course, topic, student, pupil or video, then export the filtered history.</p></div><i class="fas fa-receipt"></i></div><div class="form-card"><div class="utom-history-filters"><label>History filter<select id="phType"><option value="all">All purchases</option><option value="course">Course</option><option value="topic">Topic</option><option value="student">Student</option><option value="pupil">Pupil</option><option value="video">Video</option></select></label><label>Selected item / person<select id="phValue"><option value="">All records</option></select></label><label>Status<select id="phStatus"><option value="">All statuses</option><option value="approved">Approved / Purchased</option><option value="pending">Pending</option><option value="rejected">Rejected</option></select></label><label>Search<input id="phSearch" type="search" placeholder="Name, transaction ID or item"></label><div class="wide utom-history-actions"><button type="button" class="btn-outline" id="phClear">Clear filters</button><button type="button" class="btn-outline" id="phRefresh">Refresh</button><button type="button" class="btn-primary" id="phPDF"><i class="fas fa-file-pdf"></i> Download PDF</button></div></div><div id="phSummary" class="utom-history-summary"></div><div class="utom-history-table-wrap"><table class="utom-history-table"><thead><tr><th>Date</th><th>Student / Pupil</th><th>Item purchased</th><th>Type</th><th>Amount</th><th>Status</th><th>Transaction ID</th></tr></thead><tbody id="phRows"></tbody></table></div></div>`;document.querySelector('.app-content')?.appendChild(sec);nav.onclick=()=>{showSection('paymentHistory');loadPaymentHistory();};['phType','phValue','phStatus','phSearch'].forEach(id=>$(id).addEventListener(id==='phSearch'?'input':'change',renderPaymentHistory));$('phType').onchange=()=>{fillPaymentValue();renderPaymentHistory();};$('phClear').onclick=()=>{['phType','phValue','phStatus','phSearch'].forEach(id=>$(id).value='');fillPaymentValue();renderPaymentHistory();};$('phRefresh').onclick=loadPaymentHistory;$('phPDF').onclick=()=>{const rows=filteredPayments();const table='<table><thead><tr><th>Date</th><th>Name</th><th>Item</th><th>Type</th><th>Amount</th><th>Status</th><th>Reference</th></tr></thead><tbody>'+rows.map(r=>`<tr><td>${esc(dateText(r.timestamp))}</td><td>${esc(personName(r))}</td><td>${esc(r.itemTitle)}</td><td>${esc(r.itemType)}</td><td>ZMW ${esc(r.amount||0)}</td><td>${esc(r.status||'unknown')}</td><td>${esc(r.id)}</td></tr>`).join('')+'</tbody></table>';printReport('UTOM Purchase History',`<p>${rows.length} purchase record(s)</p>${table}`);};}
+function addPaymentHistory(){const account=$('accountSection');if(account&&!$('utomPaymentHistoryButton')){const b=document.createElement('button');b.id='utomPaymentHistoryButton';b.className='btn-primary utom-history-btn';b.innerHTML='<i class="fas fa-clock-rotate-left"></i> History';account.querySelector('.more-options-wrapper')?.insertAdjacentElement('beforebegin',b);b.onclick=()=>{showSection('paymentHistory');loadPaymentHistory();};}if($('paymentHistorySection'))return;const nav=document.createElement('button');nav.type='button';nav.className='nav-link';nav.dataset.section='paymentHistory';nav.innerHTML='<i class="fas fa-clock-rotate-left"></i><span class="nav-label">Payment History</span>';document.querySelector('.nav-link[data-section="account"]')?.insertAdjacentElement('afterend',nav);const sec=document.createElement('section');sec.id='paymentHistorySection';sec.className='section';sec.innerHTML=`<div class="utom-feature-hero"><div><small>UTOM · FINANCE RECORDS</small><h2>Purchase history</h2><p>Review purchases by course, topic, student, pupil or video, then export the filtered history.</p></div><i class="fas fa-receipt"></i></div><div class="form-card"><div class="utom-history-filters"><label>History filter<select id="phType"><option value="all">All purchases</option><option value="course">Subject</option><option value="topic">Topic</option><option value="student">Student</option><option value="pupil">Pupil</option><option value="video">Video</option></select></label><label>Selected item / person<select id="phValue"><option value="">All records</option></select></label><label>Status<select id="phStatus"><option value="">All statuses</option><option value="approved">Approved / Purchased</option><option value="pending">Pending</option><option value="rejected">Rejected</option></select></label><label>Search<input id="phSearch" type="search" placeholder="Name, transaction ID or item"></label><div class="wide utom-history-actions"><button type="button" class="btn-outline" id="phClear">Clear filters</button><button type="button" class="btn-outline" id="phRefresh">Refresh</button><button type="button" class="btn-primary" id="phPDF"><i class="fas fa-file-pdf"></i> Download PDF</button></div></div><div id="phSummary" class="utom-history-summary"></div><div class="utom-history-table-wrap"><table class="utom-history-table"><thead><tr><th>Date</th><th>Student / Pupil</th><th>Item purchased</th><th>Type</th><th>Amount</th><th>Status</th><th>Transaction ID</th></tr></thead><tbody id="phRows"></tbody></table></div></div>`;document.querySelector('.app-content')?.appendChild(sec);nav.onclick=()=>{showSection('paymentHistory');loadPaymentHistory();};['phType','phValue','phStatus','phSearch'].forEach(id=>$(id).addEventListener(id==='phSearch'?'input':'change',renderPaymentHistory));$('phType').onchange=()=>{fillPaymentValue();renderPaymentHistory();};$('phClear').onclick=()=>{['phType','phValue','phStatus','phSearch'].forEach(id=>$(id).value='');fillPaymentValue();renderPaymentHistory();};$('phRefresh').onclick=loadPaymentHistory;$('phPDF').onclick=()=>{const rows=filteredPayments();const table='<table><thead><tr><th>Date</th><th>Name</th><th>Item</th><th>Type</th><th>Amount</th><th>Status</th><th>Reference</th></tr></thead><tbody>'+rows.map(r=>`<tr><td>${esc(dateText(r.timestamp))}</td><td>${esc(personName(r))}</td><td>${esc(r.itemTitle)}</td><td>${esc(r.itemType)}</td><td>ZMW ${esc(r.amount||0)}</td><td>${esc(r.status||'unknown')}</td><td>${esc(r.id)}</td></tr>`).join('')+'</tbody></table>';printReport('UTOM Purchase History',`<p>${rows.length} purchase record(s)</p>${table}`);};}
 function dateText(v){if(!v)return '—';const n=typeof v==='number'?v:(Number(v)||Date.parse(v));return n?new Date(n).toLocaleString():'—';}
 function personName(r){const all=[...(bridge?.users||[]),...(bridge?.pupils||[])];const p=all.find(x=>String(x.uid||x.id)===String(r.userId));return r.userName||r.name||([p?.firstName,p?.lastName].filter(Boolean).join(' '))||p?.name||r.userEmail||r.userId||'Unknown';}
 function normalType(r){const t=String(r.itemType||r.type||'').toLowerCase();if(t.includes('video'))return'video';if(t.includes('topic')||t.includes('subfolder'))return'topic';if(t.includes('pupil'))return'pupil';if(t.includes('student'))return'student';if(t.includes('course'))return'course';return t||'course';}
@@ -34269,8 +34269,8 @@ function enhanceSearchable(selectId,inputId,placeholder){
  const chosen=select.options[select.selectedIndex];if(chosen&&chosen.value)input.value=chosen.textContent;
 }
 function boot(){
- enhanceSearchable('lpQuizVideo','lpVideoSearch','Search videos, subject or title...');
- enhanceSearchable('lpQuizTopic','lpTopicSearch','Search topics or subject...');
+ enhanceSearchable('lpQuizVideo','lpVideoSearch','Search videos, course or title...');
+ enhanceSearchable('lpQuizTopic','lpTopicSearch','Search topics or course...');
 }
 const observer=new MutationObserver(()=>boot());
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot);else boot();
@@ -34299,7 +34299,7 @@ const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 function selectedText(id,fallback='Not selected'){const e=$(id);return e?.selectedOptions?.[0]?.textContent?.trim()||fallback;}
 function audienceLabel(){
  const type=$('promoAudienceType')?.value||'all';
- const names={all:'All students',register:'Register',students:'Specific students',qualification:'Qualification',program:'Program',course:'subject',subfolder:'Topic',college:'College'};
+ const names={all:'All students',register:'Register',students:'Specific students',qualification:'Qualification',program:'Program',course:'Subject',subfolder:'Topic',college:'College'};
  const ids={register:'promoAudienceRegister',qualification:'promoQualificationTarget',program:'promoProgramTarget',course:'promoCourseTarget',subfolder:'promoSubfolderTarget',college:'promoCollegeTarget'};
  let label=names[type]||type;
  if(ids[type])label+=' — '+selectedText(ids[type]);
@@ -34311,7 +34311,7 @@ function audienceLabel(){
 }
 function contentLabel(){
  const v=$('promoApplicableTo')?.value||'all';
- const map={all:'All learning content',courses:'All subjects',subfolders:'All topics','specific-program':'Specific program','specific-course':'Specific subject','specific-subfolder':'Specific topic'};
+ const map={all:'All learning content',courses:'All subjects',subfolders:'All topics','specific-program':'Specific program','specific-course':'Specific course','specific-subfolder':'Specific topic'};
  const id={'specific-program':'promoSpecificProgramId','specific-course':'promoSpecificCourseId','specific-subfolder':'promoSpecificSubfolderId'}[v];
  return (map[v]||v)+(id?' — '+selectedText(id):'');
 }
