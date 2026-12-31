@@ -23817,294 +23817,6 @@ function openBulkMarksModal(assId) {
 
 
 
-
-
-<!-- =====================================================================
-     UTOM FINAL MOBILE LAYOUT + PROMOTION ENTRY REPAIR
-     This additive layer intentionally preserves the existing Firebase schema,
-     collection names, course IDs, course fields, and original application code.
-     Visible labels can say Subjects while the underlying data remains Courses.
-     ===================================================================== -->
-<style id="utom-final-subject-card-mobile-layout">
-    /* Keep the program/subject accordion cards inside the phone viewport. */
-    #coursesAccordionContainer,
-    #coursesAccordionContainer .course-folder,
-    #coursesAccordionContainer .subfolders,
-    #programsSection,
-    #coursesSection {
-        width: 100%;
-        max-width: 100%;
-        min-width: 0;
-        box-sizing: border-box;
-    }
-
-    #coursesAccordionContainer .course-folder {
-        margin: 8px 0 12px;
-        border-radius: 15px;
-        overflow: visible;
-    }
-
-    #coursesAccordionContainer .course-header {
-        display: flex !important;
-        align-items: center !important;
-        justify-content: space-between !important;
-        flex-wrap: nowrap !important;
-        gap: 10px !important;
-        width: 100% !important;
-        min-width: 0 !important;
-        box-sizing: border-box !important;
-        padding: 13px 12px !important;
-    }
-
-    #coursesAccordionContainer .course-header > span:first-child {
-        display: block !important;
-        flex: 1 1 auto !important;
-        width: auto !important;
-        min-width: 0 !important;
-        max-width: 100% !important;
-        white-space: normal !important;
-        overflow-wrap: anywhere !important;
-        word-break: normal !important;
-        line-height: 1.45 !important;
-        text-align: left !important;
-    }
-
-    #coursesAccordionContainer .course-actions {
-        display: flex !important;
-        flex: 0 0 auto !important;
-        align-items: center !important;
-        justify-content: flex-end !important;
-        gap: 7px !important;
-        min-width: max-content !important;
-        margin-left: auto !important;
-    }
-
-    #coursesAccordionContainer .course-header img {
-        max-width: 36px;
-        height: 22px;
-        object-fit: cover;
-        vertical-align: middle;
-    }
-
-    #coursesAccordionContainer .subfolder-item {
-        display: flex !important;
-        align-items: center !important;
-        justify-content: space-between !important;
-        flex-wrap: wrap !important;
-        gap: 8px !important;
-        width: 100% !important;
-        min-width: 0 !important;
-        box-sizing: border-box !important;
-    }
-
-    #coursesAccordionContainer .subfolder-left {
-        display: flex !important;
-        align-items: center !important;
-        flex: 1 1 180px !important;
-        flex-wrap: wrap !important;
-        gap: 6px !important;
-        min-width: 0 !important;
-    }
-
-    #coursesAccordionContainer .subfolder-left > span {
-        min-width: 0 !important;
-        max-width: 100% !important;
-        white-space: normal !important;
-        overflow-wrap: anywhere !important;
-        word-break: normal !important;
-    }
-
-    @media (max-width: 600px) {
-        #coursesAccordionContainer .course-header {
-            padding: 12px 10px !important;
-            gap: 7px !important;
-        }
-
-        #coursesAccordionContainer .course-header > span:first-child {
-            font-size: 12px !important;
-            letter-spacing: normal !important;
-        }
-
-        #coursesAccordionContainer .course-actions .utom-item-actions > summary {
-            padding: 7px 8px !important;
-            font-size: 10px !important;
-            white-space: nowrap !important;
-        }
-
-        #coursesAccordionContainer .course-expand-icon {
-            font-size: 11px !important;
-        }
-
-        #coursesAccordionContainer .subfolder-item {
-            padding: 10px !important;
-        }
-
-        #promotionsSection .utom-create-promotion-entry {
-            display: flex !important;
-            align-items: center !important;
-            justify-content: center !important;
-            width: 100% !important;
-            min-height: 46px !important;
-            padding: 12px 16px !important;
-            box-sizing: border-box !important;
-            border-radius: 12px !important;
-            font-size: 13px !important;
-        }
-
-        #promotionsSection .form-card,
-        #promotionsSection .promotion-card,
-        #promotionsSection #promoComposeWrap {
-            width: 100% !important;
-            max-width: 100% !important;
-            min-width: 0 !important;
-            box-sizing: border-box !important;
-        }
-
-        #promotionsSection #promoComposeWrap .form-row {
-            display: flex !important;
-            flex-wrap: wrap !important;
-            width: 100% !important;
-            min-width: 0 !important;
-        }
-
-        #promotionsSection #promoComposeWrap input,
-        #promotionsSection #promoComposeWrap select,
-        #promotionsSection #promoComposeWrap textarea {
-            max-width: 100% !important;
-            min-width: 0 !important;
-            box-sizing: border-box !important;
-        }
-    }
-</style>
-
-<script id="utom-final-create-promotion-entry-and-mobile-fix">
-(function () {
-    'use strict';
-
-    function byId(id) {
-        return document.getElementById(id);
-    }
-
-    function showPromotionComposer() {
-        var compose = byId('promoComposeWrap');
-        var userSelection = byId('promoUserSelectWrap');
-        var form = byId('promoForm');
-        var stepOne = byId('promoWizardStep1');
-        var stepTwo = byId('promoWizardStep2');
-        var stepThree = byId('promoWizardStep3');
-
-        if (typeof window.resetPromoForm === 'function') {
-            window.resetPromoForm();
-        }
-        if (typeof window.openPromoForm === 'function') {
-            window.openPromoForm();
-        }
-
-        if (userSelection) userSelection.style.display = 'none';
-        if (compose) {
-            compose.style.display = 'block';
-            compose.hidden = false;
-            compose.scrollIntoView({ behavior: 'smooth', block: 'start' });
-        }
-        if (stepOne) stepOne.style.display = 'block';
-        if (stepTwo) stepTwo.style.display = 'none';
-        if (stepThree) stepThree.style.display = 'none';
-        if (form) form.dataset.utomPage = '1';
-
-        document.querySelectorAll('#promotionsSection .promo-step-tag').forEach(function (tag) {
-            var active = tag.getAttribute('data-promo-step') === '1';
-            tag.classList.toggle('active', active);
-            tag.classList.toggle('done', false);
-        });
-
-        if (typeof window.setPromoStep === 'function') {
-            window.setPromoStep(1);
-        }
-    }
-
-    function installCreatePromotionButton() {
-        var section = byId('promotionsSection');
-        if (!section) return false;
-
-        var button = byId('utomFinalCreatePromotionButton');
-        if (!button) {
-            button = document.createElement('button');
-            button.type = 'button';
-            button.id = 'utomFinalCreatePromotionButton';
-            button.className = 'btn-primary utom-create-promotion-entry';
-            button.innerHTML = '<i class="fas fa-plus-circle" aria-hidden="true"></i> <span>Create Promotion</span>';
-            button.setAttribute('aria-label', 'Create Promotion');
-
-            var header = section.querySelector('h2, h3, .section-title');
-            var anchor = header ? header.closest('.form-card') || header : section.firstElementChild;
-            if (anchor && anchor.parentNode) {
-                anchor.parentNode.insertBefore(button, anchor.nextSibling);
-            } else {
-                section.insertBefore(button, section.firstChild);
-            }
-        }
-
-        if (!button.dataset.utomCreateBound) {
-            button.dataset.utomCreateBound = '1';
-            button.addEventListener('click', showPromotionComposer);
-        }
-        return true;
-    }
-
-    function repairSubjectCardAlignment() {
-        var container = byId('coursesAccordionContainer');
-        if (!container) return;
-
-        container.querySelectorAll('.course-header').forEach(function (header) {
-            var title = header.querySelector(':scope > span:first-child');
-            var actions = header.querySelector(':scope > .course-actions');
-            if (title) {
-                title.style.setProperty('display', 'block', 'important');
-                title.style.setProperty('flex', '1 1 auto', 'important');
-                title.style.setProperty('min-width', '0', 'important');
-                title.style.setProperty('white-space', 'normal', 'important');
-                title.style.setProperty('overflow-wrap', 'anywhere', 'important');
-                title.style.setProperty('word-break', 'normal', 'important');
-            }
-            if (actions) {
-                actions.style.setProperty('flex', '0 0 auto', 'important');
-                actions.style.setProperty('min-width', 'max-content', 'important');
-            }
-        });
-    }
-
-    function boot() {
-        installCreatePromotionButton();
-        repairSubjectCardAlignment();
-    }
-
-    if (document.readyState === 'loading') {
-        document.addEventListener('DOMContentLoaded', boot, { once: true });
-    } else {
-        boot();
-    }
-
-    // Re-apply alignment after the existing renderer rebuilds the accordion.
-    if (typeof window.MutationObserver === 'function') {
-        var observerStarted = false;
-        function observeCards() {
-            var container = byId('coursesAccordionContainer');
-            if (!container || observerStarted) return;
-            observerStarted = true;
-            var observer = new MutationObserver(function () {
-                repairSubjectCardAlignment();
-            });
-            observer.observe(container, { childList: true, subtree: true });
-        }
-        if (document.readyState === 'loading') {
-            document.addEventListener('DOMContentLoaded', observeCards, { once: true });
-        } else {
-            observeCards();
-        }
-    }
-})();
-</script>
-
 </body>
             </html>`;
 
@@ -34925,3 +34637,288 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 })();
 </script>
 
+<!-- =====================================================================
+     UTOM FINAL MOBILE LAYOUT + PROMOTION ENTRY REPAIR
+     This additive layer intentionally preserves the existing Firebase schema,
+     collection names, course IDs, course fields, and original application code.
+     Visible labels can say Subjects while the underlying data remains Courses.
+     ===================================================================== -->
+<style id="utom-final-subject-card-mobile-layout">
+    /* Keep the program/subject accordion cards inside the phone viewport. */
+    #coursesAccordionContainer,
+    #coursesAccordionContainer .course-folder,
+    #coursesAccordionContainer .subfolders,
+    #programsSection,
+    #coursesSection {
+        width: 100%;
+        max-width: 100%;
+        min-width: 0;
+        box-sizing: border-box;
+    }
+
+    #coursesAccordionContainer .course-folder {
+        margin: 8px 0 12px;
+        border-radius: 15px;
+        overflow: visible;
+    }
+
+    #coursesAccordionContainer .course-header {
+        display: flex !important;
+        align-items: center !important;
+        justify-content: space-between !important;
+        flex-wrap: nowrap !important;
+        gap: 10px !important;
+        width: 100% !important;
+        min-width: 0 !important;
+        box-sizing: border-box !important;
+        padding: 13px 12px !important;
+    }
+
+    #coursesAccordionContainer .course-header > span:first-child {
+        display: block !important;
+        flex: 1 1 auto !important;
+        width: auto !important;
+        min-width: 0 !important;
+        max-width: 100% !important;
+        white-space: normal !important;
+        overflow-wrap: anywhere !important;
+        word-break: normal !important;
+        line-height: 1.45 !important;
+        text-align: left !important;
+    }
+
+    #coursesAccordionContainer .course-actions {
+        display: flex !important;
+        flex: 0 0 auto !important;
+        align-items: center !important;
+        justify-content: flex-end !important;
+        gap: 7px !important;
+        min-width: max-content !important;
+        margin-left: auto !important;
+    }
+
+    #coursesAccordionContainer .course-header img {
+        max-width: 36px;
+        height: 22px;
+        object-fit: cover;
+        vertical-align: middle;
+    }
+
+    #coursesAccordionContainer .subfolder-item {
+        display: flex !important;
+        align-items: center !important;
+        justify-content: space-between !important;
+        flex-wrap: wrap !important;
+        gap: 8px !important;
+        width: 100% !important;
+        min-width: 0 !important;
+        box-sizing: border-box !important;
+    }
+
+    #coursesAccordionContainer .subfolder-left {
+        display: flex !important;
+        align-items: center !important;
+        flex: 1 1 180px !important;
+        flex-wrap: wrap !important;
+        gap: 6px !important;
+        min-width: 0 !important;
+    }
+
+    #coursesAccordionContainer .subfolder-left > span {
+        min-width: 0 !important;
+        max-width: 100% !important;
+        white-space: normal !important;
+        overflow-wrap: anywhere !important;
+        word-break: normal !important;
+    }
+
+    @media (max-width: 600px) {
+        #coursesAccordionContainer .course-header {
+            padding: 12px 10px !important;
+            gap: 7px !important;
+        }
+
+        #coursesAccordionContainer .course-header > span:first-child {
+            font-size: 12px !important;
+            letter-spacing: normal !important;
+        }
+
+        #coursesAccordionContainer .course-actions .utom-item-actions > summary {
+            padding: 7px 8px !important;
+            font-size: 10px !important;
+            white-space: nowrap !important;
+        }
+
+        #coursesAccordionContainer .course-expand-icon {
+            font-size: 11px !important;
+        }
+
+        #coursesAccordionContainer .subfolder-item {
+            padding: 10px !important;
+        }
+
+        #promotionsSection .utom-create-promotion-entry {
+            display: flex !important;
+            align-items: center !important;
+            justify-content: center !important;
+            width: 100% !important;
+            min-height: 46px !important;
+            padding: 12px 16px !important;
+            box-sizing: border-box !important;
+            border-radius: 12px !important;
+            font-size: 13px !important;
+        }
+
+        #promotionsSection .form-card,
+        #promotionsSection .promotion-card,
+        #promotionsSection #promoComposeWrap {
+            width: 100% !important;
+            max-width: 100% !important;
+            min-width: 0 !important;
+            box-sizing: border-box !important;
+        }
+
+        #promotionsSection #promoComposeWrap .form-row {
+            display: flex !important;
+            flex-wrap: wrap !important;
+            width: 100% !important;
+            min-width: 0 !important;
+        }
+
+        #promotionsSection #promoComposeWrap input,
+        #promotionsSection #promoComposeWrap select,
+        #promotionsSection #promoComposeWrap textarea {
+            max-width: 100% !important;
+            min-width: 0 !important;
+            box-sizing: border-box !important;
+        }
+    }
+</style>
+
+<script id="utom-final-create-promotion-entry-and-mobile-fix">
+(function () {
+    'use strict';
+
+    function byId(id) {
+        return document.getElementById(id);
+    }
+
+    function showPromotionComposer() {
+        var compose = byId('promoComposeWrap');
+        var userSelection = byId('promoUserSelectWrap');
+        var form = byId('promoForm');
+        var stepOne = byId('promoWizardStep1');
+        var stepTwo = byId('promoWizardStep2');
+        var stepThree = byId('promoWizardStep3');
+
+        if (typeof window.resetPromoForm === 'function') {
+            window.resetPromoForm();
+        }
+        if (typeof window.openPromoForm === 'function') {
+            window.openPromoForm();
+        }
+
+        if (userSelection) userSelection.style.display = 'none';
+        if (compose) {
+            compose.style.display = 'block';
+            compose.hidden = false;
+            compose.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+        if (stepOne) stepOne.style.display = 'block';
+        if (stepTwo) stepTwo.style.display = 'none';
+        if (stepThree) stepThree.style.display = 'none';
+        if (form) form.dataset.utomPage = '1';
+
+        document.querySelectorAll('#promotionsSection .promo-step-tag').forEach(function (tag) {
+            var active = tag.getAttribute('data-promo-step') === '1';
+            tag.classList.toggle('active', active);
+            tag.classList.toggle('done', false);
+        });
+
+        if (typeof window.setPromoStep === 'function') {
+            window.setPromoStep(1);
+        }
+    }
+
+    function installCreatePromotionButton() {
+        var section = byId('promotionsSection');
+        if (!section) return false;
+
+        var button = byId('utomFinalCreatePromotionButton');
+        if (!button) {
+            button = document.createElement('button');
+            button.type = 'button';
+            button.id = 'utomFinalCreatePromotionButton';
+            button.className = 'btn-primary utom-create-promotion-entry';
+            button.innerHTML = '<i class="fas fa-plus-circle" aria-hidden="true"></i> <span>Create Promotion</span>';
+            button.setAttribute('aria-label', 'Create Promotion');
+
+            var header = section.querySelector('h2, h3, .section-title');
+            var anchor = header ? header.closest('.form-card') || header : section.firstElementChild;
+            if (anchor && anchor.parentNode) {
+                anchor.parentNode.insertBefore(button, anchor.nextSibling);
+            } else {
+                section.insertBefore(button, section.firstChild);
+            }
+        }
+
+        if (!button.dataset.utomCreateBound) {
+            button.dataset.utomCreateBound = '1';
+            button.addEventListener('click', showPromotionComposer);
+        }
+        return true;
+    }
+
+    function repairSubjectCardAlignment() {
+        var container = byId('coursesAccordionContainer');
+        if (!container) return;
+
+        container.querySelectorAll('.course-header').forEach(function (header) {
+            var title = header.querySelector(':scope > span:first-child');
+            var actions = header.querySelector(':scope > .course-actions');
+            if (title) {
+                title.style.setProperty('display', 'block', 'important');
+                title.style.setProperty('flex', '1 1 auto', 'important');
+                title.style.setProperty('min-width', '0', 'important');
+                title.style.setProperty('white-space', 'normal', 'important');
+                title.style.setProperty('overflow-wrap', 'anywhere', 'important');
+                title.style.setProperty('word-break', 'normal', 'important');
+            }
+            if (actions) {
+                actions.style.setProperty('flex', '0 0 auto', 'important');
+                actions.style.setProperty('min-width', 'max-content', 'important');
+            }
+        });
+    }
+
+    function boot() {
+        installCreatePromotionButton();
+        repairSubjectCardAlignment();
+    }
+
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', boot, { once: true });
+    } else {
+        boot();
+    }
+
+    // Re-apply alignment after the existing renderer rebuilds the accordion.
+    if (typeof window.MutationObserver === 'function') {
+        var observerStarted = false;
+        function observeCards() {
+            var container = byId('coursesAccordionContainer');
+            if (!container || observerStarted) return;
+            observerStarted = true;
+            var observer = new MutationObserver(function () {
+                repairSubjectCardAlignment();
+            });
+            observer.observe(container, { childList: true, subtree: true });
+        }
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', observeCards, { once: true });
+        } else {
+            observeCards();
+        }
+    }
+})();
+</script>
