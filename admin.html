@@ -7724,35 +7724,6 @@ body.dark-mode #settingsSection input,body.dark-mode #settingsSection select,bod
             </button>
         </div>
         <!-- ▲▲▲ END ▼▲▲ -->
-                    
-                    <section id="utomSubjectManager" class="form-card" style="margin:14px 0;padding:16px;border:1px solid #e5e7eb;border-radius:16px;background:#fff;">
-                      <h3 style="margin:0 0 6px;color:#263244;font-size:16px;"><i class="fas fa-book-open"></i> Subjects & Topics</h3>
-                      <p style="margin:0 0 14px;color:#64748b;font-size:12px;">Create subjects with subject codes, attach them to courses, then organise your existing topics under each subject.</p>
-                      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px;align-items:end;">
-                        <label style="display:grid;gap:5px;font-size:12px;font-weight:700;">Course
-                          <select id="utomSubjectCourse" style="width:100%;padding:11px;border:1px solid #d8dee8;border-radius:10px;background:#fff;"><option value="">Select course</option></select>
-                        </label>
-                        <label style="display:grid;gap:5px;font-size:12px;font-weight:700;">Subject name
-                          <input id="utomSubjectName" placeholder="e.g. Mathematics" style="width:100%;padding:11px;border:1px solid #d8dee8;border-radius:10px;">
-                        </label>
-                        <label style="display:grid;gap:5px;font-size:12px;font-weight:700;">Subject code
-                          <input id="utomSubjectCode" placeholder="e.g. MATH101" style="width:100%;padding:11px;border:1px solid #d8dee8;border-radius:10px;text-transform:uppercase;">
-                        </label>
-                        <button type="button" id="utomCreateSubject" class="btn-primary" style="padding:11px 16px;border-radius:10px;">+ Create Subject</button>
-                      </div>
-                      <div style="height:1px;background:#edf0f4;margin:16px 0;"></div>
-                      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px;align-items:end;">
-                        <label style="display:grid;gap:5px;font-size:12px;font-weight:700;">Subject
-                          <select id="utomSubjectPick" style="width:100%;padding:11px;border:1px solid #d8dee8;border-radius:10px;background:#fff;"><option value="">Select subject</option></select>
-                        </label>
-                        <label style="display:grid;gap:5px;font-size:12px;font-weight:700;">Existing topic
-                          <select id="utomExistingTopicPick" style="width:100%;padding:11px;border:1px solid #d8dee8;border-radius:10px;background:#fff;"><option value="">Select existing topic</option></select>
-                        </label>
-                        <button type="button" id="utomAssignTopic" class="btn-primary" style="padding:11px 16px;border-radius:10px;">Add Topic to Subject</button>
-                      </div>
-                      <div id="utomSubjectOverview" style="margin-top:15px;display:grid;gap:10px;"></div>
-                    </section>
-
                     <div id="coursesAccordionContainer"></div>
                 </div>
             </div>
@@ -19262,7 +19233,6 @@ onValue(classNotesRef, (snap) => {
                 updateCourseSelects();
                 scheduleRender('home');
                 scheduleRender('courses');
-                utomRefreshSubjectCourseOptions();
                 scheduleRender('account');
                 refreshPromoApplicableItemSelects();
             });
@@ -19273,7 +19243,6 @@ onValue(classNotesRef, (snap) => {
                 fillPromoTargetLists();
                 scheduleRender('home');
                 scheduleRender('courses');
-                utomRenderSubjectManager();
                 updateSubfolderSelects();
                 refreshPromoApplicableItemSelects();
             });
@@ -30538,119 +30507,6 @@ else boot();
   }
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',lpBoot,{once:true});else lpBoot();
 })();
-
-
-        // ================================================================
-        // SUBJECTS & TOPICS MANAGEMENT
-        // Uses existing courses and subfolders records; topics are linked
-        // by adding subjectId, without recreating or deleting topic records.
-        // ================================================================
-        const utomSubjectsRef = ref(db, 'subjects');
-        let utomSubjects = [];
-
-        const utomSubjectEl = id => document.getElementById(id);
-        const utomSubjectEsc = value => (typeof escapeHtml === 'function')
-            ? escapeHtml(String(value ?? ''))
-            : String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-
-        function utomRefreshSubjectCourseOptions() {
-            const select = utomSubjectEl('utomSubjectCourse');
-            if (!select) return;
-            const previous = select.value;
-            select.innerHTML = '<option value="">Select course</option>' +
-                courses.map(c => `<option value="${utomSubjectEsc(c.id)}">${utomSubjectEsc(c.name || 'Untitled course')}</option>`).join('');
-            if (courses.some(c => c.id === previous)) select.value = previous;
-            else if (courses.length === 1) select.value = courses[0].id;
-            utomRenderSubjectManager();
-        }
-
-        function utomRenderSubjectManager() {
-            const courseId = utomSubjectEl('utomSubjectCourse')?.value || '';
-            const subjectSelect = utomSubjectEl('utomSubjectPick');
-            const topicSelect = utomSubjectEl('utomExistingTopicPick');
-            const overview = utomSubjectEl('utomSubjectOverview');
-            if (!subjectSelect || !topicSelect || !overview) return;
-
-            const courseSubjects = utomSubjects.filter(x => String(x.courseId) === String(courseId));
-            const previousSubject = subjectSelect.value;
-            subjectSelect.innerHTML = '<option value="">Select subject</option>' +
-                courseSubjects.map(x => `<option value="${utomSubjectEsc(x.id)}">${utomSubjectEsc(x.name)} (${utomSubjectEsc(x.code || 'No code')})</option>`).join('');
-            if (courseSubjects.some(x => x.id === previousSubject)) subjectSelect.value = previousSubject;
-
-            const courseTopics = subfolders.filter(x => String(x.courseId) === String(courseId));
-            const subjectId = subjectSelect.value;
-            const availableTopics = courseTopics.filter(x => !x.subjectId || String(x.subjectId) === String(subjectId));
-            topicSelect.innerHTML = '<option value="">Select existing topic</option>' +
-                availableTopics.map(x => `<option value="${utomSubjectEsc(x.id)}">${utomSubjectEsc(x.name || 'Untitled topic')}${x.subjectId ? ' · currently assigned' : ''}</option>`).join('');
-
-            overview.innerHTML = !courseId
-              ? '<p style="color:#64748b;font-size:12px;">Select a course to manage its subjects and topics.</p>'
-              : (courseSubjects.length ? courseSubjects.map(subject => {
-                  const topics = courseTopics.filter(t => String(t.subjectId || '') === String(subject.id));
-                  return `<div style="border:1px solid #e6eaf0;border-radius:12px;padding:12px;background:#fbfcfe;">
-                    <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
-                      <strong style="color:#1e293b;">${utomSubjectEsc(subject.name)}</strong>
-                      <span style="font-size:11px;font-weight:700;color:#b7791f;background:#fff4db;padding:4px 8px;border-radius:20px;">${utomSubjectEsc(subject.code || 'No code')}</span>
-                      <span style="font-size:11px;color:#64748b;">${topics.length} topic(s)</span>
-                    </div>
-                    <div style="margin-top:8px;display:flex;gap:6px;flex-wrap:wrap;">
-                      ${topics.length ? topics.map(t => `<span style="font-size:11px;background:#eef2f7;color:#334155;border-radius:20px;padding:5px 9px;">${utomSubjectEsc(t.name)}</span>`).join('') : '<span style="font-size:11px;color:#94a3b8;">No topics assigned yet.</span>'}
-                    </div>
-                  </div>`;
-                }).join('') : '<p style="color:#64748b;font-size:12px;">No subjects have been created for this course yet.</p>');
-        }
-
-        function utomBindSubjectManager() {
-            if (window.__utomSubjectManagerBound) return;
-            window.__utomSubjectManagerBound = true;
-
-            utomSubjectEl('utomSubjectCourse')?.addEventListener('change', utomRenderSubjectManager);
-            utomSubjectEl('utomSubjectPick')?.addEventListener('change', utomRenderSubjectManager);
-
-            utomSubjectEl('utomCreateSubject')?.addEventListener('click', async () => {
-                const courseId = utomSubjectEl('utomSubjectCourse').value;
-                const name = utomSubjectEl('utomSubjectName').value.trim();
-                const code = utomSubjectEl('utomSubjectCode').value.trim().toUpperCase().replace(/\s+/g, '');
-                if (!courseId) return showToast('Select a course first.', 'error');
-                if (!name || !code) return showToast('Enter both the subject name and subject code.', 'error');
-                const duplicate = utomSubjects.some(x => String(x.courseId) === String(courseId) && String(x.code || '').toUpperCase() === code);
-                if (duplicate) return showToast('That subject code already exists in this course.', 'error');
-                try {
-                    const record = push(utomSubjectsRef);
-                    await set(record, { name, code, courseId, createdAt: Date.now(), updatedAt: Date.now() });
-                    utomSubjectEl('utomSubjectName').value = '';
-                    utomSubjectEl('utomSubjectCode').value = '';
-                    showToast('Subject created successfully.', 'success');
-                } catch (error) {
-                    console.error('Subject creation failed:', error);
-                    showToast('Could not create subject: ' + (error?.message || error), 'error');
-                }
-            });
-
-            utomSubjectEl('utomAssignTopic')?.addEventListener('click', async () => {
-                const courseId = utomSubjectEl('utomSubjectCourse').value;
-                const subjectId = utomSubjectEl('utomSubjectPick').value;
-                const topicId = utomSubjectEl('utomExistingTopicPick').value;
-                if (!courseId || !subjectId || !topicId) return showToast('Select a course, subject and existing topic.', 'error');
-                const topic = subfolders.find(x => x.id === topicId);
-                if (!topic || String(topic.courseId) !== String(courseId)) return showToast('Choose a topic belonging to the selected course.', 'error');
-                try {
-                    await update(ref(db, `subfolders/${topicId}`), { subjectId, courseId, updatedAt: Date.now() });
-                    showToast('Existing topic added to subject.', 'success');
-                } catch (error) {
-                    console.error('Topic assignment failed:', error);
-                    showToast('Could not assign topic: ' + (error?.message || error), 'error');
-                }
-            });
-        }
-
-        onValue(utomSubjectsRef, snapshot => {
-            utomSubjects = snapshot.val()
-                ? Object.entries(snapshot.val()).map(([id, data]) => ({ id, ...data }))
-                : [];
-            utomRenderSubjectManager();
-        });
-        utomBindSubjectManager();
 
 </script>
 
