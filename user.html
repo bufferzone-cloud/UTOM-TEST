@@ -24791,42 +24791,24 @@ console.log('✅ UTOM Student — dual-source assessments & payments ready (admi
   async function findAdminLinkedQuiz(video) {
     if (!video || !video.id || typeof db === "undefined" || typeof ref !== "function" || typeof get !== "function") return null;
     const videoId = String(video.id);
-    const pointer = String(video.learningQuizId || video.videoLearningQuizId || video.quizId || "").trim();
-    // Admin records may use status=published or isPublished=true. Accept both,
-    // but never show a quiz that is explicitly draft/archived/unpublished.
-    const usable = (quiz, id) => {
-      if (!quiz || typeof quiz !== "object") return false;
-      const status = clean(quiz.status || quiz.state);
-      const published = status ? ["published", "active", "live"].includes(status) :
-        (quiz.isPublished === true || quiz.published === true);
-      if (!published || !studentMatchesQuiz(quiz)) return false;
-      const linked = String(quiz.videoId || quiz.linkedVideoId || quiz.lessonVideoId || "");
-      return (!linked || linked === videoId) && !!(id || quiz.id);
-    };
+    const pointer = String(video.learningQuizId || video.videoLearningQuizId || "").trim();
+    const usable = quiz => quiz && clean(quiz.status) === "published" && studentMatchesQuiz(quiz) &&
+      (!quiz.videoId || String(quiz.videoId) === videoId);
     try {
       if (pointer) {
         const snap = await get(ref(db, "videoLearningQuizzes/" + pointer));
         const quiz = snap.val();
-        if (usable(quiz, pointer)) return Object.assign({}, quiz, { id: quiz.id || pointer, videoId });
+        if (usable(quiz)) return Object.assign({}, quiz, { id: pointer, videoId });
       }
       const cached = Array.isArray(window._utomLearningQuizzes) ? window._utomLearningQuizzes :
         (typeof _utomLearningQuizzes !== "undefined" && Array.isArray(_utomLearningQuizzes) ? _utomLearningQuizzes : []);
-      const match = cached.find(quiz => {
-        const linked = String(quiz.videoId || quiz.linkedVideoId || quiz.lessonVideoId || "");
-        return linked === videoId && usable(quiz, quiz.id);
-      });
+      const match = cached.find(quiz => String(quiz.videoId || "") === videoId && usable(quiz));
       if (match) return match;
       const snap = await get(ref(db, "videoLearningQuizzes"));
       const records = snap.val() || {};
       for (const [quizId, quiz] of Object.entries(records)) {
-        const linked = String(quiz && (quiz.videoId || quiz.linkedVideoId || quiz.lessonVideoId) || "");
-        if ((linked === videoId || (pointer && quizId === pointer)) && usable(quiz, quizId))
-          return Object.assign({}, quiz, { id: quiz.id || quizId, videoId });
-      }
-      // Compatibility with the earlier student-side resolver, if present.
-      if (typeof _utomGetLinkedQuiz === "function") {
-        const legacy = await _utomGetLinkedQuiz(video);
-        if (legacy && usable(legacy, legacy.id || legacy.key)) return legacy;
+        if (String(quiz && quiz.videoId || "") === videoId && usable(quiz))
+          return Object.assign({}, quiz, { id: quizId, videoId });
       }
     } catch (error) {
       console.error("UTOM: admin-linked quiz lookup failed", error);
@@ -24845,7 +24827,11 @@ console.log('✅ UTOM Student — dual-source assessments & payments ready (admi
     if (topicId) group = rows.filter(row => topicOf(row) === topicId);
     else if (courseId) group = rows.filter(row => courseOf(row) === courseId && !topicOf(row));
     else group = [current];
-    if (!group.some(row => String(row.id) === id)) group.push(current);
+    // Firebase/cache refreshes can leave duplicate copies of the same video in
+    // allVideos. Deduplicate by ID so a duplicate can never appear before itself.
+    const unique = new Map();
+    for (const row of group) if (row && row.id != null && !unique.has(String(row.id))) unique.set(String(row.id), row);
+    if (!unique.has(id)) unique.set(id, current);
     const originalIndex = new Map(rows.map((row, index) => [String(row.id), index]));
     const orderValue = row => {
       for (const key of ["order", "position", "sortOrder", "sequence", "index"]) {
@@ -24854,9 +24840,9 @@ console.log('✅ UTOM Student — dual-source assessments & payments ready (admi
           if (Number.isFinite(number)) return number;
         }
       }
-      return originalIndex.get(String(row.id)) || 0;
+      return originalIndex.get(String(row.id)) ?? 0;
     };
-    return group.sort((a, b) => orderValue(a) - orderValue(b));
+    return [...unique.values()].sort((a, b) => orderValue(a) - orderValue(b));
   }
 
   async function hasPassed(video, quiz) {
@@ -24876,12 +24862,13 @@ console.log('✅ UTOM Student — dual-source assessments & payments ready (admi
   async function canOpenVideo(video, showMessage) {
     if (!video) return false;
     const sequence = orderedVideos(video);
-    const index = sequence.findIndex(row => String(row.id) === String(video.id));
-    // The first lesson is always eligible to open. A lesson's own quiz is never
-    // a prerequisite for opening that same lesson.
+    const currentId = String(video.id);
+    const index = sequence.findIndex(row => String(row.id) === currentId);
+    // A lesson's own quiz must never lock that lesson. Only distinct videos
+    // that occur before it in the same sequence can be prerequisites.
     if (index <= 0) return true;
-    for (let i = 0; i < index; i++) {
-      const previous = sequence[i];
+    const prerequisites = sequence.slice(0, index).filter(row => String(row.id) !== currentId);
+    for (const previous of prerequisites) {
       const quiz = await findAdminLinkedQuiz(previous);
       if (!quiz) continue;
       let progress = {};
@@ -24923,7 +24910,7 @@ console.log('✅ UTOM Student — dual-source assessments & payments ready (admi
       name.textContent = quizTitle || "Video quiz";
       name.style.cssText = "margin:0 0 13px;font-size:18px;font-weight:900;color:#b77b19;overflow-wrap:anywhere";
       const message = document.createElement("p");
-      message.textContent = "This video has a compulsory quiz: " + (quizTitle || "Video quiz") + ". Select OKAY to start the video. Watch the complete lesson; the quiz will appear when the video finishes.";
+      message.textContent = "Please focus while watching this complete video. You can play and pause, but you cannot skip ahead. The quiz will open when the video finishes.";
       message.style.cssText = "margin:0 0 22px;font-size:14px;line-height:1.65;color:#374151";
       const button = document.createElement("button");
       button.type = "button";
@@ -25015,9 +25002,10 @@ console.log('✅ UTOM Student — dual-source assessments & payments ready (admi
       const index = sequence.findIndex(row => String(row.id) === String(video.id));
       let locked = false;
       let reason = "";
-      // Only previous videos in this topic/course can lock this card.
-      for (let i = 0; i < Math.max(0, index); i++) {
-        const previous = sequence[i];
+      // Clear stale/legacy locks when the current video is first or not found.
+      // A video's own quiz is never a prerequisite for opening itself.
+      const prerequisites = index > 0 ? sequence.slice(0, index).filter(row => String(row.id) !== String(video.id)) : [];
+      for (const previous of prerequisites) {
         const quiz = await findAdminLinkedQuiz(previous);
         if (!quiz) continue;
         let progress = {};
