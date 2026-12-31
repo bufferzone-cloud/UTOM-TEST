@@ -16198,89 +16198,6 @@ function downloadReceiptHTML(tx) {
   .utom-rule-play-toggle{min-width:76px;min-height:42px}
 </style>
 
-
-<!-- UTOM QUIZ ACKNOWLEDGEMENT MODAL OVERRIDE: always use a real centred modal -->
-<script id="utom-quiz-acknowledgement-modal-final">
-(function () {
-  'use strict';
-  if (window.__utomQuizModalFinalInstalled) return;
-  window.__utomQuizModalFinalInstalled = true;
-
-  let acknowledged = false;
-  window._utomShowVideoQuizNotice = function (quizName) {
-    if (acknowledged) return Promise.resolve();
-    return new Promise(function (resolve) {
-      const previous = document.getElementById('utomVideoQuizNoticeOverlay');
-      if (previous) previous.remove();
-
-      const overlay = document.createElement('div');
-      overlay.id = 'utomVideoQuizNoticeOverlay';
-      overlay.setAttribute('role', 'alertdialog');
-      overlay.setAttribute('aria-modal', 'true');
-      overlay.style.cssText = 'position:fixed!important;inset:0!important;z-index:2147483647!important;display:flex!important;align-items:center!important;justify-content:center!important;padding:20px!important;background:rgba(5,10,20,.82)!important;backdrop-filter:blur(7px)!important;';
-
-      const panel = document.createElement('section');
-      panel.style.cssText = 'width:min(480px,100%)!important;box-sizing:border-box!important;padding:30px 24px 24px!important;border-radius:22px!important;background:#fff!important;color:#172033!important;box-shadow:0 25px 90px rgba(0,0,0,.5)!important;text-align:center!important;font-family:Arial,sans-serif!important;';
-      const icon = document.createElement('div');
-      icon.textContent = '📝';
-      icon.style.cssText = 'font-size:48px;margin-bottom:12px;';
-      const heading = document.createElement('h2');
-      heading.textContent = 'QUIZ AFTER THIS VIDEO';
-      heading.style.cssText = 'font-size:21px;font-weight:900;margin:0 0 14px;color:#172033;';
-      const name = document.createElement('p');
-      name.textContent = quizName || 'Video quiz';
-      name.style.cssText = 'font-size:18px;font-weight:800;color:#b77916;margin:0 0 14px;overflow-wrap:anywhere;';
-      const message = document.createElement('p');
-      message.textContent = 'Please focus. A quiz will follow this video. Click OKAY to open the video, watch it until the end, and then complete the quiz.';
-      message.style.cssText = 'font-size:15px;line-height:1.65;margin:0 0 24px;color:#354052;';
-      const button = document.createElement('button');
-      button.type = 'button';
-      button.textContent = 'OKAY';
-      button.style.cssText = 'display:block;width:100%;padding:15px 20px;border:0;border-radius:12px;background:#d4952a;color:#fff;font-size:16px;font-weight:900;cursor:pointer;';
-      button.addEventListener('click', function () {
-        acknowledged = true;
-        overlay.remove();
-        resolve();
-      }, { once: true });
-      panel.append(icon, heading, name, message, button);
-      overlay.appendChild(panel);
-      document.body.appendChild(overlay);
-      button.focus();
-    });
-  };
-
-  // Ensure the real video-card player always waits for the modal acknowledgement.
-  const previousPlayer = window.playVideoInPlayer;
-  if (typeof previousPlayer === 'function') {
-    window.playVideoInPlayer = async function (video) {
-      if (!video) return;
-      try {
-        let quiz = null;
-        if (typeof window._utomGetLinkedQuiz === 'function') {
-          quiz = await window._utomGetLinkedQuiz(video);
-        } else if (typeof _utomGetLinkedQuiz === 'function') {
-          quiz = await _utomGetLinkedQuiz(video);
-        }
-        const compulsory = (typeof window._utomIsVideoGate === 'function' && window._utomIsVideoGate(video)) ||
-          (typeof _utomIsVideoGate === 'function' && _utomIsVideoGate(video));
-        if (quiz || compulsory) {
-          await window._utomShowVideoQuizNotice(String((quiz && (quiz.title || quiz.name)) || 'Video quiz').trim());
-          // The underlying player may also request the same notice; it has already been acknowledged.
-          acknowledged = true;
-        }
-        const result = await previousPlayer.call(this, video);
-        acknowledged = false;
-        return result;
-      } catch (error) {
-        acknowledged = false;
-        throw error;
-      }
-    };
-  }
-  console.log('UTOM: final centred video-quiz acknowledgement modal installed.');
-})();
-</script>
-
 </body>
     </html>`;
 
@@ -25073,7 +24990,7 @@ console.log('✅ UTOM Student — dual-source assessments & payments ready (admi
   );
 
   function quizMatchesStudent(quiz) {
-    if (!quiz || !getUid()) return false;
+    if (!quiz) return false;
     const registers = toArray(quiz.registerIds || quiz.requiredWatchRegisterIds).map(String);
     const classes = toArray(quiz.classNames || quiz.targetClassNames || quiz.requiredWatchClassNames).map(clean);
     const students = toArray(quiz.studentIds || quiz.requiredWatchStudentIds).map(String);
