@@ -16198,6 +16198,150 @@ function downloadReceiptHTML(tx) {
   .utom-rule-play-toggle{min-width:76px;min-height:42px}
 </style>
 
+
+<!-- UTOM FINAL PATCH: show previous-lesson quiz locks as a real approval-style modal,
+     not as a notification-panel message or text badge on the video card. -->
+<script id="utom-video-quiz-lock-modal-fix">
+(function () {
+  "use strict";
+  if (window.__utomVideoQuizLockModalFix) return;
+  window.__utomVideoQuizLockModalFix = true;
+
+  function showPreviousQuizLockModal(videoTitle, quizTitle) {
+    return new Promise(function (resolve) {
+      var old = document.getElementById("utomPreviousQuizLockOverlay");
+      if (old) old.remove();
+
+      var overlay = document.createElement("div");
+      overlay.id = "utomPreviousQuizLockOverlay";
+      overlay.className = "payment-approved-overlay open";
+      overlay.style.zIndex = "2147483647";
+      overlay.setAttribute("role", "alertdialog");
+      overlay.setAttribute("aria-modal", "true");
+      overlay.setAttribute("aria-labelledby", "utomPreviousQuizLockTitle");
+
+      var modal = document.createElement("div");
+      modal.className = "payment-approved-modal";
+      modal.style.borderTopColor = "var(--gold, #d4952a)";
+
+      var icon = document.createElement("div");
+      icon.className = "approve-icon";
+      icon.style.background = "rgba(212,149,42,.12)";
+      icon.style.color = "var(--gold-dark, #b7791f)";
+      icon.innerHTML = '<i class="fas fa-lock" aria-hidden="true"></i>';
+
+      var heading = document.createElement("h2");
+      heading.id = "utomPreviousQuizLockTitle";
+      heading.textContent = "Complete the Previous Video First";
+
+      var message = document.createElement("div");
+      message.className = "approve-message";
+      message.style.marginTop = "12px";
+      message.textContent = 'Please complete "' + (videoTitle || "the previous video") +
+        '" and pass "' + (quizTitle || "its quiz") +
+        '" before you can open the next video.';
+
+      var actions = document.createElement("div");
+      actions.className = "approve-actions";
+      var ok = document.createElement("button");
+      ok.type = "button";
+      ok.className = "btn-approve-ok";
+      ok.textContent = "OKAY";
+      actions.appendChild(ok);
+
+      modal.appendChild(icon);
+      modal.appendChild(heading);
+      modal.appendChild(message);
+      modal.appendChild(actions);
+      overlay.appendChild(modal);
+      document.body.appendChild(overlay);
+
+      var previousOverflow = document.body.style.overflow;
+      document.body.style.overflow = "hidden";
+      var closed = false;
+      function close() {
+        if (closed) return;
+        closed = true;
+        overlay.remove();
+        document.body.style.overflow = previousOverflow;
+        resolve();
+      }
+      ok.addEventListener("click", close);
+      overlay.addEventListener("click", function (event) {
+        if (event.target === overlay) close();
+      });
+      document.addEventListener("keydown", function onKey(event) {
+        if (event.key === "Escape" && !closed) {
+          document.removeEventListener("keydown", onKey);
+          close();
+        }
+      });
+      ok.focus();
+    });
+  }
+
+  // Replace the notification-panel warning with the approval-style modal.
+  window._utomCanOpenVideo = async function (video) {
+    if (!video) return false;
+    var sequence = typeof _utomVideoOrder === "function" ? _utomVideoOrder(video) : [];
+    var index = sequence.findIndex(function (item) {
+      return String(item && item.id) === String(video.id);
+    });
+    if (index <= 0) return true;
+
+    for (var i = 0; i < index; i++) {
+      var previous = sequence[i];
+      var quiz = typeof _utomGetLinkedQuiz === "function"
+        ? await _utomGetLinkedQuiz(previous) : null;
+      if (quiz && !(await _utomIsComplete(previous, quiz))) {
+        await showPreviousQuizLockModal(
+          previous.title || "the previous video",
+          quiz.title || quiz.name || "its quiz"
+        );
+        return false;
+      }
+    }
+    return true;
+  };
+
+  // Keep the lock state for click handling, but remove the old text badge from
+  // the thumbnail. The explanation is now shown only in the modal on click.
+  window._utomRefreshLearningVideoLocks = async function () {
+    var videos = (typeof allVideos !== "undefined" && Array.isArray(allVideos))
+      ? allVideos : (Array.isArray(window.allVideos) ? window.allVideos : []);
+    var cards = document.querySelectorAll(".video-card[data-id]");
+    for (var card of cards) {
+      var video = videos.find(function (item) {
+        return String(item && item.id) === String(card.dataset.id);
+      });
+      if (!video) continue;
+      var sequence = typeof _utomVideoOrder === "function" ? _utomVideoOrder(video) : [];
+      var index = sequence.findIndex(function (item) {
+        return String(item && item.id) === String(video.id);
+      });
+      var locked = false;
+      for (var i = 0; i < Math.max(0, index); i++) {
+        var previous = sequence[i];
+        var quiz = typeof _utomGetLinkedQuiz === "function"
+          ? await _utomGetLinkedQuiz(previous) : null;
+        if (quiz && !(await _utomIsComplete(previous, quiz))) {
+          locked = true;
+          break;
+        }
+      }
+      card.dataset.quizlocked = locked ? "true" : "false";
+      var badge = card.querySelector(".utom-video-quiz-lock");
+      if (badge) badge.remove();
+    }
+  };
+
+  // Keep the lexical global names in sync for older classic-script handlers.
+  try { _utomCanOpenVideo = window._utomCanOpenVideo; } catch (_) {}
+  try { _utomRefreshLearningVideoLocks = window._utomRefreshLearningVideoLocks; } catch (_) {}
+  console.log("UTOM previous-video lock modal fix active.");
+})();
+</script>
+
 </body>
     </html>`;
 
@@ -25376,6 +25520,150 @@ console.log('✅ UTOM Student — dual-source assessments & payments ready (admi
   }, true);
 
   console.log("UTOM final player routing fix active.");
+})();
+</script>
+
+
+<!-- UTOM FINAL PATCH: show previous-lesson quiz locks as a real approval-style modal,
+     not as a notification-panel message or text badge on the video card. -->
+<script id="utom-video-quiz-lock-modal-fix">
+(function () {
+  "use strict";
+  if (window.__utomVideoQuizLockModalFix) return;
+  window.__utomVideoQuizLockModalFix = true;
+
+  function showPreviousQuizLockModal(videoTitle, quizTitle) {
+    return new Promise(function (resolve) {
+      var old = document.getElementById("utomPreviousQuizLockOverlay");
+      if (old) old.remove();
+
+      var overlay = document.createElement("div");
+      overlay.id = "utomPreviousQuizLockOverlay";
+      overlay.className = "payment-approved-overlay open";
+      overlay.style.zIndex = "2147483647";
+      overlay.setAttribute("role", "alertdialog");
+      overlay.setAttribute("aria-modal", "true");
+      overlay.setAttribute("aria-labelledby", "utomPreviousQuizLockTitle");
+
+      var modal = document.createElement("div");
+      modal.className = "payment-approved-modal";
+      modal.style.borderTopColor = "var(--gold, #d4952a)";
+
+      var icon = document.createElement("div");
+      icon.className = "approve-icon";
+      icon.style.background = "rgba(212,149,42,.12)";
+      icon.style.color = "var(--gold-dark, #b7791f)";
+      icon.innerHTML = '<i class="fas fa-lock" aria-hidden="true"></i>';
+
+      var heading = document.createElement("h2");
+      heading.id = "utomPreviousQuizLockTitle";
+      heading.textContent = "Complete the Previous Video First";
+
+      var message = document.createElement("div");
+      message.className = "approve-message";
+      message.style.marginTop = "12px";
+      message.textContent = 'Please complete "' + (videoTitle || "the previous video") +
+        '" and pass "' + (quizTitle || "its quiz") +
+        '" before you can open the next video.';
+
+      var actions = document.createElement("div");
+      actions.className = "approve-actions";
+      var ok = document.createElement("button");
+      ok.type = "button";
+      ok.className = "btn-approve-ok";
+      ok.textContent = "OKAY";
+      actions.appendChild(ok);
+
+      modal.appendChild(icon);
+      modal.appendChild(heading);
+      modal.appendChild(message);
+      modal.appendChild(actions);
+      overlay.appendChild(modal);
+      document.body.appendChild(overlay);
+
+      var previousOverflow = document.body.style.overflow;
+      document.body.style.overflow = "hidden";
+      var closed = false;
+      function close() {
+        if (closed) return;
+        closed = true;
+        overlay.remove();
+        document.body.style.overflow = previousOverflow;
+        resolve();
+      }
+      ok.addEventListener("click", close);
+      overlay.addEventListener("click", function (event) {
+        if (event.target === overlay) close();
+      });
+      document.addEventListener("keydown", function onKey(event) {
+        if (event.key === "Escape" && !closed) {
+          document.removeEventListener("keydown", onKey);
+          close();
+        }
+      });
+      ok.focus();
+    });
+  }
+
+  // Replace the notification-panel warning with the approval-style modal.
+  window._utomCanOpenVideo = async function (video) {
+    if (!video) return false;
+    var sequence = typeof _utomVideoOrder === "function" ? _utomVideoOrder(video) : [];
+    var index = sequence.findIndex(function (item) {
+      return String(item && item.id) === String(video.id);
+    });
+    if (index <= 0) return true;
+
+    for (var i = 0; i < index; i++) {
+      var previous = sequence[i];
+      var quiz = typeof _utomGetLinkedQuiz === "function"
+        ? await _utomGetLinkedQuiz(previous) : null;
+      if (quiz && !(await _utomIsComplete(previous, quiz))) {
+        await showPreviousQuizLockModal(
+          previous.title || "the previous video",
+          quiz.title || quiz.name || "its quiz"
+        );
+        return false;
+      }
+    }
+    return true;
+  };
+
+  // Keep the lock state for click handling, but remove the old text badge from
+  // the thumbnail. The explanation is now shown only in the modal on click.
+  window._utomRefreshLearningVideoLocks = async function () {
+    var videos = (typeof allVideos !== "undefined" && Array.isArray(allVideos))
+      ? allVideos : (Array.isArray(window.allVideos) ? window.allVideos : []);
+    var cards = document.querySelectorAll(".video-card[data-id]");
+    for (var card of cards) {
+      var video = videos.find(function (item) {
+        return String(item && item.id) === String(card.dataset.id);
+      });
+      if (!video) continue;
+      var sequence = typeof _utomVideoOrder === "function" ? _utomVideoOrder(video) : [];
+      var index = sequence.findIndex(function (item) {
+        return String(item && item.id) === String(video.id);
+      });
+      var locked = false;
+      for (var i = 0; i < Math.max(0, index); i++) {
+        var previous = sequence[i];
+        var quiz = typeof _utomGetLinkedQuiz === "function"
+          ? await _utomGetLinkedQuiz(previous) : null;
+        if (quiz && !(await _utomIsComplete(previous, quiz))) {
+          locked = true;
+          break;
+        }
+      }
+      card.dataset.quizlocked = locked ? "true" : "false";
+      var badge = card.querySelector(".utom-video-quiz-lock");
+      if (badge) badge.remove();
+    }
+  };
+
+  // Keep the lexical global names in sync for older classic-script handlers.
+  try { _utomCanOpenVideo = window._utomCanOpenVideo; } catch (_) {}
+  try { _utomRefreshLearningVideoLocks = window._utomRefreshLearningVideoLocks; } catch (_) {}
+  console.log("UTOM previous-video lock modal fix active.");
 })();
 </script>
 
