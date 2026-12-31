@@ -16190,7 +16190,109 @@ function downloadReceiptHTML(tx) {
         <script>
             window.print();
         <\/script>
-    </body>
+    
+
+<!-- UTOM FINAL FIX: OPEN THE VIDEO FIRST; NEVER PUT THE QUIZ NOTICE IN THE NOTIFICATION BAR -->
+<script>
+(function utomFinalVideoQuizOpenFix(){
+  if (window.__utomFinalVideoQuizOpenFixInstalled) return;
+  window.__utomFinalVideoQuizOpenFixInstalled = true;
+
+  const originalOpen = (typeof _utomOriginalPlayVideoInPlayer === 'function' ? _utomOriginalPlayVideoInPlayer : null);
+  if (typeof originalOpen !== 'function') {
+    console.error('UTOM video quiz fix: original video player function is unavailable.');
+    return;
+  }
+
+  window.playVideoInPlayer = function(video) {
+    if (!video) return;
+
+    // A later video may be locked by an earlier unfinished quiz.
+    const card = document.querySelector('.video-card[data-id="' + CSS.escape(String(video.id)) + '"]');
+    if (card && card.dataset.quizlocked === 'true') {
+      if (typeof addNotification === 'function') {
+        addNotification('warning', 'Pass the previous video quiz to unlock this video.');
+      }
+      return;
+    }
+
+    // Open the selected video synchronously. Do not await a notification,
+    // quiz lookup, popup, or Firebase request before opening the player.
+    _utomCurrentRuleVideo = video;
+    try {
+      originalOpen(video);
+    } catch (err) {
+      console.error('UTOM could not open the selected learning video:', err);
+      if (typeof addNotification === 'function') {
+        addNotification('danger', 'The video could not be opened. Please try again.');
+      }
+      return;
+    }
+
+    // Resolve the published quiz after the player has been opened, then bind
+    // the completion handler to the actual player element.
+    (async function bindAfterOpen() {
+      let quiz = null;
+      try {
+        quiz = await _utomGetLinkedQuiz(video);
+      } catch (err) {
+        console.warn('UTOM video quiz lookup failed:', err);
+      }
+
+      if (!quiz) {
+        if (typeof _utomIsVideoGate === 'function' &&
+            _utomIsVideoGate(video) &&
+            typeof addNotification === 'function') {
+          addNotification('warning',
+            'This video is open, but its required published quiz could not be found for your account. Please contact your administrator.');
+        }
+        return;
+      }
+
+      _utomCurrentRuleVideo = video;
+      const bind = () => {
+        const container = document.getElementById('playerEmbedContainer');
+        if (!container) return false;
+        const nativeVideo = container.querySelector('video');
+        if (nativeVideo) {
+          _utomBindNativeVideo(nativeVideo, video);
+          return true;
+        }
+        const iframe = container.querySelector('iframe');
+        if (!iframe) return false;
+        const url = String(video.videoUrl || video.url || '').toLowerCase();
+        if (url.includes('youtube.com') || url.includes('youtu.be')) {
+          _utomBindYoutube(iframe, video);
+          return true;
+        }
+        if (url.includes('vimeo.com')) {
+          _utomBindVimeo(iframe, video);
+          return true;
+        }
+        // Other iframe providers cannot expose reliable watch-completion
+        // events to this page, so do not falsely mark the video complete.
+        console.warn('UTOM quiz gate: unsupported embedded video provider:', url);
+        return false;
+      };
+
+      [150, 400, 800, 1400, 2200, 3500].forEach(ms => {
+        setTimeout(() => {
+          try { bind(); } catch (err) {
+            console.warn('UTOM could not attach video completion tracking:', err);
+          }
+        }, ms);
+      });
+    })();
+  };
+
+  // Remove any obsolete pre-play quiz overlay left by an earlier version.
+  document.getElementById('utomVideoQuizNoticeOverlay')?.remove();
+
+  console.log('UTOM final fix active: selected videos open immediately; linked quizzes launch only after video completion.');
+})();
+</script>
+
+</body>
     </html>`;
 
     const blob = new Blob([htmlContent], { type: 'text/html' });
@@ -25110,7 +25212,7 @@ console.log('✅ UTOM Student — dual-source assessments & payments ready (admi
 
       const quiz = await findLinkedQuiz(video);
       const hasRule = typeof _utomIsVideoGate === "function" && _utomIsVideoGate(video);
-      window._utomCurrentRuleVideo = video;
+      _utomCurrentRuleVideo = video;
       let normalizedVideo = Object.assign({}, video, {
         videoUrl: video.videoUrl || video.url || video.videoURL || video.src || ""
       });
@@ -25245,5 +25347,107 @@ console.log('✅ UTOM Student — dual-source assessments & payments ready (admi
 })();
 
 </script>
+
+
+<!-- UTOM FINAL FIX: OPEN THE VIDEO FIRST; NEVER PUT THE QUIZ NOTICE IN THE NOTIFICATION BAR -->
+<script>
+(function utomFinalVideoQuizOpenFix(){
+  if (window.__utomFinalVideoQuizOpenFixInstalled) return;
+  window.__utomFinalVideoQuizOpenFixInstalled = true;
+
+  const originalOpen = (typeof _utomOriginalPlayVideoInPlayer === 'function' ? _utomOriginalPlayVideoInPlayer : null);
+  if (typeof originalOpen !== 'function') {
+    console.error('UTOM video quiz fix: original video player function is unavailable.');
+    return;
+  }
+
+  window.playVideoInPlayer = function(video) {
+    if (!video) return;
+
+    // A later video may be locked by an earlier unfinished quiz.
+    const card = document.querySelector('.video-card[data-id="' + CSS.escape(String(video.id)) + '"]');
+    if (card && card.dataset.quizlocked === 'true') {
+      if (typeof addNotification === 'function') {
+        addNotification('warning', 'Pass the previous video quiz to unlock this video.');
+      }
+      return;
+    }
+
+    // Open the selected video synchronously. Do not await a notification,
+    // quiz lookup, popup, or Firebase request before opening the player.
+    _utomCurrentRuleVideo = video;
+    try {
+      originalOpen(video);
+    } catch (err) {
+      console.error('UTOM could not open the selected learning video:', err);
+      if (typeof addNotification === 'function') {
+        addNotification('danger', 'The video could not be opened. Please try again.');
+      }
+      return;
+    }
+
+    // Resolve the published quiz after the player has been opened, then bind
+    // the completion handler to the actual player element.
+    (async function bindAfterOpen() {
+      let quiz = null;
+      try {
+        quiz = await _utomGetLinkedQuiz(video);
+      } catch (err) {
+        console.warn('UTOM video quiz lookup failed:', err);
+      }
+
+      if (!quiz) {
+        if (typeof _utomIsVideoGate === 'function' &&
+            _utomIsVideoGate(video) &&
+            typeof addNotification === 'function') {
+          addNotification('warning',
+            'This video is open, but its required published quiz could not be found for your account. Please contact your administrator.');
+        }
+        return;
+      }
+
+      _utomCurrentRuleVideo = video;
+      const bind = () => {
+        const container = document.getElementById('playerEmbedContainer');
+        if (!container) return false;
+        const nativeVideo = container.querySelector('video');
+        if (nativeVideo) {
+          _utomBindNativeVideo(nativeVideo, video);
+          return true;
+        }
+        const iframe = container.querySelector('iframe');
+        if (!iframe) return false;
+        const url = String(video.videoUrl || video.url || '').toLowerCase();
+        if (url.includes('youtube.com') || url.includes('youtu.be')) {
+          _utomBindYoutube(iframe, video);
+          return true;
+        }
+        if (url.includes('vimeo.com')) {
+          _utomBindVimeo(iframe, video);
+          return true;
+        }
+        // Other iframe providers cannot expose reliable watch-completion
+        // events to this page, so do not falsely mark the video complete.
+        console.warn('UTOM quiz gate: unsupported embedded video provider:', url);
+        return false;
+      };
+
+      [150, 400, 800, 1400, 2200, 3500].forEach(ms => {
+        setTimeout(() => {
+          try { bind(); } catch (err) {
+            console.warn('UTOM could not attach video completion tracking:', err);
+          }
+        }, ms);
+      });
+    })();
+  };
+
+  // Remove any obsolete pre-play quiz overlay left by an earlier version.
+  document.getElementById('utomVideoQuizNoticeOverlay')?.remove();
+
+  console.log('UTOM final fix active: selected videos open immediately; linked quizzes launch only after video completion.');
+})();
+</script>
+
 </body>
 </html>
