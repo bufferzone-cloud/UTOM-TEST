@@ -11051,6 +11051,18 @@ body.dark-mode #homePage .home-sticky-header{
     </div>
 </div>
 
+            <!-- PROGRAMME COURSE VIEW: admin-defined course -> subject cards -->
+            <div id="programCourseViewPage" class="page-container full-page-container">
+                <button id="backFromProgramCourseBtn" class="btn-outline" style="margin-bottom:0.6rem;font-size:0.8rem;padding:8px 20px;">
+                    <i class="fas fa-arrow-left"></i> Back to Programme
+                </button>
+                <div id="programCourseViewHero"></div>
+                <h2 style="font-size:1.1rem;font-weight:800;color:var(--text);margin:10px 0;">
+                    <i class="fas fa-book-open" style="color:var(--gold);"></i> Subjects in this Course
+                </h2>
+                <div id="programCourseSubjectsGrid" class="program-courses-grid"></div>
+            </div>
+
             <!-- COURSE DETAIL -->
             <div id="courseDetailPage" class="page-container full-page-container course-detail-page">
                 <button id="backFromCourseBtn" class="btn-outline" style="margin-bottom:0.6rem;font-size:0.8rem;padding:8px 20px;"><i class="fas fa-arrow-left"></i> Back</button>
@@ -11817,6 +11829,8 @@ let approvedPrograms = new Set();
 let approvedProgramsData = {};
 let pendingPrograms = {};
 let allCourses = [];
+let allProgramCourses = []; // Admin-defined programme courses (programCourses)
+
 let allSubfolders = [];
 let allVideos = [];
 let allDocs = [];
@@ -12641,6 +12655,7 @@ onAuthStateChanged(auth, async (user) => {
     loadApprovedCourses(user.uid),
     loadPendingPurchases(user.uid),
     loadCourses(),
+    loadProgramCourses(),
     loadPrograms(),
     loadSubfolders(),
     loadVideos(),
@@ -15477,6 +15492,23 @@ async function loadCourses() {
     });
 }
 
+async function loadProgramCourses() {
+    return new Promise((resolve) => {
+        onValue(ref(db, 'programCourses'), (snap) => {
+            allProgramCourses = snap.val()
+                ? Object.entries(snap.val()).map(([id, c]) => ({ id, ...c }))
+                : [];
+            const activeProgramPage = document.getElementById('programViewPage');
+            if (activeProgramPage?.classList.contains('active-page')) {
+                const hash = window.location.hash || '';
+                const match = hash.match(/[?&]programId=([^&]+)/);
+                if (match) renderProgramViewPage(decodeURIComponent(match[1]));
+            }
+            resolve();
+        });
+    });
+}
+
 async function loadPrograms() {
     return new Promise((resolve) => {
         onValue(ref(db, 'programs'), (snap) => {
@@ -16465,125 +16497,160 @@ window.openProgramView = function (programId) {
 };
 
 function renderProgramViewPage(programId) {
-    const program = allPrograms.find(p => p.id === programId);
-    if (!program) {
-        showPage('home');
-        return;
-    }
+    const program = allPrograms.find(p => String(p.id) === String(programId));
+    if (!program) { showPage('home'); return; }
 
     const hero = document.getElementById('programViewHero');
     const grid = document.getElementById('programCoursesGrid');
     if (!hero || !grid) return;
 
     const imgUrl = program.imageUrl && program.imageUrl.trim() !== '' ? program.imageUrl : null;
-    const bgColor = imgUrl ? 'transparent' : getRandomColor();
     const initial = (program.name || 'P').charAt(0).toUpperCase();
-    const priceDisplay = (program.price || 0) === 0 ? 'FREE' : `ZMW ${program.price}`;
-    const programCourses = allCourses.filter(c => c.programId === program.id);
+    const priceDisplay = Number(program.price || 0) === 0 ? 'FREE' : `ZMW ${program.price}`;
+    const programCourses = allProgramCourses.filter(c => String(c.programId || '') === String(program.id));
     const hasProgramAccess = checkProgramAccess(program);
     const isPending = pendingPrograms[program.id] !== undefined;
 
     let durationLabel = 'Lifetime';
     if (program.durationType && program.durationType !== 'lifetime' && program.durationValue > 0) {
         const labels = { minutes: 'minute', hours: 'hour', days: 'day', weeks: 'week', months: 'month' };
-        const lbl = labels[program.durationType] || program.durationType;
-        durationLabel = `${program.durationValue} ${lbl}${program.durationValue > 1 ? 's' : ''}`;
+        durationLabel = `${program.durationValue} ${labels[program.durationType] || program.durationType}`;
     }
 
-    // Buy / Pending button (only if program is paid and not yet owned)
     let buyButtonHtml = '';
-    if ((program.price || 0) > 0) {
+    if (Number(program.price || 0) > 0) {
         if (isPending) {
-            buyButtonHtml = `
-                <button class="btn-outline"
-                        onclick="showPendingPaymentModalFromProgram('${program.id}')"
-                        style="padding:8px 22px;border-radius:50px;font-size:0.8rem;border-color:#f39c12;color:#e65100;font-weight:700;">
-                    ⏳ Payment Pending
-                </button>`;
+            buyButtonHtml = `<button class="btn-outline" onclick="showPendingPaymentModalFromProgram('${program.id}')" style="padding:8px 22px;border-radius:50px;font-size:.8rem;border-color:#f39c12;color:#e65100;font-weight:700;">⏳ Payment Pending</button>`;
         } else if (!hasProgramAccess) {
-            buyButtonHtml = `
-                <button class="btn-primary"
-                        onclick="openProgramPayment('${program.id}')"
-                        style="padding:8px 22px;border-radius:50px;font-size:0.8rem;font-weight:700;background:linear-gradient(135deg,var(--gold),var(--orange));">
-                    <i class="fas fa-shopping-cart"></i> Buy Program — ${priceDisplay}
-                </button>`;
+            buyButtonHtml = `<button class="btn-primary" onclick="openProgramPayment('${program.id}')" style="padding:8px 22px;border-radius:50px;font-size:.8rem;font-weight:700;background:linear-gradient(135deg,var(--gold),var(--orange));"><i class="fas fa-shopping-cart"></i> Buy Programme — ${priceDisplay}</button>`;
         } else {
-            buyButtonHtml = `
-                <span style="display:inline-block;padding:6px 16px;border-radius:30px;background:#d4edda;color:#155724;font-weight:700;font-size:0.75rem;">
-                    ✅ Enrolled
-                </span>`;
+            buyButtonHtml = `<span style="display:inline-block;padding:6px 16px;border-radius:30px;background:#d4edda;color:#155724;font-weight:700;font-size:.75rem;">✅ Enrolled</span>`;
         }
     }
 
     hero.innerHTML = `
         <div class="program-view-hero">
-            ${imgUrl
-                ? `<img src="${imgUrl}" alt="" class="pv-image">`
-                : `<div class="pv-image" style="background:${bgColor};">${initial}</div>`}
+            ${imgUrl ? `<img src="${escapeHtml(imgUrl)}" alt="" class="pv-image">` : `<div class="pv-image" style="background:${getRandomColor()};">${escapeHtml(initial)}</div>`}
             <div class="pv-info">
                 <h2>${escapeHtml(program.name)}</h2>
                 ${program.description ? `<div class="pv-desc">${escapeHtml(program.description)}</div>` : ''}
                 <div class="pv-meta">
-                    <span><i class="fas fa-book"></i> ${programCourses.length} course${programCourses.length !== 1 ? 's' : ''}</span>
-                    <span><i class="fas fa-clock"></i> ${durationLabel}</span>
+                    <span><i class="fas fa-layer-group"></i> ${programCourses.length} course${programCourses.length !== 1 ? 's' : ''}</span>
+                    <span><i class="fas fa-clock"></i> ${escapeHtml(durationLabel)}</span>
                 </div>
                 <div style="margin-top:8px;">${buyButtonHtml}</div>
             </div>
-            <span class="pv-price-badge">
-                <i class="fas ${(program.price || 0) === 0 ? 'fa-gift' : 'fa-crown'}"></i>
-                ${priceDisplay}
-            </span>
+            <span class="pv-price-badge"><i class="fas ${Number(program.price || 0) === 0 ? 'fa-gift' : 'fa-crown'}"></i> ${escapeHtml(priceDisplay)}</span>
         </div>`;
 
-    if (programCourses.length === 0) {
-        grid.innerHTML = `<div style="grid-column:1/-1;text-align:center;padding:24px;color:var(--text-secondary);">
-            No courses in this program yet.
-        </div>`;
+    if (!programCourses.length) {
+        grid.innerHTML = `<div style="grid-column:1/-1;text-align:center;padding:24px;color:var(--text-secondary);">No courses have been added to this programme yet.</div>`;
         return;
     }
 
-    const sorted = [...programCourses].sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
-    grid.innerHTML = sorted.map(c => buildCourseCard(c, { fromProgram: program.id })).join('');
+    const sorted = [...programCourses].sort((a,b) => String(a.name || '').localeCompare(String(b.name || '')));
+    grid.innerHTML = sorted.map(course => {
+        const subjects = allCourses.filter(s => String(s.courseId || '') === String(course.id));
+        const locked = Number(program.price || 0) > 0 && !hasProgramAccess;
+        const status = locked
+            ? (isPending ? '<span class="course-status-badge pending">⏳ Pending</span>' : '<span class="course-status-badge" style="background:#f8d7da;color:#721c24;">🔒 Programme locked</span>')
+            : '<span class="course-status-badge enrolled">Open Course</span>';
+        const image = course.imageUrl || course.photoURL || '';
+        const initialCourse = (course.name || 'C').charAt(0).toUpperCase();
+        return `
+          <div class="course-card-wrapper" data-program-course-id="${escapeHtml(course.id)}" style="cursor:pointer;">
+              <div class="course-card-img-wrapper" style="${image ? `background-image:url('${escapeHtml(image)}');background-size:cover;background-position:center;` : `background:${getRandomColor()};`}">
+                ${image ? '' : `<span>${escapeHtml(initialCourse)}</span>`}
+              </div>
+              <div class="course-card-body">
+                <h4>${escapeHtml(course.name || 'Untitled Course')}</h4>
+                <p>${escapeHtml(course.description || 'Explore the subjects in this course.')}</p>
+                <div class="course-card-meta"><span><i class="fas fa-book-open"></i> ${subjects.length} subject${subjects.length !== 1 ? 's' : ''}</span></div>
+                <div style="margin-top:10px;">${status}</div>
+              </div>
+          </div>`;
+    }).join('');
 
-   grid.querySelectorAll('.course-card-wrapper').forEach(card => {
-    card.addEventListener('click', (e) => {
-        if (e.target.closest('button')) return;
-
-        const courseId = card.dataset.id;
-        const course = allCourses.find(c => c.id === courseId);
-        if (!course) return;
-
-        // Ignore the click when the inline onclick already handled it
-        if (card.dataset.handled === '1') { delete card.dataset.handled; return; }
-        card.dataset.handled = '1';
-        setTimeout(() => { delete card.dataset.handled; }, 400);
-
-        const programObj          = course.programId ? allPrograms.find(p => p.id === course.programId) : null;
-        const programIsPaid       = programObj && (programObj.price || 0) > 0;
-        const hasProgramAccess    = programObj ? checkProgramAccess(programObj) : false;
-        const isIndividuallyBought = approvedCourses.has(course.id);
-        const lockedByProgram     = programIsPaid && !hasProgramAccess && !isIndividuallyBought;
-
-        if (lockedByProgram) {
-            if (pendingPurchases[courseId] !== undefined) {
-                showPendingPaymentModal(course);
-            } else if (programObj && pendingPrograms[programObj.id] !== undefined) {
-                showProgramPendingMessage(programObj.id);
-            } else {
-                showLockedProgramMessage(course.programId);
+    grid.querySelectorAll('[data-program-course-id]').forEach(card => {
+        card.addEventListener('click', () => {
+            const courseId = card.dataset.programCourseId;
+            if (Number(program.price || 0) > 0 && !checkProgramAccess(program)) {
+                if (pendingPrograms[program.id] !== undefined) showProgramPendingMessage(program.id);
+                else showLockedProgramMessage(program.id);
+                return;
             }
-            return;
-        }
-
-        if (checkCourseAccess(course)) {
-            openCourseDetail(course);
-        } else if (pendingPurchases[courseId] !== undefined) {
-            showPendingPaymentModal(course);
-        } else {
-            openCourseViewModal(course);
-        }
+            openProgramCourseView(courseId);
+        });
     });
-});
+}
+
+function openProgramCourseView(courseId) {
+    const course = allProgramCourses.find(c => String(c.id) === String(courseId));
+    if (!course) return;
+    showPage('programCourseView', { courseId: course.id });
+}
+
+function renderProgramCourseViewPage(courseId) {
+    const course = allProgramCourses.find(c => String(c.id) === String(courseId));
+    if (!course) { showPage('allPrograms'); return; }
+
+    const program = allPrograms.find(p => String(p.id) === String(course.programId || ''));
+    if (program && Number(program.price || 0) > 0 && !checkProgramAccess(program)) {
+        if (pendingPrograms[program.id] !== undefined) showProgramPendingMessage(program.id);
+        else showLockedProgramMessage(program.id);
+        showPage('programView', { programId: program.id });
+        return;
+    }
+
+    const hero = document.getElementById('programCourseViewHero');
+    const grid = document.getElementById('programCourseSubjectsGrid');
+    if (!hero || !grid) return;
+
+    const subjects = allCourses.filter(s => String(s.courseId || '') === String(course.id));
+    const image = course.imageUrl || course.photoURL || '';
+    hero.innerHTML = `
+      <div class="program-view-hero">
+        ${image ? `<img src="${escapeHtml(image)}" alt="" class="pv-image">` : `<div class="pv-image" style="background:${getRandomColor()};">${escapeHtml((course.name || 'C').charAt(0).toUpperCase())}</div>`}
+        <div class="pv-info">
+          <h2>${escapeHtml(course.name || 'Course')}</h2>
+          ${course.description ? `<div class="pv-desc">${escapeHtml(course.description)}</div>` : ''}
+          <div class="pv-meta"><span><i class="fas fa-book-open"></i> ${subjects.length} subject${subjects.length !== 1 ? 's' : ''}</span></div>
+        </div>
+      </div>`;
+
+    if (!subjects.length) {
+        grid.innerHTML = '<div style="grid-column:1/-1;text-align:center;padding:24px;color:var(--text-secondary);">No subjects have been added to this course yet.</div>';
+        return;
+    }
+
+    grid.innerHTML = subjects.map(subject => {
+        const code = subject.subjectCode || subject.code || '';
+        const topicCount = allSubfolders.filter(t => String(t.courseId || '') === String(subject.id)).length;
+        const imageUrl = subject.imageUrl || subject.photoURL || '';
+        const initial = (subject.name || 'S').charAt(0).toUpperCase();
+        return `
+          <div class="course-card-wrapper subject-card-wrapper" data-subject-id="${escapeHtml(subject.id)}" style="cursor:pointer;">
+              <div class="course-card-img-wrapper" style="${imageUrl ? `background-image:url('${escapeHtml(imageUrl)}');background-size:cover;background-position:center;` : `background:${getRandomColor()};`}">
+                ${imageUrl ? '' : `<span>${escapeHtml(initial)}</span>`}
+              </div>
+              <div class="course-card-body">
+                <h4>${escapeHtml(subject.name || 'Untitled Subject')}</h4>
+                ${code ? `<p style="font-weight:700;color:var(--gold);">${escapeHtml(code)}</p>` : ''}
+                <p>${escapeHtml(subject.description || 'Open this subject to view its topics and learning materials.')}</p>
+                <div class="course-card-meta"><span><i class="fas fa-folder-open"></i> ${topicCount} topic${topicCount !== 1 ? 's' : ''}</span></div>
+              </div>
+          </div>`;
+    }).join('');
+
+    grid.querySelectorAll('[data-subject-id]').forEach(card => {
+        card.addEventListener('click', () => {
+            const subject = allCourses.find(s => String(s.id) === String(card.dataset.subjectId));
+            if (!subject) return;
+            // The existing course-detail experience now represents a Subject and retains
+            // its established payment, topic, video, document and progress behaviour.
+            openCourseDetail(subject);
+        });
+    });
 }
 
 window.openProgramPayment = function (programId) {
@@ -16924,7 +16991,7 @@ const canAccess = isFree || isApproved || hasProgramAccess;
 
    let actionButtonHtml = '';
 if (isApproved || isFree || hasProgramAccess) {
-    actionButtonHtml = `<button class="btn-open" id="openCourseContentBtn"><i class="fas fa-play-circle"></i> Open Course</button>`;
+    actionButtonHtml = `<button class="btn-open" id="openCourseContentBtn"><i class="fas fa-play-circle"></i> Open Subject</button>`;
 } else if (isPending) {
     actionButtonHtml = `<button class="btn-pending" id="pendingCourseBtn"><i class="fas fa-hourglass-half"></i> Payment Pending</button>`;
 } else {
@@ -17055,7 +17122,7 @@ function renderCourseDetail(course) {
     else if (isFree) statusBadgeHtml = '<span class="status-badge-detail free">🎉 Free</span>';
     let actionButtonHtml = '';
     if (canAccess) {
-        actionButtonHtml = `<button class="btn-open" id="openCourseContentBtn"><i class="fas fa-play-circle"></i> Open Course</button>`;
+        actionButtonHtml = `<button class="btn-open" id="openCourseContentBtn"><i class="fas fa-play-circle"></i> Open Subject</button>`;
     } else if (isPending) {
         actionButtonHtml = `<button class="btn-pending" id="pendingCourseBtn"><i class="fas fa-hourglass-half"></i> Payment Pending</button>`;
     } else {
@@ -19552,7 +19619,17 @@ document.getElementById('backFromClassNoteMediaBtn').addEventListener('click', (
         selectedCourse = null;
         showPage('home');
     });
-    document.getElementById('backFromProgramViewBtn')?.addEventListener('click', () => {
+    
+const _backFromProgramCourseBtn = document.getElementById('backFromProgramCourseBtn');
+if (_backFromProgramCourseBtn) {
+    _backFromProgramCourseBtn.addEventListener('click', () => {
+        const courseId = new URLSearchParams((window.location.hash.split('?')[1] || '')).get('courseId');
+        const course = allProgramCourses.find(c => String(c.id) === String(courseId));
+        if (course?.programId) showPage('programView', { programId: course.programId });
+        else showPage('allPrograms');
+    });
+}
+document.getElementById('backFromProgramViewBtn')?.addEventListener('click', () => {
     showPage('home');
 });
     document.getElementById('backFromDocBtn').addEventListener('click', () => {
@@ -23161,6 +23238,9 @@ function renderPageContent(pageId, params) {
         case 'allPrograms':
             setProgramFilter(currentProgramFilter);
             break;
+        case 'programCourseView':
+            renderProgramCourseViewPage(params.courseId);
+            break;
         case 'mylearning':
             renderMyLearn();
             break;
@@ -23292,6 +23372,10 @@ function handleHashChange() {
     const paramObj = {};
     for (const [key, value] of params.entries()) {
         paramObj[key] = value;
+    }
+    if (pageId === 'programCourseView' && paramObj.courseId) {
+        const course = allProgramCourses.find(c => String(c.id) === String(paramObj.courseId));
+        if (course) { navigateToPage(pageId, paramObj); return; }
     }
     if (pageId === 'courseDetail' && paramObj.courseId) {
         const course = allCourses.find(c => c.id === paramObj.courseId);
