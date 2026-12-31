@@ -24863,8 +24863,8 @@ console.log('✅ UTOM Student — dual-source assessments & payments ready (admi
     if(typeof oldOfflineDownload==='function') return oldOfflineDownload(video);
   };
 
-  // Use the existing player, but DO NOT show the quiz notice before playback.
-  // The video is opened first; its quiz is launched only by the ended handler.
+  // Use the existing player. Quiz-linked videos show a centred OKAY popup first;
+  // the video opens after acknowledgement and the quiz launches only after playback ends.
   playVideoInPlayer = async function(video){
     if(!video) return;
     try{
@@ -24873,9 +24873,15 @@ console.log('✅ UTOM Student — dual-source assessments & payments ready (admi
 
       const quiz=await _utomGetLinkedQuiz(video);
       const compulsory=typeof _utomIsVideoGate==='function' && _utomIsVideoGate(video);
+
+      // Show the acknowledgement as a centred modal (never the notification bar).
+      // The video is opened only after the learner presses OKAY.
+      if(quiz || compulsory){
+        await _utomShowVideoQuizNotice(String(quiz && (quiz.title || quiz.name) || 'Video quiz').trim());
+      }
       if(compulsory && !quiz){
         addNotification('warning','This video has compulsory watching rules but its published quiz is not available to your audience. Please contact your administrator.');
-        // Do not prevent the learner from opening the actual video.
+        // The video can still be watched; the missing quiz cannot unlock later lessons.
       }
 
       _utomCurrentRuleVideo=video;
