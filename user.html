@@ -24940,205 +24940,273 @@ console.log('✅ UTOM Student — dual-source assessments & payments ready (admi
 
 
 
-/* UTOM STUDENT PORTAL — FINAL VIDEO / QUIZ ACCESS PATCH
-   A quiz-linked video itself must open normally. Its quiz is launched only
-   after the player reports a genuine end event. Only later videos are gated.
+/* UTOM STUDENT PORTAL — DEFINITIVE VIDEO / QUIZ PLAYER FIX
+   IMPORTANT: this file uses a JavaScript module. The card click handler calls
+   the module-scoped playVideoInPlayer(), not window.playVideoInPlayer.
+   Assign BOTH names so the actual click handler uses this corrected function.
 */
 (function () {
   "use strict";
-  const arr = value => Array.isArray(value) ? value :
-    (value && typeof value === "object" ? Object.keys(value).filter(k => value[k]) : []);
-  const norm = value => String(value == null ? "" : value).trim().toLowerCase();
-  const uid = () => String((typeof currentUser !== "undefined" && currentUser && currentUser.uid) || (window.currentUser && window.currentUser.uid) || "");
 
-  function learnerMatches(q) {
-    if (!q || !uid()) return false;
-    const regs = arr(q.registerIds || q.requiredWatchRegisterIds).map(String);
-    const classes = arr(q.classNames || q.targetClassNames || q.requiredWatchClassNames).map(norm);
-    const students = arr(q.studentIds || q.requiredWatchStudentIds).map(String);
-    const targeted = norm(q.audienceMode) === "targeted" ||
-      regs.length || classes.length || students.length;
+  const toArray = value => Array.isArray(value) ? value :
+    (value && typeof value === "object" ? Object.keys(value).filter(k => value[k]) : []);
+  const clean = value => String(value == null ? "" : value).trim().toLowerCase();
+  const getUid = () => String(
+    (typeof currentUser !== "undefined" && currentUser && currentUser.uid) ||
+    (window.currentUser && window.currentUser.uid) || ""
+  );
+
+  function quizMatchesStudent(quiz) {
+    if (!quiz || !getUid()) return false;
+    const registers = toArray(quiz.registerIds || quiz.requiredWatchRegisterIds).map(String);
+    const classes = toArray(quiz.classNames || quiz.targetClassNames || quiz.requiredWatchClassNames).map(clean);
+    const students = toArray(quiz.studentIds || quiz.requiredWatchStudentIds).map(String);
+    const targeted = clean(quiz.audienceMode) === "targeted" || registers.length || classes.length || students.length;
     if (!targeted) return true;
-    const d = (typeof userData !== "undefined" && userData) || window.userData || {};
-    const mineRegs = new Set([
-      ...(typeof userRegisterIds !== "undefined" ? arr(userRegisterIds) : arr(window.userRegisterIds)).map(String),
-      ...arr(d.registerIds).map(String),
-      ...arr(d.registers).map(String),
-      ...arr(d.registerId ? [d.registerId] : []).map(String)
+    const data = (typeof userData !== "undefined" && userData) || window.userData || {};
+    const myRegisters = new Set([
+      ...(typeof userRegisterIds !== "undefined" ? toArray(userRegisterIds) : toArray(window.userRegisterIds)).map(String),
+      ...toArray(data.registerIds).map(String),
+      ...toArray(data.registers).map(String),
+      ...toArray(data.registerId ? [data.registerId] : []).map(String)
     ]);
-    const mineClasses = typeof _utomStudentClassNames === "function"
-      ? _utomStudentClassNames() : new Set();
-    return students.includes(uid()) ||
-      regs.some(id => mineRegs.has(id)) ||
-      classes.some(name => mineClasses.has(name));
+    const myClasses = typeof _utomStudentClassNames === "function" ? _utomStudentClassNames() : new Set();
+    return students.includes(getUid()) || registers.some(id => myRegisters.has(id)) ||
+      classes.some(name => myClasses.has(name));
   }
 
-  async function linkedQuiz(video) {
-    if (!video) return null;
-    const id = String(video.id || "");
+  async function findLinkedQuiz(video) {
+    if (!video || !video.id) return null;
+    const videoId = String(video.id);
     const pointer = String(video.learningQuizId || video.videoLearningQuizId || "").trim();
-    const usable = q => q && norm(q.status) === "published" && learnerMatches(q) &&
-      (!q.videoId || String(q.videoId) === id);
+    const usable = quiz => quiz && clean(quiz.status) === "published" && quizMatchesStudent(quiz) &&
+      (!quiz.videoId || String(quiz.videoId) === videoId);
     try {
-      if (pointer && typeof window.get === "function" && typeof window.ref === "function") {
+      if (pointer) {
         const snap = await get(ref(db, "videoLearningQuizzes/" + pointer));
-        const q = snap.val();
-        if (usable(q)) return Object.assign({}, q, { id: pointer, videoId: id });
+        const quiz = snap.val();
+        if (usable(quiz)) return Object.assign({}, quiz, { id: pointer, videoId });
       }
-      const cache = Array.isArray(window._utomLearningQuizzes) ? _utomLearningQuizzes : [];
-      const cached = cache.find(q => String(q.videoId || "") === id && usable(q));
+      const cache = Array.isArray(window._utomLearningQuizzes) ? window._utomLearningQuizzes :
+        (typeof _utomLearningQuizzes !== "undefined" && Array.isArray(_utomLearningQuizzes) ? _utomLearningQuizzes : []);
+      const cached = cache.find(q => String(q.videoId || "") === videoId && usable(q));
       if (cached) return cached;
       const snap = await get(ref(db, "videoLearningQuizzes"));
       const all = snap.val() || {};
-      for (const [quizId, q] of Object.entries(all)) {
-        if (String(q && q.videoId || "") === id && usable(q))
-          return Object.assign({}, q, { id: quizId, videoId: id });
+      for (const [quizId, quiz] of Object.entries(all)) {
+        if (String(quiz && quiz.videoId || "") === videoId && usable(quiz))
+          return Object.assign({}, quiz, { id: quizId, videoId });
       }
-    } catch (err) {
-      console.error("UTOM: linked quiz lookup failed", err);
+    } catch (error) {
+      console.error("UTOM: could not resolve the video quiz", error);
     }
     return null;
   }
 
-  function videoOrder(video) {
-    const rows = typeof allVideos !== "undefined" && Array.isArray(allVideos) ? allVideos.slice() :
-      (Array.isArray(window.allVideos) ? window.allVideos.slice() : []);
-    const id = String(video && video.id || "");
-    const current = rows.find(v => String(v.id) === id) || video;
-    if (!current) return [];
-    const topic = String(current.subfolderId || current.topicId || current.folderId || "");
-    const course = String(current.courseId || current.subjectId || current.course_id || current.subject_id || "");
-    let scoped;
-    if (topic) {
-      scoped = rows.filter(v => String(v.subfolderId || v.topicId || v.folderId || "") === topic);
-    } else if (course) {
-      scoped = rows.filter(v => String(v.courseId || v.subjectId || v.course_id || v.subject_id || "") === course);
-    } else {
-      scoped = [current];
-    }
-    if (!scoped.some(v => String(v.id) === id)) scoped.push(current);
-    const original = new Map(rows.map((v, i) => [String(v.id), i]));
-    const order = v => {
+  function orderedVideos(video) {
+    const rows = (typeof allVideos !== "undefined" && Array.isArray(allVideos) ? allVideos :
+      (Array.isArray(window.allVideos) ? window.allVideos : [])).slice();
+    const id = String(video.id);
+    const current = rows.find(item => String(item.id) === id) || video;
+    const topicId = String(current.subfolderId || current.topicId || current.folderId || "");
+    const courseId = String(current.courseId || current.subjectId || current.course_id || current.subject_id || "");
+    let group = topicId
+      ? rows.filter(item => String(item.subfolderId || item.topicId || item.folderId || "") === topicId)
+      : courseId
+        ? rows.filter(item => String(item.courseId || item.subjectId || item.course_id || item.subject_id || "") === courseId)
+        : [current];
+    if (!group.some(item => String(item.id) === id)) group.push(current);
+    const originalIndex = new Map(rows.map((item, index) => [String(item.id), index]));
+    const orderOf = item => {
       for (const key of ["order", "position", "sortOrder", "sequence", "index"]) {
-        const n = Number(v && v[key]);
-        if (Number.isFinite(n) && v[key] !== "" && v[key] != null) return n;
+        const value = Number(item && item[key]);
+        if (item && item[key] !== "" && item[key] != null && Number.isFinite(value)) return value;
       }
-      const created = Number(v && (v.createdAt || v.timestamp));
-      return Number.isFinite(created) && created > 0 ? created : (original.get(String(v.id)) || 0);
+      const created = Number(item && (item.createdAt || item.timestamp));
+      return Number.isFinite(created) && created > 0 ? created : (originalIndex.get(String(item.id)) || 0);
     };
-    return scoped.sort((a, b) => order(a) - order(b));
+    return group.sort((a, b) => orderOf(a) - orderOf(b));
   }
 
-  async function passedAndWatched(video, quiz) {
-    const progress = await _utomReadProgress(video.id);
-    const watched = progress.completed === true ||
-      Number(progress.watchedPercent || progress.percent || 0) >= 100;
-    if (!watched) return false;
-    if (!quiz) return true;
-    const quizId = String(quiz.id || video.learningQuizId || "");
-    if (!quizId) return false;
-    const snap = await get(ref(db, "videoLearningQuizAttempts/" + uid() + "/" + quizId));
-    const attempts = snap.val() || {};
-    return Object.values(attempts).some(attempt => attempt && attempt.passed === true);
-  }
-
-  // The selected video is never checked against its own quiz.
-  async function canOpen(video) {
-    if (!video || !video.id) return false;
-    const sequence = videoOrder(video);
-    const index = sequence.findIndex(v => String(v.id) === String(video.id));
+  async function previousLessonsPassed(video) {
+    const sequence = orderedVideos(video);
+    const index = sequence.findIndex(item => String(item.id) === String(video.id));
     if (index <= 0) return true;
     for (let i = 0; i < index; i++) {
       const previous = sequence[i];
-      const quiz = await linkedQuiz(previous);
+      const quiz = await findLinkedQuiz(previous);
       if (!quiz) continue;
-      if (!(await passedAndWatched(previous, quiz))) {
-        addNotification("warning",
-          'Watch "' + (previous.title || "the previous video") +
-          '" completely and pass "' + (quiz.title || "its quiz") + '" before opening the next video.');
+      const progress = await _utomReadProgress(previous.id);
+      const watched = progress && (progress.completed === true ||
+        Number(progress.watchedPercent || progress.percent || 0) >= 100);
+      if (!watched) {
+        addNotification("warning", 'Watch "' + (previous.title || "the previous video") +
+          '" completely before opening the next lesson.');
+        return false;
+      }
+      const quizId = String(quiz.id || previous.learningQuizId || previous.videoLearningQuizId || "");
+      if (!quizId) return false;
+      const attemptsSnap = await get(ref(db, "videoLearningQuizAttempts/" + getUid() + "/" + quizId));
+      const attempts = attemptsSnap.val() || {};
+      const attemptsList = Array.isArray(attempts) ? attempts : Object.values(attempts);
+      if (!attemptsList.some(attempt => attempt && attempt.passed === true)) {
+        addNotification("warning", 'Pass "' + (quiz.title || "the previous video quiz") +
+          '" before opening the next lesson.');
         return false;
       }
     }
     return true;
   }
 
-  // Make the original video card player the only playback entry point.
-  const originalPlayer = typeof _utomOriginalPlayVideoInPlayer === "function"
-    ? _utomOriginalPlayVideoInPlayer : window._utomOriginalPlayVideoInPlayer;
-  if (typeof originalPlayer === "function") {
-    window.playVideoInPlayer = async function (video) {
-      if (!video) return;
+  function showPlayerFallback(video) {
+    const container = document.getElementById("playerEmbedContainer");
+    if (!container) throw new Error("The video player container is missing");
+    const rawUrl = String(video.videoUrl || video.url || video.videoURL || video.src || "").trim();
+    if (!rawUrl) throw new Error("This lesson does not have a video URL");
+    container.innerHTML = "";
+    const lower = rawUrl.toLowerCase();
+    let element;
+    if (lower.includes("youtube.com") || lower.includes("youtu.be")) {
+      let id = "";
       try {
-        if (!(await canOpen(video))) return;
-        const quiz = await linkedQuiz(video);
-        const compulsory = typeof _utomIsVideoGate === "function" && _utomIsVideoGate(video);
-        window._utomCurrentRuleVideo = video;
-        originalPlayer(video);
-        if (!quiz && !compulsory) return;
+        const parsed = new URL(rawUrl, location.href);
+        id = parsed.hostname.includes("youtu.be") ? parsed.pathname.split("/").filter(Boolean)[0] :
+          (parsed.searchParams.get("v") || parsed.pathname.split("/embed/")[1]?.split("/")[0] || "");
+      } catch (_) {}
+      if (!id) throw new Error("The YouTube video link is invalid");
+      element = document.createElement("iframe");
+      element.src = "https://www.youtube-nocookie.com/embed/" + encodeURIComponent(id) +
+        "?enablejsapi=1&controls=0&disablekb=1&rel=0&playsinline=1";
+      element.allow = "autoplay; encrypted-media; picture-in-picture";
+      element.setAttribute("allowfullscreen", "");
+    } else if (lower.includes("vimeo.com")) {
+      const match = rawUrl.match(/vimeo\.com\/(?:video\/)?(\d+)/i);
+      if (!match) throw new Error("The Vimeo video link is invalid");
+      element = document.createElement("iframe");
+      element.src = "https://player.vimeo.com/video/" + match[1] + "?controls=0&keyboard=0&api=1";
+      element.allow = "autoplay; fullscreen; picture-in-picture";
+      element.setAttribute("allowfullscreen", "");
+    } else {
+      element = document.createElement("video");
+      element.playsInline = true;
+      element.preload = "metadata";
+      element.src = rawUrl;
+      element.style.cssText = "width:100%;height:100%;object-fit:contain;background:#000";
+    }
+    element.style.cssText += ";width:100%;height:100%;border:0;background:#000";
+    container.appendChild(element);
+    if (typeof showPlayer === "function") showPlayer();
+    return element;
+  }
 
-        const bind = () => {
+  const originalPlayer = typeof _utomOriginalPlayVideoInPlayer === "function"
+    ? _utomOriginalPlayVideoInPlayer : null;
+
+  async function correctedPlayVideoInPlayer(video) {
+    if (!video || !video.id) return;
+    try {
+      // Only earlier quiz lessons can block this lesson. Its OWN quiz never blocks its video.
+      if (!(await previousLessonsPassed(video))) return;
+
+      const quiz = await findLinkedQuiz(video);
+      const hasRule = typeof _utomIsVideoGate === "function" && _utomIsVideoGate(video);
+      window._utomCurrentRuleVideo = video;
+      let normalizedVideo = Object.assign({}, video, {
+        videoUrl: video.videoUrl || video.url || video.videoURL || video.src || ""
+      });
+
+      let opened = false;
+      if (originalPlayer && normalizedVideo.videoUrl) {
+        try {
+          originalPlayer(normalizedVideo);
+          opened = true;
+        } catch (error) {
+          console.warn("UTOM: standard player failed; opening the fallback player", error);
+        }
+      }
+      if (!opened) showPlayerFallback(normalizedVideo);
+
+      // Do not show a quiz notice before playback. Bind the quiz rules to the actual player.
+      if (quiz || hasRule) {
+        const bindPlayer = () => {
           const container = document.getElementById("playerEmbedContainer");
           if (!container) return;
-          const native = container.querySelector("video");
-          if (native) {
-            if (typeof window._utomBindNativeVideo === "function") _utomBindNativeVideo(native, video);
+          const nativeVideo = container.querySelector("video");
+          if (nativeVideo && typeof _utomBindNativeVideo === "function") {
+            _utomBindNativeVideo(nativeVideo, normalizedVideo);
             return;
           }
           const frame = container.querySelector("iframe");
           if (!frame) return;
-          const url = String(video.videoUrl || video.url || "").toLowerCase();
-          if ((url.includes("youtube.com") || url.includes("youtu.be")) &&
-              typeof window._utomBindYoutube === "function") _utomBindYoutube(frame, video);
-          else if (url.includes("vimeo.com") && typeof window._utomBindVimeo === "function")
-            _utomBindVimeo(frame, video);
+          const url = String(normalizedVideo.videoUrl || "").toLowerCase();
+          if ((url.includes("youtube.com") || url.includes("youtu.be")) && typeof _utomBindYoutube === "function")
+            _utomBindYoutube(frame, normalizedVideo);
+          else if (url.includes("vimeo.com") && typeof _utomBindVimeo === "function")
+            _utomBindVimeo(frame, normalizedVideo);
         };
-        [100, 350, 800, 1500, 2600].forEach(ms => setTimeout(bind, ms));
-      } catch (err) {
-        console.error("UTOM video access check failed", err);
-        addNotification("danger", "The video could not be opened. Please reload and try again.");
+        [80, 250, 650, 1200, 2200].forEach(ms => setTimeout(bindPlayer, ms));
       }
-    };
+
+      // Count the view once, as the original player does. The original player already handles this.
+      if (!opened) {
+        try {
+          const viewers = video.uniqueViewers || {};
+          const userId = getUid();
+          if (userId && !viewers[userId]) {
+            viewers[userId] = true;
+            await update(ref(db, "videos/" + video.id), {
+              uniqueViewers: viewers,
+              views: Number(video.views || 0) + 1
+            });
+          }
+        } catch (error) { console.warn("UTOM: could not update video view count", error); }
+      }
+    } catch (error) {
+      console.error("UTOM: video player could not be opened", error);
+      addNotification("danger", "The video could not be opened. Please reload the page and try again.");
+    }
   }
 
-  // Prevent downloading protected videos through the portal's download button.
-  const originalDownloadable = window.isDownloadableVideo;
-  window.isDownloadableVideo = function (video) {
-    if (!video) return false;
-    const hasPointer = !!String(video.learningQuizId || video.videoLearningQuizId || "").trim();
-    const hasRule = typeof _utomIsVideoGate === "function" && _utomIsVideoGate(video);
-    const hasCachedQuiz = (typeof _utomLearningQuizzes !== "undefined" && Array.isArray(_utomLearningQuizzes) ? _utomLearningQuizzes : (Array.isArray(window._utomLearningQuizzes) ? window._utomLearningQuizzes : []))
-      .some(q => String(q.videoId || "") === String(video.id) && norm(q.status) === "published" && learnerMatches(q));
-    if (hasPointer || hasRule || hasCachedQuiz) return false;
-    return typeof originalDownloadable === "function" ? originalDownloadable(video) : false;
-  };
+  // This is the critical fix: the real card click handler resolves the module-scoped name.
+  playVideoInPlayer = correctedPlayVideoInPlayer;
+  window.playVideoInPlayer = correctedPlayVideoInPlayer;
 
-  const originalOfflineDownload = window.downloadVideoForOffline;
+  // A protected video must not be downloadable, even if its card was rendered earlier.
+  const previousDownloadCheck = typeof isDownloadableVideo === "function" ? isDownloadableVideo : null;
+  function protectedVideo(video) {
+    if (!video) return false;
+    if (String(video.learningQuizId || video.videoLearningQuizId || "").trim()) return true;
+    if (typeof _utomIsVideoGate === "function" && _utomIsVideoGate(video)) return true;
+    const cache = Array.isArray(window._utomLearningQuizzes) ? window._utomLearningQuizzes :
+      (typeof _utomLearningQuizzes !== "undefined" && Array.isArray(_utomLearningQuizzes) ? _utomLearningQuizzes : []);
+    return cache.some(q => String(q.videoId || "") === String(video.id) &&
+      clean(q.status) === "published" && quizMatchesStudent(q));
+  }
+  isDownloadableVideo = function (video) {
+    if (protectedVideo(video)) return false;
+    return previousDownloadCheck ? previousDownloadCheck(video) : true;
+  };
+  window.isDownloadableVideo = isDownloadableVideo;
+
+  const previousOfflineDownload = window.downloadVideoForOffline;
   window.downloadVideoForOffline = async function (video) {
-    if (!video) return;
-    const quiz = await linkedQuiz(video);
-    const protectedVideo = !!quiz ||
-      !!String(video.learningQuizId || video.videoLearningQuizId || "").trim() ||
-      (typeof _utomIsVideoGate === "function" && _utomIsVideoGate(video));
-    if (protectedVideo) {
-      addNotification("warning", "This lesson is protected. Watch it in the player; downloads are disabled.");
+    if (protectedVideo(video)) {
+      addNotification("warning", "This lesson has a compulsory quiz. Watch it in the player; downloads are disabled.");
       return;
     }
-    if (typeof originalOfflineDownload === "function") return originalOfflineDownload(video);
+    if (typeof previousOfflineDownload === "function") return previousOfflineDownload(video);
   };
 
-  // Re-check downloads at click capture phase, even if a stale card was rendered.
-  document.addEventListener("click", async function (event) {
-    const button = event.target && event.target.closest &&
-      event.target.closest(".download-video-btn, .download-wrapper");
+  document.addEventListener("click", function (event) {
+    const button = event.target && event.target.closest && event.target.closest(
+      ".download-video-btn, .download-wrapper"
+    );
     if (!button) return;
     const card = button.closest(".video-card");
     const id = button.dataset.id || (card && card.dataset.id);
     const videos = typeof allVideos !== "undefined" && Array.isArray(allVideos) ? allVideos : (window.allVideos || []);
-    const video = videos.find(v => String(v.id) === String(id));
-    if (!video) return;
-    const quiz = await linkedQuiz(video);
-    if (quiz || String(video.learningQuizId || video.videoLearningQuizId || "").trim() ||
-        (typeof _utomIsVideoGate === "function" && _utomIsVideoGate(video))) {
+    const video = videos.find(item => String(item.id) === String(id));
+    if (video && protectedVideo(video)) {
       event.preventDefault();
       event.stopPropagation();
       event.stopImmediatePropagation();
@@ -25146,56 +25214,34 @@ console.log('✅ UTOM Student — dual-source assessments & payments ready (admi
     }
   }, true);
 
-  // Reconcile cards whenever the student grid is rendered or quiz data arrives.
-  async function refreshCards() {
+  async function refreshProtectedVideoCards() {
     const videos = typeof allVideos !== "undefined" && Array.isArray(allVideos) ? allVideos : (window.allVideos || []);
     for (const card of document.querySelectorAll(".video-card[data-id]")) {
-      const video = videos.find(v => String(v.id) === String(card.dataset.id));
+      const video = videos.find(item => String(item.id) === String(card.dataset.id));
       if (!video) continue;
-      const quiz = await linkedQuiz(video);
-      const blocked = !!quiz || !!String(video.learningQuizId || video.videoLearningQuizId || "").trim() ||
-        (typeof _utomIsVideoGate === "function" && _utomIsVideoGate(video));
+      const blocked = protectedVideo(video) || !!(await findLinkedQuiz(video));
       const wrapper = card.querySelector(".download-wrapper");
+      const button = card.querySelector(".download-video-btn");
       if (wrapper) wrapper.style.display = blocked ? "none" : "";
-      const btn = card.querySelector(".download-video-btn");
-      if (btn) btn.disabled = blocked;
+      if (button) button.disabled = blocked;
     }
-    // Remove already-saved protected lessons from the offline store.
-    try {
-      if ((typeof offlineDB !== "undefined" && offlineDB) || window.offlineDB) {
-        const dbOffline = (typeof offlineDB !== "undefined" && offlineDB) || window.offlineDB;
-        const tx = dbOffline.transaction("videos", "readonly");
-        const store = tx.objectStore("videos");
-        const keys = await new Promise(resolve => {
-          const request = store.getAllKeys();
-          request.onsuccess = () => resolve(request.result || []);
-          request.onerror = () => resolve([]);
-        });
-        for (const id of keys) {
-          const videos = typeof allVideos !== "undefined" && Array.isArray(allVideos) ? allVideos : (window.allVideos || []);
-    const video = videos.find(v => String(v.id) === String(id));
-          if (video && (await linkedQuiz(video) ||
-              String(video.learningQuizId || video.videoLearningQuizId || "").trim() ||
-              (typeof _utomIsVideoGate === "function" && _utomIsVideoGate(video)))) {
-            try { if (typeof deleteOfflineVideo === "function") await deleteOfflineVideo(id); } catch (_) {}
-          }
-        }
-      }
-    } catch (err) { console.warn("UTOM offline protection refresh failed", err); }
   }
 
-  const observer = new MutationObserver(() => refreshCards().catch(console.warn));
+  let refreshQueued = false;
+  const observer = new MutationObserver(() => {
+    if (refreshQueued) return;
+    refreshQueued = true;
+    Promise.resolve().then(() => refreshProtectedVideoCards()).catch(console.warn).finally(() => { refreshQueued = false; });
+  });
   observer.observe(document.body, { childList: true, subtree: true });
-  if (typeof window.onValue === "function") {
-    try { onValue(ref(db, "videoLearningQuizzes"), () => refreshCards().catch(console.warn)); } catch (_) {}
-  }
-  setTimeout(() => refreshCards().catch(console.warn), 700);
-  setTimeout(() => refreshCards().catch(console.warn), 2200);
+  try { onValue(ref(db, "videoLearningQuizzes"), () => refreshProtectedVideoCards().catch(console.warn)); } catch (_) {}
+  setTimeout(() => refreshProtectedVideoCards().catch(console.warn), 500);
+  setTimeout(() => refreshProtectedVideoCards().catch(console.warn), 1800);
 
-  // Remove obsolete pre-play notice that incorrectly blocks opening the lesson.
+  // Remove old pre-play quiz popups from earlier patches. The quiz belongs AFTER the video.
   const oldNotice = document.getElementById("utomVideoQuizNoticeOverlay");
   if (oldNotice) oldNotice.remove();
-  console.log("UTOM final lesson gate active: lesson opens first, quiz starts on video end, later lessons stay locked.");
+  console.log("UTOM definitive video/quiz fix active: card clicks open the lesson; its quiz starts only after completion.");
 })();
 
 </script>
