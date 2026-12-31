@@ -16190,7 +16190,15 @@ function downloadReceiptHTML(tx) {
         <script>
             window.print();
         <\/script>
-    </body>
+    
+<style id="utom-video-quiz-fullscreen-polish">
+  .utom-vquiz-overlay .utom-vquiz-modal{box-sizing:border-box}
+  .utom-vquiz-overlay .utom-vquiz-question{max-width:900px;margin:0 auto}
+  .utom-vquiz-overlay .utom-vquiz-submit{max-width:900px;display:block;margin:22px auto 0}
+  .utom-rule-play-toggle{min-width:76px;min-height:42px}
+</style>
+
+</body>
     </html>`;
 
     const blob = new Blob([htmlContent], { type: 'text/html' });
@@ -24244,13 +24252,30 @@ async function _utomQuizAfterVideo(video,stop){
   const quiz=await _utomGetLinkedQuiz(video);
   if(!quiz){
     if(_utomIsVideoGate(video))addNotification('warning','The required quiz is unavailable or is not assigned to your class/register. The next video remains locked. Please contact your administrator.');
-    else {_utomRefreshLearningVideoLocks().catch(()=>{});}
+    else {addNotification('success','Video completed.');_utomRefreshLearningVideoLocks().catch(()=>{});}
     return;
   }
   stop?.();
-  const accepted=await _utomShowVideoFinishedConfirm();
-  if(!accepted)return;
+  await _utomShowVideoQuizCompletionNotice();
   await _utomOpenLearningQuiz(quiz,{required:true,video});
+}
+
+function _utomShowVideoQuizCompletionNotice(){
+  return new Promise(resolve=>{
+    document.getElementById('utomVideoQuizCompleteOverlay')?.remove();
+    const overlay=document.createElement('div');
+    overlay.id='utomVideoQuizCompleteOverlay';
+    overlay.setAttribute('role','alertdialog');overlay.setAttribute('aria-modal','true');
+    overlay.style.cssText='position:fixed;inset:0;z-index:2147483000;display:flex;align-items:center;justify-content:center;padding:18px;background:rgba(8,13,22,.80);backdrop-filter:blur(5px);';
+    const panel=document.createElement('div');
+    panel.style.cssText='width:min(460px,100%);border:1px solid rgba(212,149,42,.3);border-radius:22px;padding:26px 22px 22px;background:var(--card-bg,#fff);color:var(--text,#222);box-shadow:0 24px 90px rgba(0,0,0,.48);text-align:center;';
+    const icon=document.createElement('div');icon.textContent='🎓';icon.style.cssText='font-size:44px;margin-bottom:8px;';
+    const heading=document.createElement('h2');heading.textContent='VIDEO COMPLETED';heading.style.cssText='font-size:19px;font-weight:900;margin:0 0 13px;';
+    const message=document.createElement('p');message.textContent='HAVE YOU FULLY UNDERSTOOD WHAT HAS BEEN TAUGHT TO PROCEED TO THE QUIZ?';message.style.cssText='font-size:15px;line-height:1.65;font-weight:800;margin:0 0 21px;';
+    const button=document.createElement('button');button.type='button';button.textContent='OKAY';button.style.cssText='width:100%;padding:14px 18px;border:0;border-radius:12px;background:#d4952a;color:#fff;font-weight:900;font-size:15px;cursor:pointer;';
+    button.addEventListener('click',()=>{overlay.remove();resolve();},{once:true});
+    panel.append(icon,heading,message,button);overlay.appendChild(panel);document.body.appendChild(overlay);button.focus();
+  });
 }
 function _utomBindNativeVideo(el,video){
   if(!el||el.dataset.utomRuleBound)return;
@@ -24341,30 +24366,11 @@ function _utomShowVideoQuizNotice(quizName){
     const icon=document.createElement('div');icon.textContent='📝';icon.style.cssText='font-size:44px;margin-bottom:8px;';
     const heading=document.createElement('h2');heading.id='utomVideoQuizPopupTitle';heading.textContent='QUIZ AFTER THIS VIDEO';heading.style.cssText='font-size:19px;font-weight:900;letter-spacing:.3px;margin:0 0 13px;';
     const name=document.createElement('p');name.textContent=quizName||'Video quiz';name.style.cssText='font-size:17px;font-weight:900;color:#d4952a;margin:0 0 13px;overflow-wrap:anywhere;';
-    const message=document.createElement('p');message.textContent='This lesson has a quiz. Click OKAY to open the video. You must watch the entire video without skipping. When it finishes, you will be asked to confirm before the full-page quiz opens.';message.style.cssText='font-size:14px;line-height:1.65;margin:0 0 21px;';
-    const button=document.createElement('button');button.type='button';button.textContent='OK, PLAY VIDEO';button.style.cssText='width:100%;padding:14px 18px;border:0;border-radius:12px;background:#d4952a;color:#fff;font-weight:900;font-size:15px;cursor:pointer;';
+    const message=document.createElement('p');message.textContent='This lesson has a quiz. Select OKAY to open the video. Watch the complete video using only Play and Pause. A confirmation will appear when the video finishes.';message.style.cssText='font-size:14px;line-height:1.65;margin:0 0 21px;';
+    const button=document.createElement('button');button.type='button';button.textContent='OKAY';button.style.cssText='width:100%;padding:14px 18px;border:0;border-radius:12px;background:#d4952a;color:#fff;font-weight:900;font-size:15px;cursor:pointer;';
     const finish=()=>{overlay.remove();resolve();};
     button.addEventListener('click',finish,{once:true});
     panel.append(icon,heading,name,message,button);overlay.appendChild(panel);document.body.appendChild(overlay);button.focus();
-  });
-}
-
-// Second acknowledgement shown only after the complete video has finished.
-function _utomShowVideoFinishedConfirm(){
-  return new Promise(resolve=>{
-    const old=document.getElementById('utomVideoFinishedConfirmOverlay');
-    if(old)old.remove();
-    const overlay=document.createElement('div');
-    overlay.id='utomVideoFinishedConfirmOverlay';
-    overlay.setAttribute('role','alertdialog');
-    overlay.setAttribute('aria-modal','true');
-    overlay.style.cssText='position:fixed;inset:0;z-index:2147483001;display:flex;align-items:center;justify-content:center;padding:18px;background:rgba(8,13,22,.82);backdrop-filter:blur(5px)';
-    const panel=document.createElement('div');
-    panel.style.cssText='width:min(440px,100%);border:1px solid rgba(212,149,42,.35);border-radius:22px;padding:28px 22px 22px;background:var(--card-bg,#fff);color:var(--text,#222);box-shadow:0 24px 90px rgba(0,0,0,.5);text-align:center';
-    panel.innerHTML='<div style="font-size:42px;margin-bottom:8px">📘</div><h2 style="font-size:19px;font-weight:900;margin:0 0 13px">VIDEO COMPLETED</h2><p style="font-size:15px;line-height:1.65;margin:0 0 22px">Have you fully understood what has been taught to proceed to the quiz?</p><button type="button" style="width:100%;padding:14px 18px;border:0;border-radius:12px;background:#d4952a;color:#fff;font-weight:900;font-size:15px;cursor:pointer">OKAY</button>';
-    const button=panel.querySelector('button');
-    button.addEventListener('click',()=>{overlay.remove();resolve(true);},{once:true});
-    overlay.appendChild(panel);document.body.appendChild(overlay);button.focus();
   });
 }
 
@@ -24617,7 +24623,7 @@ showScheduledPopup=function(key,notif){
 // Keep register/class assessment counters fresh when profile data or register listeners update.
 const _utomStyle=document.createElement('style');_utomStyle.textContent=`
 .utom-home-promo{display:flex;align-items:center;gap:10px;width:100%;min-height:54px;padding:8px 12px;margin:5px 0 9px;border:1px solid rgba(212,149,42,.22);border-radius:13px;background:linear-gradient(100deg,#fff8e9,#fff);color:#262626;text-align:left;box-shadow:0 3px 12px rgba(30,30,30,.055);cursor:pointer}.utom-promo-gift{width:34px;height:34px;flex:0 0 34px;display:grid;place-items:center;border-radius:10px;background:#f5b042;color:#fff}.utom-promo-copy{display:flex;flex:1;min-width:0;flex-direction:column;gap:2px}.utom-promo-copy b{font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.utom-promo-copy small{font-size:10px;color:#777;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.utom-promo-action{font-size:9px;font-weight:900;color:#b77913;white-space:nowrap}.utom-video-quiz-lock{position:absolute;inset:0;z-index:8;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;padding:10px;background:rgba(8,13,22,.72);color:#fff;text-align:center;font-size:12px;font-weight:900;pointer-events:none}.utom-video-quiz-lock i{font-size:25px;color:#ffd27a}.video-card[data-quizlocked="true"]{cursor:not-allowed}.video-card[data-quizlocked="true"] .play-overlay{opacity:.28}
-.utom-video-quiz-panel{margin:14px 0;padding:14px;border:1px solid var(--border-color,#e8e8e8);border-radius:16px;background:var(--card-bg,#fff)}.utom-vqp-head{display:flex;flex-direction:column;gap:3px;margin-bottom:8px;font-weight:800}.utom-vqp-head small,.utom-vqp-item small{font-size:10px;color:var(--text-secondary,#777);font-weight:500}.utom-vqp-item{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;padding:11px 2px;border:0;border-top:1px solid var(--border-color,#eee);background:transparent;text-align:left;color:var(--text,#222);cursor:pointer}.utom-vqp-item span{display:flex;flex-direction:column;gap:3px}.utom-vquiz-overlay{position:fixed;inset:0;z-index:100000;background:rgba(12,17,25,.72);display:grid;place-items:center;padding:14px}.utom-vquiz-modal{width:min(680px,100%);max-height:92vh;overflow:auto;background:#fff;color:#20242b;border-radius:18px;padding:18px;box-shadow:0 18px 60px #0004}.utom-vquiz-modal header{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}.utom-vquiz-modal header small{font-size:9px;color:#b77913;font-weight:900}.utom-vquiz-modal header h2{font-size:19px;margin:3px 0}.utom-vquiz-modal header button{border:0;background:#f1f2f4;border-radius:50%;width:32px;height:32px;font-size:22px}.utom-vquiz-question{padding:13px 0;border-top:1px solid #eee;display:flex;flex-direction:column;gap:9px}.utom-vquiz-question small{color:#888}.utom-vquiz-question label{font-size:13px}.utom-vquiz-question textarea{width:100%;min-height:70px;border:1px solid #ddd;border-radius:10px;padding:10px}.utom-vquiz-submit{width:100%;padding:12px;border:0;border-radius:11px;background:#d4952a;color:#fff;font-weight:800}
+.utom-video-quiz-panel{margin:14px 0;padding:14px;border:1px solid var(--border-color,#e8e8e8);border-radius:16px;background:var(--card-bg,#fff)}.utom-vqp-head{display:flex;flex-direction:column;gap:3px;margin-bottom:8px;font-weight:800}.utom-vqp-head small,.utom-vqp-item small{font-size:10px;color:var(--text-secondary,#777);font-weight:500}.utom-vqp-item{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;padding:11px 2px;border:0;border-top:1px solid var(--border-color,#eee);background:transparent;text-align:left;color:var(--text,#222);cursor:pointer}.utom-vqp-item span{display:flex;flex-direction:column;gap:3px}.utom-vquiz-overlay{position:fixed;inset:0;z-index:2147482000;background:#f5f6f8;display:block;overflow-y:auto;padding:0}.utom-vquiz-modal{width:100%;min-height:100vh;max-height:none;overflow:visible;background:#fff;color:#20242b;border-radius:0;padding:clamp(18px,4vw,42px);box-shadow:none;margin:0 auto}.utom-vquiz-modal header{position:sticky;top:0;z-index:2;background:#fff;padding:10px 0 14px;border-bottom:1px solid #eee}.utom-vquiz-modal form{max-width:900px;margin:0 auto}.utom-vquiz-modal>p{max-width:900px;margin-left:auto;margin-right:auto}.utom-vquiz-modal header>div{max-width:900px}.utom-vquiz-modal header{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}.utom-vquiz-modal header small{font-size:9px;color:#b77913;font-weight:900}.utom-vquiz-modal header h2{font-size:19px;margin:3px 0}.utom-vquiz-modal header button{border:0;background:#f1f2f4;border-radius:50%;width:32px;height:32px;font-size:22px}.utom-vquiz-question{padding:13px 0;border-top:1px solid #eee;display:flex;flex-direction:column;gap:9px}.utom-vquiz-question small{color:#888}.utom-vquiz-question label{font-size:13px}.utom-vquiz-question textarea{width:100%;min-height:70px;border:1px solid #ddd;border-radius:10px;padding:10px}.utom-vquiz-submit{width:100%;padding:12px;border:0;border-radius:11px;background:#d4952a;color:#fff;font-weight:800}
 `;document.head.appendChild(_utomStyle);
 
 
@@ -25132,16 +25138,15 @@ console.log('✅ UTOM Student — dual-source assessments & payments ready (admi
       const quiz = await findLinkedQuiz(video);
       const hasRule = typeof _utomIsVideoGate === "function" && _utomIsVideoGate(video);
       window._utomCurrentRuleVideo = video;
+
+      // First confirmation is shown directly from the student's video-card click.
+      // It is deliberately not written to the Notifications feed.
+      if (quiz || hasRule) {
+        await _utomShowVideoQuizNotice(String(quiz && (quiz.title || quiz.name) || "Video quiz").trim());
+      }
       let normalizedVideo = Object.assign({}, video, {
         videoUrl: video.videoUrl || video.url || video.videoURL || video.src || ""
       });
-
-      // Quiz videos start with a modal acknowledgement, never a notification-bar message.
-      if (quiz) {
-        await _utomShowVideoQuizNotice(String(quiz.title || quiz.name || 'Video quiz').trim());
-      } else if (hasRule) {
-        await _utomShowVideoQuizNotice('Compulsory learning video');
-      }
 
       let opened = false;
       if (originalPlayer && normalizedVideo.videoUrl) {
@@ -25356,30 +25361,6 @@ console.log('✅ UTOM Student — dual-source assessments & payments ready (admi
   console.log("UTOM final player routing fix active.");
 })();
 </script>
-
-
-<style id="utom-video-quiz-full-page-style">
-.utom-vquiz-overlay{
-  position:fixed!important;inset:0!important;z-index:2147483002!important;
-  width:100vw!important;height:100dvh!important;max-width:none!important;
-  margin:0!important;padding:0!important;border-radius:0!important;
-  overflow-y:auto!important;display:block!important;
-  background:var(--page-bg,#f4f6f9)!important;
-}
-.utom-vquiz-modal{
-  width:100%!important;max-width:980px!important;min-height:100dvh!important;
-  margin:0 auto!important;padding:clamp(18px,4vw,42px)!important;
-  border:0!important;border-radius:0!important;box-shadow:none!important;
-  overflow:visible!important;background:var(--card-bg,#fff)!important;
-}
-.utom-vquiz-modal header{
-  position:sticky!important;top:0!important;z-index:3!important;
-  padding:12px 0 16px!important;background:var(--card-bg,#fff)!important;
-}
-.utom-vquiz-modal form{width:100%!important}
-.utom-vquiz-question{margin:16px 0!important;padding:18px!important}
-body.utom-video-quiz-page{overflow:hidden!important}
-</style>
 
 </body>
 </html>
