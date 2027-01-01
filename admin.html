@@ -30778,7 +30778,14 @@ else boot();
               <form id="utomEditSubjectForm">
                 <div class="utom-academic-field"><label>Subject name *</label><input id="utomEditSubjectName" required value="${utomEscape(subject.name)}"></div>
                 <div class="utom-academic-field"><label>Subject ID</label><input id="utomEditSubjectId" value="${utomEscape(subject.subjectId || subject.id)}" placeholder="Enter subject ID"></div>
-                <div class="utom-academic-field"><label>Subject code</label><input id="utomEditSubjectCode" value="${utomEscape(subject.subjectCode || subject.code || '')}" placeholder="e.g. MAT 101"></div>
+                <div class="utom-academic-field">
+                  <label for="utomEditSubjectCode">Subject code</label>
+                  <input id="utomEditSubjectCode" type="text" maxlength="60"
+                    value="${utomEscape(subject.subjectCode || subject.code || '')}"
+                    placeholder="Enter subject code (e.g. MAT 101)"
+                    autocomplete="off">
+                  <small>Enter the unique code used to identify this subject. You can leave it blank if the subject has no code.</small>
+                </div>
                 <div class="utom-academic-field"><label>Description</label><textarea id="utomEditSubjectDescription" rows="3">${utomEscape(subject.description || '')}</textarea></div>
                 <div class="utom-academic-modal-actions"><button type="button" class="utom-academic-btn light" data-close>Cancel</button><button class="utom-academic-btn gold" type="submit">Save Subject</button></div>
               </form>`);
@@ -30792,6 +30799,7 @@ else boot();
                     await update(ref(db, `courses/${subjectId}`), {
                         name, subjectId: subjectIdValue || subjectId,
                         subjectCode: modal.querySelector('#utomEditSubjectCode').value.trim(),
+                        code: modal.querySelector('#utomEditSubjectCode').value.trim(),
                         description: modal.querySelector('#utomEditSubjectDescription').value.trim(),
                         updatedAt: Date.now()
                     });
