@@ -9956,14 +9956,18 @@ body.dark-mode #settingsSection input,body.dark-mode #settingsSection select,bod
             <form id="courseEditForm">
                 <input type="hidden" id="editCourseId">
                 <div class="form-row">
-    <label>Program</label>
+    <label>Course</label>
     <select id="editCourseProgram" style="flex:1;">
-        <option value="">No program</option>
+        <option value="">Select course...</option>
     </select>
 </div>
                 <div class="form-row">
                     <label>Subject Name</label>
                     <input type="text" id="editCourseName" placeholder="Subject name" required>
+                </div>
+                <div class="form-row">
+                    <label>Subject Code</label>
+                    <input type="text" id="editCourseSubjectCode" placeholder="e.g. MECH 101" maxlength="60">
                 </div>
                 <div class="form-row">
                     <label>Price Type</label>
@@ -12062,38 +12066,9 @@ function loadCommentsForVideo(videoId, onChange) {
         // COURSE EDIT MODAL
         // =================================================================
        function openCourseEditModal(courseId) {
-    const course = courses.find(c => c.id === courseId);
-    if (!course) return;
-    pendingEditCourseId = courseId;
-    document.getElementById('editCourseId').value = courseId;
-    document.getElementById('editCourseName').value = course.name || '';
-    document.getElementById('editCoursePriceType').value = (course.price === 0) ? 'free' : 'paid';
-    document.getElementById('editCoursePrice').value = course.price || 0;
-    document.getElementById('editCoursePrice').style.display = (course.price === 0) ? 'none' : 'inline-block';
-    document.getElementById('editCourseDurationType').value = course.durationType || 'lifetime';
-    document.getElementById('editCourseDurationValue').value = course.durationValue || 0;
-    document.getElementById('editCourseDescription').value = course.description || '';
-
-    // ▼▼▼ NEW — populate the program dropdown, then select the course's current program ▼▼▼
-    updateProgramSelects();
-    document.getElementById('editCourseProgram').value = course.programId || '';
-    // ▲▲▲ END NEW ▲▲▲
-
-    const imgUrl = course.imageUrl || '';
-    document.getElementById('editCourseImageUrl').value = imgUrl;
-    const previewImg = document.getElementById('editCourseImagePreviewImg');
-    const placeholder = document.getElementById('editCoursePlaceholder');
-    if (imgUrl) {
-        previewImg.src = imgUrl;
-        previewImg.style.display = 'block';
-        placeholder.style.display = 'none';
-        document.getElementById('editCourseRemoveImageBtn').style.display = 'inline-flex';
-    } else {
-        previewImg.style.display = 'none';
-        placeholder.style.display = 'flex';
-        document.getElementById('editCourseRemoveImageBtn').style.display = 'none';
-    }
-    document.getElementById('courseEditModal').classList.add('open');
+    // All subject editing now uses the four-level academic editor.
+    // This prevents the legacy modal (which incorrectly asks for a Program) from opening.
+    openEditSubjectModal(courseId);
 }
 
         document.getElementById('closeCourseEditModal').addEventListener('click', () => {
@@ -16319,8 +16294,12 @@ document.getElementById('programSelectDoc')?.addEventListener('change', function
 });
 
         function updateStats() {
-            document.getElementById('dashStudents').innerText = users.length;
-            document.getElementById('dashCourses').innerText = programCourses.length;
+            const studentCounter = document.getElementById('dashStudents');
+            const courseCounter = document.getElementById('dashCourses');
+            if (studentCounter) studentCounter.textContent = String(users.length);
+            // Courses live in /programCourses. Subjects live in /courses and must not
+            // be used for this home dashboard total.
+            if (courseCounter) courseCounter.textContent = String(programCourses.length);
             if (typeof updateSubjectCourseSelect === 'function') updateSubjectCourseSelect();
         }
 
@@ -30541,6 +30520,11 @@ else boot();
             programCourses = snap.val()
                 ? Object.entries(snap.val()).map(([id, value]) => ({ id, ...value }))
                 : [];
+            // The home statistic is the number of Course records (programCourses),
+            // not the number of subject records stored under /courses.
+            const homeCourseCounter = document.getElementById('dashCourses');
+            if (homeCourseCounter) homeCourseCounter.textContent = String(programCourses.length);
+            scheduleRender('home');
             scheduleRender('programs');
             window._utomRenderStandaloneCourses?.();
             if (window.location.hash.startsWith('#programView')) {
@@ -30824,7 +30808,7 @@ else boot();
                   <label for="utomEditSubjectCourse">Course</label>
                   <select id="utomEditSubjectCourse">
                     <option value="">No course assigned</option>
-                    ${programCourses.map(c => `<option value="${utomEscape(c.id)}" ${subject.courseId === c.id ? 'selected' : ''}>${utomEscape(c.name)}${programs.find(p => p.id === c.programId) ? ' — ' + utomEscape(programs.find(p => p.id === c.programId).name) : ''}</option>`).join('')}
+                    ${programCourses.map(c => `<option value="${utomEscape(c.id)}" ${subject.courseId === c.id ? 'selected' : ''}>${utomEscape(c.name)}</option>`).join('')}
                   </select>
                   <small>Select the course this subject belongs to.</small>
                 </div>
@@ -30844,6 +30828,7 @@ else boot();
                         subjectCode: modal.querySelector('#utomEditSubjectCode').value.trim(),
                         code: modal.querySelector('#utomEditSubjectCode').value.trim(),
                         courseId: modal.querySelector('#utomEditSubjectCourse').value || null,
+                        programId: null,
                         description: modal.querySelector('#utomEditSubjectDescription').value.trim(),
                         updatedAt: Date.now()
                     });
