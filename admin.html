@@ -7510,7 +7510,7 @@ body.dark-mode #settingsSection input,body.dark-mode #settingsSection select,bod
                     <div class="dash-card">
                         <div class="dash-icon"><i class="fas fa-book-open"></i></div>
                         <div class="dash-number" id="dashCourses">0</div>
-                        <div class="dash-label">Subjects</div>
+                        <div class="dash-label">Courses</div>
                     </div>
                     <div class="dash-card">
                         <div class="dash-icon"><i class="fas fa-coins"></i></div>
@@ -7676,8 +7676,8 @@ body.dark-mode #settingsSection input,body.dark-mode #settingsSection select,bod
             <div id="coursesSection" class="section">
                 <div style="padding:0 0 4px 0;">
                     <div style="display:flex;gap:8px;margin:0 0 12px 0;flex-wrap:wrap;background:transparent;">
-                        <select id="newCourseProgramSelect" style="flex:1;background:rgba(255,255,255,0.8);border-radius:40px;border:1.5px solid rgba(229,232,237,0.6);padding:10px 18px;font-size:12px;">
-    <option value="">Select program...</option>
+                        <select id="newCourseParentSelect" style="flex:1;min-width:180px;background:rgba(255,255,255,0.8);border-radius:14px;border:1.5px solid rgba(229,232,237,0.8);padding:10px 14px;font-size:12px;">
+    <option value="">Select course...</option>
 </select>
                         <input type="text" id="newCourseName" placeholder="Subject name" style="flex:2;background:rgba(255,255,255,0.8);border-radius:40px;border:1.5px solid rgba(229,232,237,0.6);padding:10px 18px;font-size:12px;">
                         <select id="newCoursePriceType" style="flex:1;background:rgba(255,255,255,0.8);border-radius:40px;border:1.5px solid rgba(229,232,237,0.6);padding:10px 18px;font-size:12px;">
@@ -13800,7 +13800,7 @@ if (sectionId === 'courseView') {
             });
             document.getElementById('addCourseBtn').addEventListener('click', async () => {
                 setLoading('addCourse', true, '#addCourseBtn');
-                const programId = document.getElementById('newCourseProgramSelect').value || null;
+                const courseId = document.getElementById('newCourseParentSelect').value || null;
                 const name = document.getElementById('newCourseName').value.trim();
                 const priceType = document.getElementById('newCoursePriceType').value;
                 const price = priceType === 'free' ? 0 : parseFloat(document.getElementById('newCoursePrice')
@@ -13810,10 +13810,10 @@ if (sectionId === 'courseView') {
                 const imageUrl = document.getElementById('newCourseImageUrl').value;
                 if (name) {
                     const r = push(coursesRef);
-                    const data = { name, price, durationType, durationValue, programId };
+                    const data = { name, price, durationType, durationValue, courseId };
                     if (imageUrl) data.imageUrl = imageUrl;
                     await set(r, data);
-                    document.getElementById('newCourseProgramSelect').value = '';
+                    document.getElementById('newCourseParentSelect').value = ''; 
                     document.getElementById('newCourseName').value = '';
                     document.getElementById('newCourseDurationValue').value = '0';
                     document.getElementById('newCourseImageUrl').value = '';
@@ -16320,7 +16320,8 @@ document.getElementById('programSelectDoc')?.addEventListener('change', function
 
         function updateStats() {
             document.getElementById('dashStudents').innerText = users.length;
-            document.getElementById('dashCourses').innerText = courses.length;
+            document.getElementById('dashCourses').innerText = programCourses.length;
+            if (typeof updateSubjectCourseSelect === 'function') updateSubjectCourseSelect();
         }
 
         function updateDashboard() {
@@ -19085,7 +19086,7 @@ function setupProgramCreationForm() {
 
 // Update program selectors on forms
 function updateProgramSelects() {
-    ['newCourseProgramSelect', 'programSelectHome', 'programSelectDoc', 'editCourseProgram']
+    ['programSelectHome', 'programSelectDoc', 'editCourseProgram']
         .forEach(id => {
             const el = document.getElementById(id);
             if (!el) return;
@@ -19097,6 +19098,19 @@ function updateProgramSelects() {
                 programs.map(p => `<option value="${p.id}">${escapeHtml(p.name)}</option>`).join('');
             if (current) el.value = current;
         });
+}
+
+// Populate the subject-assignment selector from the separately managed Courses list.
+function updateSubjectCourseSelect() {
+    const el = document.getElementById('newCourseParentSelect');
+    if (!el) return;
+    const current = el.value;
+    el.innerHTML = '<option value="">Select course...</option>' +
+        programCourses.map(c => {
+            const parent = programs.find(p => p.id === c.programId);
+            return `<option value="${c.id}">${escapeHtml(c.name)}${parent ? ' — ' + escapeHtml(parent.name) : ''}</option>`;
+        }).join('');
+    if (current) el.value = current;
 }
 
 // Filter course select by chosen program
@@ -30617,8 +30631,11 @@ else boot();
               .utom-academic-card-foot{padding:10px 13px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
               .utom-academic-price{font-size:10px;font-weight:800;border-radius:20px;padding:5px 9px;background:#eaf8ef;color:#18733b}
               .utom-academic-price.paid{background:#fff3df;color:#a45c00}
-              .utom-academic-actions{display:flex;gap:7px;flex-wrap:wrap;align-items:center;min-width:0}
-              .utom-academic-actions button{border:1px solid #e3e7ee;background:#fff;color:#344054;border-radius:9px;padding:8px 11px;font-size:11px;line-height:1.35;font-weight:700;cursor:pointer;white-space:nowrap;min-width:max-content;flex:0 0 auto}
+              .utom-academic-actions{display:flex;gap:7px;flex-wrap:wrap;align-items:stretch;min-width:0;width:100%}
+              .utom-academic-actions button{box-sizing:border-box;border:1px solid #e3e7ee;background:#fff;color:#344054;border-radius:9px;padding:8px 11px;font-size:11px;line-height:1.4;font-weight:700;cursor:pointer;white-space:normal;overflow-wrap:normal;word-break:normal;min-width:0;max-width:100%;flex:1 1 auto;text-align:center}
+              .utom-academic-card-foot .utom-academic-actions{justify-content:flex-start}
+              .utom-academic-card-foot .utom-academic-actions button{width:auto}
+              @media(max-width:520px){.utom-academic-card-foot .utom-academic-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%}.utom-academic-card-foot .utom-academic-actions button{min-width:0;padding:9px 6px;font-size:10px;white-space:normal;line-height:1.35}}
               .utom-subject-title-line{display:flex;align-items:center;gap:8px;flex-wrap:wrap;min-width:0}
               .utom-subject-title-line h4{margin:0;min-width:0}
               .utom-subject-code-badge{display:inline-flex;align-items:center;max-width:100%;padding:4px 8px;border-radius:7px;background:#fff2d8;color:#8a5700;border:1px solid #f0d59f;font-size:11px;line-height:1.3;font-weight:800;overflow-wrap:anywhere}
@@ -30803,6 +30820,14 @@ else boot();
                     autocomplete="off">
                   <small>Enter the unique code used to identify this subject. You can leave it blank if the subject has no code.</small>
                 </div>
+                <div class="utom-academic-field">
+                  <label for="utomEditSubjectCourse">Course</label>
+                  <select id="utomEditSubjectCourse">
+                    <option value="">No course assigned</option>
+                    ${programCourses.map(c => `<option value="${utomEscape(c.id)}" ${subject.courseId === c.id ? 'selected' : ''}>${utomEscape(c.name)}${programs.find(p => p.id === c.programId) ? ' — ' + utomEscape(programs.find(p => p.id === c.programId).name) : ''}</option>`).join('')}
+                  </select>
+                  <small>Select the course this subject belongs to.</small>
+                </div>
                 <div class="utom-academic-field"><label>Subject ID</label><input id="utomEditSubjectId" value="${utomEscape(subject.subjectId || subject.id)}" placeholder="Enter subject ID"></div>
                 <div class="utom-academic-field"><label>Description</label><textarea id="utomEditSubjectDescription" rows="3">${utomEscape(subject.description || '')}</textarea></div>
                 <div class="utom-academic-modal-actions"><button type="button" class="utom-academic-btn light" data-close>Cancel</button><button class="utom-academic-btn gold" type="submit">Save Subject</button></div>
@@ -30818,6 +30843,7 @@ else boot();
                         name, subjectId: subjectIdValue || subjectId,
                         subjectCode: modal.querySelector('#utomEditSubjectCode').value.trim(),
                         code: modal.querySelector('#utomEditSubjectCode').value.trim(),
+                        courseId: modal.querySelector('#utomEditSubjectCourse').value || null,
                         description: modal.querySelector('#utomEditSubjectDescription').value.trim(),
                         updatedAt: Date.now()
                     });
@@ -30887,7 +30913,7 @@ else boot();
             const topics = subfolders.filter(t => t.courseId === subjectId);
             const host = document.getElementById('utomSubjectTopicsGrid');
             document.getElementById('utomSubjectViewHeader').innerHTML = `
-              <div class="course-view-header"><h2>${utomEscape(subject.name)}</h2><div style="font-size:11px;color:#b17a18;margin-top:5px">${utomEscape(program?.name || '')} ${parent ? ' / ' + utomEscape(parent.name) : ''}</div><div class="cv-meta"><span>Subject ID: ${utomEscape(subject.subjectId || subject.id)}</span><span>Code: ${utomEscape(subject.subjectCode || subject.code || 'Not set')}</span><span>${topics.length} topics</span></div></div>
+              <div class="course-view-header"><div class="utom-subject-title-line"><h2>${utomEscape(subject.name)}</h2>${(subject.subjectCode || subject.code) ? `<strong class="utom-subject-code-badge">${utomEscape(subject.subjectCode || subject.code)}</strong>` : ''}</div><div style="font-size:11px;color:#b17a18;margin-top:5px">${utomEscape(parent?.name || 'No course assigned')}</div><div class="cv-meta"><span>Subject ID: ${utomEscape(subject.subjectId || subject.id)}</span><span>${topics.length} topics</span></div></div>
               <div class="utom-academic-toolbar"><button class="utom-academic-btn light" id="utomEditSubjectDetails"><i class="fas fa-pen"></i> Edit Subject</button></div>`;
             document.getElementById('utomEditSubjectDetails').onclick = () => openEditSubjectModal(subjectId);
             host.innerHTML = topics.length ? topics.map(t => `<div class="subfolder-card" data-topic-id="${utomEscape(t.id)}"><i class="fas fa-folder"></i><div class="subfolder-name">${utomEscape(t.name)}</div><div class="subfolder-meta">${videos.filter(v=>v.subfolderId===t.id).length} videos · ${docs.filter(d=>d.subfolderId===t.id).length} docs</div><span class="subfolder-price ${(Number(t.price||0)>0)?'paid':'free'}">${Number(t.price||0)>0?'ZMW '+t.price:'Free'}</span></div>`).join('') : '<div class="utom-academic-empty">No topics have been added to this subject yet.</div>';
