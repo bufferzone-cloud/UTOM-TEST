@@ -30649,6 +30649,19 @@ else boot();
                 .utom-academic-modal-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
                 .utom-academic-modal-actions button{width:100%;justify-content:center;white-space:normal;line-height:1.35}
               }
+              .utom-academic-modal-box{border:1px solid #edf0f4;padding:22px;background:linear-gradient(180deg,#fff 0%,#fcfcfd 100%)}
+              .utom-academic-modal-box h3{display:flex;align-items:center;gap:9px;padding:0 0 13px;border-bottom:1px solid #edf0f2;color:#182230;font-size:17px;font-weight:800}
+              .utom-academic-field{margin:13px 0}
+              .utom-academic-field label{font-size:12px;color:#344054;letter-spacing:.01em}
+              .utom-academic-field input,.utom-academic-field select,.utom-academic-field textarea{min-height:45px;border-radius:12px;padding:12px 13px;font-size:13px;transition:border-color .18s,box-shadow .18s;background:#fff}
+              .utom-academic-field textarea{min-height:88px;resize:vertical}
+              .utom-academic-field input:focus,.utom-academic-field select:focus,.utom-academic-field textarea:focus{outline:none;border-color:#d6a33c;box-shadow:0 0 0 3px rgba(214,163,60,.13)}
+              .utom-academic-field small{font-size:10px;line-height:1.5;color:#7b8495}
+              .utom-academic-access-panel{margin:16px 0;padding:13px;border:1px solid #eadfc8;border-radius:14px;background:#fffcf5}
+              .utom-academic-access-heading{display:flex;flex-direction:column;gap:4px;margin-bottom:10px;color:#8a5b0b;font-size:12px;font-weight:800}
+              .utom-academic-access-heading small{font-size:10px;line-height:1.5;color:#7b8495;font-weight:500}
+              .utom-academic-modal-actions button{min-height:42px;border-radius:11px;font-weight:750}
+              @media(max-width:600px){.utom-academic-modal-box{padding:15px;border-radius:15px;max-height:94vh}.utom-academic-modal-actions{grid-template-columns:1fr 1fr}.utom-academic-field{margin:11px 0}}
             `;
             document.head.appendChild(style);
         }
@@ -30813,15 +30826,32 @@ else boot();
                   <small>Select the course this subject belongs to.</small>
                 </div>
                 <div class="utom-academic-field"><label>Subject ID</label><input id="utomEditSubjectId" value="${utomEscape(subject.subjectId || subject.id)}" placeholder="Enter subject ID"></div>
-                <div class="utom-academic-field"><label>Description</label><textarea id="utomEditSubjectDescription" rows="3">${utomEscape(subject.description || '')}</textarea></div>
-                <div class="utom-academic-modal-actions"><button type="button" class="utom-academic-btn light" data-close>Cancel</button><button class="utom-academic-btn gold" type="submit">Save Subject</button></div>
+                <div class="utom-academic-access-panel">
+                  <div class="utom-academic-access-heading"><span><i class="fas fa-lock-open"></i> Subject access & pricing</span><small>Choose whether students can access this subject for free or by payment.</small></div>
+                  ${utomPriceFields('utomEditSubject', subject.price || 0, subject.durationType || 'lifetime', subject.durationValue || 0)}
+                </div>
+                <div class="utom-academic-field"><label>Description</label><textarea id="utomEditSubjectDescription" rows="3" placeholder="Add a short description of this subject">${utomEscape(subject.description || '')}</textarea></div>
+                <div class="utom-academic-modal-actions"><button type="button" class="utom-academic-btn light" data-close><i class="fas fa-times"></i> Cancel</button><button class="utom-academic-btn gold" type="submit"><i class="fas fa-save"></i> Save Subject</button></div>
               </form>`);
             modal.querySelector('[data-close]').onclick = () => modal.remove();
+            const subjectPriceType = modal.querySelector('#utomEditSubjectPriceType');
+            const subjectPriceWrap = modal.querySelector('#utomEditSubjectPriceWrap');
+            const subjectPriceInput = modal.querySelector('#utomEditSubjectPrice');
+            subjectPriceType.onchange = () => {
+                const paid = subjectPriceType.value === 'paid';
+                subjectPriceWrap.style.display = paid ? '' : 'none';
+                subjectPriceInput.required = paid;
+                if (!paid) subjectPriceInput.value = '0';
+            };
+            subjectPriceType.dispatchEvent(new Event('change'));
             modal.querySelector('form').onsubmit = async e => {
                 e.preventDefault();
                 const name = modal.querySelector('#utomEditSubjectName').value.trim();
                 const subjectIdValue = modal.querySelector('#utomEditSubjectId').value.trim();
+                const priceType = subjectPriceType.value;
+                const price = priceType === 'paid' ? Number(subjectPriceInput.value) : 0;
                 if (!name) return showToast('Subject name is required.', 'error');
+                if (priceType === 'paid' && !(price > 0)) return showToast('Enter a subject price greater than zero.', 'error');
                 try {
                     await update(ref(db, `courses/${subjectId}`), {
                         name, subjectId: subjectIdValue || subjectId,
@@ -30829,6 +30859,9 @@ else boot();
                         code: modal.querySelector('#utomEditSubjectCode').value.trim(),
                         courseId: modal.querySelector('#utomEditSubjectCourse').value || null,
                         programId: null,
+                        price, priceType,
+                        durationType: modal.querySelector('#utomEditSubjectDurationType').value,
+                        durationValue: Number(modal.querySelector('#utomEditSubjectDurationValue').value) || 0,
                         description: modal.querySelector('#utomEditSubjectDescription').value.trim(),
                         updatedAt: Date.now()
                     });
