@@ -10610,6 +10610,10 @@ body.dark-mode #homePage .home-sticky-header{
 @media(max-width:390px){#programCoursesGrid.program-courses-grid{grid-template-columns:1fr!important}}
 </style>
 
+<style id="utom-subject-code-display-style">
+.utom-subject-code-inline{display:inline-flex;vertical-align:middle;align-items:center;margin-left:8px;padding:4px 10px;border-radius:8px;background:rgba(212,149,42,.12);border:1px solid rgba(212,149,42,.28);color:#a96f12;font-size:.58em;font-weight:900;letter-spacing:.06em;line-height:1.35;white-space:nowrap}
+.subject-card-wrapper .course-card-body h4{overflow-wrap:anywhere}
+</style>
 </head>
 <body>
 
@@ -17179,7 +17183,7 @@ function renderCourseDetail(course) {
                 ${!imgUrl ? initial : ''}
             </div>
             <div class="course-hero-body">
-                <h1>${escapeHtml(course.name)}</h1>
+                <h1>${escapeHtml(course.name)}${(course.subjectCode || course.code) ? ` <span class="utom-subject-code-inline">${escapeHtml(course.subjectCode || course.code)}</span>` : ""}</h1>
                 <div class="course-hero-meta">
                     <span><i class="fas fa-folder-open"></i> ${allSubfolders.filter(sf => sf.courseId === course.id).length} topics</span>
                     ${course.durationType && course.durationType !== 'lifetime' ? `<span><i class="fas fa-clock"></i> ${formatDuration(course.durationType, course.durationValue)}</span>` : '<span><i class="fas fa-infinity"></i> Lifetime access</span>'}
@@ -24248,15 +24252,22 @@ async function _utomGetLinkedQuiz(video){
   return null;
 }
 async function _utomQuizAfterVideo(video,stop){
+  // Mark the complete watch, then launch the linked quiz immediately.
+  // No extra OKAY/confirmation popup is placed between the video and quiz.
   await _utomSaveProgress(video.id,{watchedPercent:100,completed:true,completedAt:Date.now()});
-  const quiz=await _utomGetLinkedQuiz(video);
+  const quiz = (typeof window._utomFindAdminLinkedVideoQuiz === 'function')
+    ? await window._utomFindAdminLinkedVideoQuiz(video)
+    : await _utomGetLinkedQuiz(video);
   if(!quiz){
-    if(_utomIsVideoGate(video))addNotification('warning','The required quiz is unavailable or is not assigned to your class/register. The next video remains locked. Please contact your administrator.');
-    else {addNotification('success','Video completed.');_utomRefreshLearningVideoLocks().catch(()=>{});}
+    if(_utomIsVideoGate(video)){
+      addNotification('warning','The required quiz is unavailable or is not assigned to your class/register. The next video remains locked. Please contact your administrator.');
+    }else{
+      addNotification('success','Video completed.');
+      _utomRefreshLearningVideoLocks().catch(()=>{});
+    }
     return;
   }
   stop?.();
-  await _utomShowVideoQuizCompletionNotice();
   await _utomOpenLearningQuiz(quiz,{required:true,video});
 }
 
@@ -24980,7 +24991,8 @@ console.log('✅ UTOM Student — dual-source assessments & payments ready (admi
       // Only a published quiz assigned to this learner creates a learning gate.
       // A stale hasLearningQuiz flag or an unpublished/out-of-audience quiz must
       // never prevent the selected video itself from opening.
-      if (quiz) await showQuizModal(quiz.title || quiz.name || "Video quiz");
+      // Open the video immediately. The linked quiz is launched automatically
+      // by the player-ended handler after the learner watches the full video.
       window._utomCurrentRuleVideo = normalized;
       if (typeof _utomOriginalPlayVideoInPlayer !== "function") {
         notify("danger", "The video player could not be initialized. Please reload the portal.");
