@@ -16198,124 +16198,6 @@ function downloadReceiptHTML(tx) {
   .utom-rule-play-toggle{min-width:76px;min-height:42px}
 </style>
 
-
-
-<!-- FINAL VIDEO-QUIZ ROUTING FIX: one popup, one player entry point, own quiz video stays unlocked. -->
-<script id="utom-video-quiz-single-entry-fix">
-(function () {
-  "use strict";
-  if (window.__utomVideoQuizSingleEntryFix) return;
-  window.__utomVideoQuizSingleEntryFix = true;
-
-  function showOkayPopup(quizTitle) {
-    return new Promise(resolve => {
-      document.getElementById("utomVideoQuizStartNotice")?.remove();
-      const overlay = document.createElement("div");
-      overlay.id = "utomVideoQuizStartNotice";
-      overlay.setAttribute("role", "alertdialog");
-      overlay.setAttribute("aria-modal", "true");
-      overlay.style.cssText = "position:fixed;inset:0;z-index:2147483647;display:flex;align-items:center;justify-content:center;padding:18px;background:rgba(7,12,23,.84);backdrop-filter:blur(6px);";
-      const panel = document.createElement("section");
-      panel.style.cssText = "box-sizing:border-box;width:min(460px,100%);padding:28px 24px 23px;border-radius:20px;background:#fff;color:#172033;text-align:center;box-shadow:0 25px 90px rgba(0,0,0,.5);";
-      const icon = document.createElement("div"); icon.textContent = "🎓"; icon.style.cssText = "font-size:43px;margin-bottom:8px";
-      const heading = document.createElement("h2"); heading.textContent = "QUIZ AFTER THIS VIDEO"; heading.style.cssText = "font-size:20px;font-weight:900;margin:0 0 12px";
-      const name = document.createElement("p"); name.textContent = quizTitle || "Video quiz"; name.style.cssText = "font-size:16px;font-weight:900;color:#b77919;margin:0 0 12px;overflow-wrap:anywhere";
-      const message = document.createElement("p"); message.textContent = "This video has a quiz. Select OKAY to open the video. Watch the complete video; when it finishes, another confirmation will ask whether you understand the lesson before the quiz opens."; message.style.cssText = "font-size:14px;line-height:1.65;margin:0 0 20px";
-      const okay = document.createElement("button"); okay.type = "button"; okay.textContent = "OKAY"; okay.style.cssText = "width:100%;padding:14px;border:0;border-radius:12px;background:#d4952a;color:#fff;font-size:16px;font-weight:900;cursor:pointer;touch-action:manipulation";
-      okay.addEventListener("click", () => { overlay.remove(); resolve(true); }, { once:true });
-      panel.append(icon, heading, name, message, okay); overlay.appendChild(panel); document.body.appendChild(overlay);
-      requestAnimationFrame(() => okay.focus());
-    });
-  }
-
-  async function openVideo(video) {
-    if (!video || !video.id) return;
-    const normalized = Object.assign({}, video, { videoUrl: video.videoUrl || video.url || video.videoURL || video.src || "" });
-    if (!normalized.videoUrl) { if (typeof addNotification === "function") addNotification("danger", "This video does not have a valid video link."); return; }
-
-    // Only quizzes belonging to earlier videos are prerequisites. Never gate the selected video by its own quiz.
-    if (typeof window._utomCanOpenAdminLinkedVideo === "function") {
-      const allowed = await window._utomCanOpenAdminLinkedVideo(normalized);
-      if (!allowed) return;
-    }
-
-    let quiz = null;
-    if (typeof window._utomFindAdminLinkedVideoQuiz === "function") {
-      quiz = await window._utomFindAdminLinkedVideoQuiz(normalized);
-    }
-    if (quiz) await showOkayPopup(quiz.title || quiz.name || "Video quiz");
-
-    if (typeof _utomOriginalPlayVideoInPlayer !== "function") {
-      console.error("UTOM: original video player is unavailable");
-      if (typeof addNotification === "function") addNotification("danger", "The video player could not be initialized. Please reload the portal.");
-      return;
-    }
-    window._utomCurrentRuleVideo = normalized;
-    try {
-      await Promise.resolve(_utomOriginalPlayVideoInPlayer(normalized));
-    } catch (error) {
-      console.error("UTOM: video player failed", error);
-      if (typeof addNotification === "function") addNotification("danger", "The video could not be opened. Please try again.");
-      return;
-    }
-
-    // Attach once the player has rendered. Existing binders guard against duplicate listeners.
-    [100, 350, 800, 1500, 2500].forEach(delay => setTimeout(() => {
-      const container = document.getElementById("playerEmbedContainer");
-      if (!container) return;
-      const nativeVideo = container.querySelector("video");
-      if (nativeVideo && typeof _utomBindNativeVideo === "function") { _utomBindNativeVideo(nativeVideo, normalized); return; }
-      const frame = container.querySelector("iframe");
-      if (!frame) return;
-      const url = String(normalized.videoUrl).toLowerCase();
-      if ((url.includes("youtube.com") || url.includes("youtu.be")) && typeof _utomBindYoutube === "function") _utomBindYoutube(frame, normalized);
-      else if (url.includes("vimeo.com") && typeof _utomBindVimeo === "function") _utomBindVimeo(frame, normalized);
-    }, delay));
-  }
-
-  // Route card clicks through this single function; this supersedes the earlier competing wrappers.
-  window.playVideoInPlayer = openVideo;
-  try { playVideoInPlayer = openVideo; } catch (_) {}
-
-  // Recalculate lock states without ever applying a video's own quiz to itself.
-  async function refreshLocks() {
-    if (typeof allVideos === "undefined" || !Array.isArray(allVideos)) return;
-    const cards = document.querySelectorAll(".video-card[data-id]");
-    for (const card of cards) {
-      const video = allVideos.find(row => String(row.id) === String(card.dataset.id));
-      if (!video) continue;
-      let locked = false;
-      if (typeof _utomVideoOrder === "function" && typeof window._utomFindAdminLinkedVideoQuiz === "function" && typeof _utomIsComplete === "function") {
-        const sequence = _utomVideoOrder(video);
-        const index = sequence.findIndex(row => String(row.id) === String(video.id));
-        if (index > 0) {
-          for (const previous of sequence.slice(0, index)) {
-            const previousQuiz = await window._utomFindAdminLinkedVideoQuiz(previous);
-            if (previousQuiz && !(await _utomIsComplete(previous, previousQuiz))) { locked = true; break; }
-          }
-        }
-      }
-      card.dataset.quizlocked = locked ? "true" : "false";
-      const thumb = card.querySelector(".video-thumb-wrapper") || card;
-      let badge = thumb.querySelector(":scope > .utom-video-quiz-lock");
-      if (locked) {
-        if (!badge) { badge = document.createElement("div"); badge.className = "utom-video-quiz-lock"; thumb.appendChild(badge); }
-        badge.innerHTML = '<i class="fas fa-lock" aria-hidden="true"></i><strong>LOCKED</strong><span>Pass the previous video quiz</span>';
-      } else if (badge) badge.remove();
-    }
-  }
-  let refreshQueued = false;
-  const queueRefresh = () => {
-    if (refreshQueued) return;
-    refreshQueued = true;
-    Promise.resolve().then(refreshLocks).catch(error => console.warn("UTOM quiz lock refresh failed", error)).finally(() => { refreshQueued = false; });
-  };
-  if (typeof MutationObserver === "function" && document.body) new MutationObserver(queueRefresh).observe(document.body, { childList:true, subtree:true });
-  setTimeout(queueRefresh, 500);
-  setTimeout(queueRefresh, 1600);
-})();
-</script>
-
 </body>
     </html>`;
 
@@ -24910,22 +24792,32 @@ console.log('✅ UTOM Student — dual-source assessments & payments ready (admi
     if (!video || !video.id || typeof db === "undefined" || typeof ref !== "function" || typeof get !== "function") return null;
     const videoId = String(video.id);
     const pointer = String(video.learningQuizId || video.videoLearningQuizId || "").trim();
-    const usable = quiz => quiz && clean(quiz.status) === "published" && studentMatchesQuiz(quiz) &&
-      (!quiz.videoId || String(quiz.videoId) === videoId);
+    const usable = quiz => quiz &&
+      (clean(quiz.status) === "published" || quiz.isPublished === true || quiz.published === true) &&
+      studentMatchesQuiz(quiz) &&
+      (!quiz.videoId && !quiz.linkedVideoId && !quiz.lessonVideoId ||
+       String(quiz.videoId || quiz.linkedVideoId || quiz.lessonVideoId) === videoId);
     try {
       if (pointer) {
         const snap = await get(ref(db, "videoLearningQuizzes/" + pointer));
         const quiz = snap.val();
         if (usable(quiz)) return Object.assign({}, quiz, { id: pointer, videoId });
       }
+      // Reuse the earlier schema-aware resolver as a compatibility fallback.
+      // Older Admin Studio records may use fields not present in the newer cache.
+      if (typeof window._utomGetLinkedQuiz === "function") {
+        const legacy = await window._utomGetLinkedQuiz(video);
+        if (legacy && (clean(legacy.status) === "published" || legacy.isPublished === true || legacy.published === true) &&
+            studentMatchesQuiz(legacy)) return legacy;
+      }
       const cached = Array.isArray(window._utomLearningQuizzes) ? window._utomLearningQuizzes :
         (typeof _utomLearningQuizzes !== "undefined" && Array.isArray(_utomLearningQuizzes) ? _utomLearningQuizzes : []);
-      const match = cached.find(quiz => String(quiz.videoId || "") === videoId && usable(quiz));
+      const match = cached.find(quiz => String(quiz.videoId || quiz.linkedVideoId || quiz.lessonVideoId || "") === videoId && usable(quiz));
       if (match) return match;
       const snap = await get(ref(db, "videoLearningQuizzes"));
       const records = snap.val() || {};
       for (const [quizId, quiz] of Object.entries(records)) {
-        if (String(quiz && quiz.videoId || "") === videoId && usable(quiz))
+        if (String(quiz && (quiz.videoId || quiz.linkedVideoId || quiz.lessonVideoId) || "") === videoId && usable(quiz))
           return Object.assign({}, quiz, { id: quizId, videoId });
       }
     } catch (error) {
@@ -24938,7 +24830,7 @@ console.log('✅ UTOM Student — dual-source assessments & payments ready (admi
     const rows = videoRows().slice();
     const id = String(video && video.id || "");
     const current = rows.find(row => String(row.id) === id) || video;
-    const topicOf = row => String(row.subfolderId || row.topicId || row.folderId || row.topic_id || "");
+    const topicOf = row => String(row.subfolderId || row.subFolderId || row.topicId || row.topic_id || row.folderId || row.folder_id || "");
     const courseOf = row => String(row.courseId || row.subjectId || row.course_id || row.subject_id || "");
     const topicId = topicOf(current), courseId = courseOf(current);
     let group;
@@ -25163,7 +25055,12 @@ console.log('✅ UTOM Student — dual-source assessments & payments ready (admi
   }
   setTimeout(scheduleRefresh, 400);
   setTimeout(scheduleRefresh, 1400);
-  console.log("UTOM: single admin-aligned video quiz integration active.");
+  // Disable the older course-wide lock refreshers. They grouped videos by course
+  // only and could incorrectly lock every video in a topic, including the quiz video.
+  try { window._utomRefreshLearningVideoLocks = refreshVideoLocks; } catch (_) {}
+  try { window._utomCanOpenVideo = (video) => canOpenVideo(video, true); } catch (_) {}
+  try { window._utomCanOpenAdminLinkedVideo = canOpenVideo; } catch (_) {}
+  console.log("UTOM: single topic-scoped admin-aligned video quiz integration active.");
 })();
 
 </script>
@@ -25197,124 +25094,6 @@ console.log('✅ UTOM Student — dual-source assessments & payments ready (admi
       if (typeof window.addNotification === "function") window.addNotification("danger", "The video could not be opened. Please try again.");
     });
   }, true);
-})();
-</script>
-
-
-
-<!-- FINAL VIDEO-QUIZ ROUTING FIX: one popup, one player entry point, own quiz video stays unlocked. -->
-<script id="utom-video-quiz-single-entry-fix">
-(function () {
-  "use strict";
-  if (window.__utomVideoQuizSingleEntryFix) return;
-  window.__utomVideoQuizSingleEntryFix = true;
-
-  function showOkayPopup(quizTitle) {
-    return new Promise(resolve => {
-      document.getElementById("utomVideoQuizStartNotice")?.remove();
-      const overlay = document.createElement("div");
-      overlay.id = "utomVideoQuizStartNotice";
-      overlay.setAttribute("role", "alertdialog");
-      overlay.setAttribute("aria-modal", "true");
-      overlay.style.cssText = "position:fixed;inset:0;z-index:2147483647;display:flex;align-items:center;justify-content:center;padding:18px;background:rgba(7,12,23,.84);backdrop-filter:blur(6px);";
-      const panel = document.createElement("section");
-      panel.style.cssText = "box-sizing:border-box;width:min(460px,100%);padding:28px 24px 23px;border-radius:20px;background:#fff;color:#172033;text-align:center;box-shadow:0 25px 90px rgba(0,0,0,.5);";
-      const icon = document.createElement("div"); icon.textContent = "🎓"; icon.style.cssText = "font-size:43px;margin-bottom:8px";
-      const heading = document.createElement("h2"); heading.textContent = "QUIZ AFTER THIS VIDEO"; heading.style.cssText = "font-size:20px;font-weight:900;margin:0 0 12px";
-      const name = document.createElement("p"); name.textContent = quizTitle || "Video quiz"; name.style.cssText = "font-size:16px;font-weight:900;color:#b77919;margin:0 0 12px;overflow-wrap:anywhere";
-      const message = document.createElement("p"); message.textContent = "This video has a quiz. Select OKAY to open the video. Watch the complete video; when it finishes, another confirmation will ask whether you understand the lesson before the quiz opens."; message.style.cssText = "font-size:14px;line-height:1.65;margin:0 0 20px";
-      const okay = document.createElement("button"); okay.type = "button"; okay.textContent = "OKAY"; okay.style.cssText = "width:100%;padding:14px;border:0;border-radius:12px;background:#d4952a;color:#fff;font-size:16px;font-weight:900;cursor:pointer;touch-action:manipulation";
-      okay.addEventListener("click", () => { overlay.remove(); resolve(true); }, { once:true });
-      panel.append(icon, heading, name, message, okay); overlay.appendChild(panel); document.body.appendChild(overlay);
-      requestAnimationFrame(() => okay.focus());
-    });
-  }
-
-  async function openVideo(video) {
-    if (!video || !video.id) return;
-    const normalized = Object.assign({}, video, { videoUrl: video.videoUrl || video.url || video.videoURL || video.src || "" });
-    if (!normalized.videoUrl) { if (typeof addNotification === "function") addNotification("danger", "This video does not have a valid video link."); return; }
-
-    // Only quizzes belonging to earlier videos are prerequisites. Never gate the selected video by its own quiz.
-    if (typeof window._utomCanOpenAdminLinkedVideo === "function") {
-      const allowed = await window._utomCanOpenAdminLinkedVideo(normalized);
-      if (!allowed) return;
-    }
-
-    let quiz = null;
-    if (typeof window._utomFindAdminLinkedVideoQuiz === "function") {
-      quiz = await window._utomFindAdminLinkedVideoQuiz(normalized);
-    }
-    if (quiz) await showOkayPopup(quiz.title || quiz.name || "Video quiz");
-
-    if (typeof _utomOriginalPlayVideoInPlayer !== "function") {
-      console.error("UTOM: original video player is unavailable");
-      if (typeof addNotification === "function") addNotification("danger", "The video player could not be initialized. Please reload the portal.");
-      return;
-    }
-    window._utomCurrentRuleVideo = normalized;
-    try {
-      await Promise.resolve(_utomOriginalPlayVideoInPlayer(normalized));
-    } catch (error) {
-      console.error("UTOM: video player failed", error);
-      if (typeof addNotification === "function") addNotification("danger", "The video could not be opened. Please try again.");
-      return;
-    }
-
-    // Attach once the player has rendered. Existing binders guard against duplicate listeners.
-    [100, 350, 800, 1500, 2500].forEach(delay => setTimeout(() => {
-      const container = document.getElementById("playerEmbedContainer");
-      if (!container) return;
-      const nativeVideo = container.querySelector("video");
-      if (nativeVideo && typeof _utomBindNativeVideo === "function") { _utomBindNativeVideo(nativeVideo, normalized); return; }
-      const frame = container.querySelector("iframe");
-      if (!frame) return;
-      const url = String(normalized.videoUrl).toLowerCase();
-      if ((url.includes("youtube.com") || url.includes("youtu.be")) && typeof _utomBindYoutube === "function") _utomBindYoutube(frame, normalized);
-      else if (url.includes("vimeo.com") && typeof _utomBindVimeo === "function") _utomBindVimeo(frame, normalized);
-    }, delay));
-  }
-
-  // Route card clicks through this single function; this supersedes the earlier competing wrappers.
-  window.playVideoInPlayer = openVideo;
-  try { playVideoInPlayer = openVideo; } catch (_) {}
-
-  // Recalculate lock states without ever applying a video's own quiz to itself.
-  async function refreshLocks() {
-    if (typeof allVideos === "undefined" || !Array.isArray(allVideos)) return;
-    const cards = document.querySelectorAll(".video-card[data-id]");
-    for (const card of cards) {
-      const video = allVideos.find(row => String(row.id) === String(card.dataset.id));
-      if (!video) continue;
-      let locked = false;
-      if (typeof _utomVideoOrder === "function" && typeof window._utomFindAdminLinkedVideoQuiz === "function" && typeof _utomIsComplete === "function") {
-        const sequence = _utomVideoOrder(video);
-        const index = sequence.findIndex(row => String(row.id) === String(video.id));
-        if (index > 0) {
-          for (const previous of sequence.slice(0, index)) {
-            const previousQuiz = await window._utomFindAdminLinkedVideoQuiz(previous);
-            if (previousQuiz && !(await _utomIsComplete(previous, previousQuiz))) { locked = true; break; }
-          }
-        }
-      }
-      card.dataset.quizlocked = locked ? "true" : "false";
-      const thumb = card.querySelector(".video-thumb-wrapper") || card;
-      let badge = thumb.querySelector(":scope > .utom-video-quiz-lock");
-      if (locked) {
-        if (!badge) { badge = document.createElement("div"); badge.className = "utom-video-quiz-lock"; thumb.appendChild(badge); }
-        badge.innerHTML = '<i class="fas fa-lock" aria-hidden="true"></i><strong>LOCKED</strong><span>Pass the previous video quiz</span>';
-      } else if (badge) badge.remove();
-    }
-  }
-  let refreshQueued = false;
-  const queueRefresh = () => {
-    if (refreshQueued) return;
-    refreshQueued = true;
-    Promise.resolve().then(refreshLocks).catch(error => console.warn("UTOM quiz lock refresh failed", error)).finally(() => { refreshQueued = false; });
-  };
-  if (typeof MutationObserver === "function" && document.body) new MutationObserver(queueRefresh).observe(document.body, { childList:true, subtree:true });
-  setTimeout(queueRefresh, 500);
-  setTimeout(queueRefresh, 1600);
 })();
 </script>
 
