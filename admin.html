@@ -30617,8 +30617,16 @@ else boot();
               .utom-academic-card-foot{padding:10px 13px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
               .utom-academic-price{font-size:10px;font-weight:800;border-radius:20px;padding:5px 9px;background:#eaf8ef;color:#18733b}
               .utom-academic-price.paid{background:#fff3df;color:#a45c00}
-              .utom-academic-actions{display:flex;gap:6px;flex-wrap:wrap}
-              .utom-academic-actions button{border:1px solid #e3e7ee;background:#fff;color:#344054;border-radius:9px;padding:7px 9px;font-size:10px;font-weight:700;cursor:pointer}
+              .utom-academic-actions{display:flex;gap:7px;flex-wrap:wrap;align-items:center;min-width:0}
+              .utom-academic-actions button{border:1px solid #e3e7ee;background:#fff;color:#344054;border-radius:9px;padding:8px 11px;font-size:11px;line-height:1.35;font-weight:700;cursor:pointer;white-space:nowrap;min-width:max-content;flex:0 0 auto}
+              .utom-subject-title-line{display:flex;align-items:center;gap:8px;flex-wrap:wrap;min-width:0}
+              .utom-subject-title-line h4{margin:0;min-width:0}
+              .utom-subject-code-badge{display:inline-flex;align-items:center;max-width:100%;padding:4px 8px;border-radius:7px;background:#fff2d8;color:#8a5700;border:1px solid #f0d59f;font-size:11px;line-height:1.3;font-weight:800;overflow-wrap:anywhere}
+              .utom-academic-field input,.utom-academic-field select,.utom-academic-field textarea{box-sizing:border-box;display:block;line-height:1.45;min-height:42px}
+              .utom-academic-field select{appearance:auto;-webkit-appearance:menulist;white-space:normal;text-overflow:clip;padding:10px 34px 10px 12px;overflow:visible}
+              .utom-academic-field select option{white-space:normal;padding:8px 10px;line-height:1.5}
+              .utom-subject-select{align-items:center;min-width:0;gap:11px}
+              .utom-subject-select span{display:block;min-width:0;flex:1;line-height:1.5;overflow-wrap:anywhere}
               .utom-academic-modal{position:fixed;inset:0;z-index:99999;background:rgba(13,20,33,.55);display:flex;align-items:center;justify-content:center;padding:14px;overflow:auto}
               .utom-academic-modal-box{background:#fff;color:#172033;width:min(100%,560px);max-height:92vh;overflow:auto;border-radius:18px;padding:18px;box-shadow:0 20px 70px rgba(0,0,0,.25)}
               .utom-academic-modal-box h3{font-size:16px;margin:0 0 14px}
@@ -30629,7 +30637,17 @@ else boot();
               .utom-academic-empty{padding:25px 14px;text-align:center;color:#7b8495;font-size:12px;background:#f8f9fb;border:1px dashed #dce1e9;border-radius:14px}
               .utom-subject-select{display:flex;gap:9px;align-items:flex-start;padding:10px;border:1px solid #e6eaf0;border-radius:10px;margin:6px 0}
               .utom-subject-select input{width:auto;margin-top:2px}
-              @media(max-width:600px){.utom-academic-toolbar{display:grid;grid-template-columns:1fr}.utom-academic-toolbar button{justify-content:center;width:100%}.utom-academic-card-foot{align-items:flex-start}.utom-academic-modal-box{padding:14px}}
+              @media(max-width:600px){
+                .utom-academic-toolbar{display:grid;grid-template-columns:minmax(0,1fr)}
+                .utom-academic-toolbar button{justify-content:center;width:100%;box-sizing:border-box}
+                .utom-academic-card-foot{align-items:flex-start;gap:10px}
+                .utom-academic-actions{width:100%;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+                .utom-academic-actions button{width:100%;min-width:0;white-space:normal;text-align:center;justify-content:center;overflow-wrap:anywhere;padding:9px 7px}
+                .utom-academic-modal{padding:8px;align-items:center}
+                .utom-academic-modal-box{padding:14px;width:100%;max-width:560px;box-sizing:border-box}
+                .utom-academic-modal-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+                .utom-academic-modal-actions button{width:100%;justify-content:center;white-space:normal;line-height:1.35}
+              }
             `;
             document.head.appendChild(style);
         }
@@ -30777,7 +30795,6 @@ else boot();
             const modal = utomAcademicModal('<i class="fas fa-pen-to-square"></i> Edit Subject', `
               <form id="utomEditSubjectForm">
                 <div class="utom-academic-field"><label>Subject name *</label><input id="utomEditSubjectName" required value="${utomEscape(subject.name)}"></div>
-                <div class="utom-academic-field"><label>Subject ID</label><input id="utomEditSubjectId" value="${utomEscape(subject.subjectId || subject.id)}" placeholder="Enter subject ID"></div>
                 <div class="utom-academic-field">
                   <label for="utomEditSubjectCode">Subject code</label>
                   <input id="utomEditSubjectCode" type="text" maxlength="60"
@@ -30786,6 +30803,7 @@ else boot();
                     autocomplete="off">
                   <small>Enter the unique code used to identify this subject. You can leave it blank if the subject has no code.</small>
                 </div>
+                <div class="utom-academic-field"><label>Subject ID</label><input id="utomEditSubjectId" value="${utomEscape(subject.subjectId || subject.id)}" placeholder="Enter subject ID"></div>
                 <div class="utom-academic-field"><label>Description</label><textarea id="utomEditSubjectDescription" rows="3">${utomEscape(subject.description || '')}</textarea></div>
                 <div class="utom-academic-modal-actions"><button type="button" class="utom-academic-btn light" data-close>Cancel</button><button class="utom-academic-btn gold" type="submit">Save Subject</button></div>
               </form>`);
@@ -30854,7 +30872,8 @@ else boot();
             const grid = document.getElementById('courseSubfoldersGrid');
             grid.innerHTML = list.length ? `<div class="utom-academic-grid">${list.map(s => {
                 const topicCount = subfolders.filter(t => t.courseId === s.id).length;
-                return `<div class="utom-academic-card"><div class="utom-academic-card-top"><h4>${utomEscape(s.name)}</h4><p>Subject ID: ${utomEscape(s.subjectId || s.id)} · Code: ${utomEscape(s.subjectCode || s.code || 'Not set')}</p></div><div class="utom-academic-card-foot"><span style="font-size:10px;color:#778195">${topicCount} topics</span><div class="utom-academic-actions"><button data-open-subject="${utomEscape(s.id)}">Open Subject</button><button data-edit-subject="${utomEscape(s.id)}">Edit</button></div></div></div>`;
+                const subjectCode = String(s.subjectCode || s.code || '').trim();
+                return `<div class="utom-academic-card"><div class="utom-academic-card-top"><div class="utom-subject-title-line"><h4>${utomEscape(s.name)}</h4>${subjectCode ? `<strong class="utom-subject-code-badge">${utomEscape(subjectCode)}</strong>` : ''}</div><p>Subject ID: ${utomEscape(s.subjectId || s.id)}</p></div><div class="utom-academic-card-foot"><span style="font-size:10px;color:#778195">${topicCount} topics</span><div class="utom-academic-actions"><button type="button" data-open-subject="${utomEscape(s.id)}">Open Subject</button><button type="button" data-edit-subject="${utomEscape(s.id)}">Edit</button></div></div></div>`;
             }).join('')}</div>` : '<div class="utom-academic-empty">No subjects are assigned to this course. Select “Assign Existing Subjects” to add them.</div>';
             grid.querySelectorAll('[data-open-subject]').forEach(b => b.onclick = () => showSection('subjectView', {subjectId:b.dataset.openSubject}));
             grid.querySelectorAll('[data-edit-subject]').forEach(b => b.onclick = () => openEditSubjectModal(b.dataset.editSubject));
