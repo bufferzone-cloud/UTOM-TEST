@@ -10937,22 +10937,17 @@ body.dark-mode #homePage .home-sticky-header{
             <p>Explore programmes, build practical skills and keep moving towards your goals.</p>
         </div>
         <div class="home-discovery-mark" aria-hidden="true"><i class="fas fa-graduation-cap"></i></div>
-        <div class="home-stats-row">
-            <div class="home-stat-card"><span class="home-stat-icon"><i class="fas fa-layer-group"></i></span><span class="home-stat-value" id="homeProgramsStat">0</span><span class="home-stat-label">Programmes</span></div>
-            <div class="home-stat-card"><span class="home-stat-icon"><i class="fas fa-gift"></i></span><span class="home-stat-value" id="homeFreeStat">0</span><span class="home-stat-label">Free</span></div>
-            <div class="home-stat-card"><span class="home-stat-icon"><i class="fas fa-crown"></i></span><span class="home-stat-value" id="homePaidStat">0</span><span class="home-stat-label">Premium</span></div>
+        <div class="home-stats-row" id="homeEnrolledContentStats">
+            <div class="home-stat-card"><span class="home-stat-icon"><i class="fas fa-book-open"></i></span><span class="home-stat-value" id="homeProgramsStat">0</span><span class="home-stat-label">Courses</span></div>
+            <div class="home-stat-card"><span class="home-stat-icon"><i class="fas fa-book"></i></span><span class="home-stat-value" id="homeFreeStat">0</span><span class="home-stat-label">Subjects</span></div>
+            <div class="home-stat-card"><span class="home-stat-icon"><i class="fas fa-folder-open"></i></span><span class="home-stat-value" id="homePaidStat">0</span><span class="home-stat-label">Topics</span></div>
         </div>
     </section>
 
-    <!-- Programs are now opened from one prominent call-to-action. -->
-    <button type="button" class="all-programs-cta" id="openAllProgramsBtn">
-        <span class="all-programs-cta-icon"><i class="fas fa-layer-group"></i></span>
-        <span class="all-programs-cta-copy">
-            <strong>Click here to view all programs</strong>
-            <small>Explore free and premium programmes, courses and learning paths</small>
-        </span>
-        <span class="all-programs-cta-arrow"><i class="fas fa-arrow-right"></i></span>
-    </button>
+    <!-- Compact blue enrolled-programme card; it opens only the programme on this student's registration record. -->
+    <div id="studentEnrolledProgrammeMount" class="student-enrolled-programme-mount">
+        <div class="student-enrolled-programme-loading">Loading your registered programme…</div>
+    </div>
 
     <!-- UTOM INTRODUCTION: 15-card endless feature carousel -->
     <section class="utom-feature-section" aria-label="Discover UTOM">
@@ -16646,7 +16641,7 @@ function openProgramCourseView(courseId) {
 
 function renderProgramCourseViewPage(courseId) {
     const course = allProgramCourses.find(c => String(c.id) === String(courseId));
-    if (!course) { showPage('allPrograms'); return; }
+    if (!course) { showPage('home'); return; }
 
     const program = allPrograms.find(p => String(p.id) === String(course.programId || ''));
     if (program && Number(program.price || 0) > 0 && !checkProgramAccess(program)) {
@@ -25313,578 +25308,500 @@ window._utomShowVideoQuizDecision=showDecision;
 
 
 <!-- ================================================================
- UTOM ENROLLED PROGRAMME HOME + FULL-PAGE LEARNING LAYOUT
- Registration source of truth:
-   users/{uid}/customFields.qualificationId
-   users/{uid}/customFields.collegeId
-   users/{uid}/customFields.programId
-   users/{uid}/customFields.programCode / programName
+ UTOM HOME DASHBOARD — REGISTRATION-DRIVEN STUDENT PROGRAMME
+ Student registration source (index registration flow):
+   users/{uid}.customFields.qualificationId
+   users/{uid}.customFields.qualificationName
+   users/{uid}.customFields.collegeId
+   users/{uid}.customFields.programId
+   users/{uid}.customFields.programName
+   users/{uid}.customFields.programCode
+   users/{uid}.customFields.classCode / category / intakeId / studyMode / year / termInYear
  Registration Setup:
    system/registrationSetup/qualifications
+   system/registrationSetup/colleges/{collegeId}.centerCode
    system/registrationSetup/colleges/{collegeId}/programs/{programId}
- College code is registrationSetup.colleges[collegeId].centerCode.
- Catalogue content remains in the existing programs/programCourses/courses
- database paths and existing payment/access checks are not bypassed.
+ Learning catalogue:
+   programs -> programCourses -> courses -> subfolders
 ================================================================ -->
-<style id="utom-enrolled-programme-fullpage-overrides">
-  :root {
-    --utom-compact-gap: clamp(8px, 1.3vw, 14px);
+<style id="utom-registration-driven-home-style">
+  .student-enrolled-programme-mount { width:100%; max-width:100%; margin:9px 0 14px; }
+  .student-enrolled-programme-card {
+    display:flex; align-items:stretch; width:100%; min-height:88px;
+    padding:0; overflow:hidden; border:1px solid rgba(68,132,222,.24);
+    border-radius:13px; text-align:left; color:#fff; cursor:pointer;
+    background:linear-gradient(112deg,#123b70 0%,#1559a1 58%,#2479ce 100%);
+    box-shadow:0 5px 16px rgba(19,75,135,.16);
+    transition:transform .18s ease,box-shadow .18s ease;
   }
-  /* Compact, responsive content pages: no floating content forms. */
-  #homePage, #programViewPage, #programCourseViewPage, #courseDetailPage,
-  #allProgramsPage {
-    box-sizing: border-box;
-    width: 100%;
-    max-width: 100%;
+  .student-enrolled-programme-card:hover {
+    transform:translateY(-2px); box-shadow:0 8px 20px rgba(19,75,135,.22);
   }
-  #programViewPage, #programCourseViewPage, #courseDetailPage {
-    padding: clamp(10px, 1.8vw, 20px) !important;
-    margin: 0 auto !important;
-    min-height: calc(100vh - 72px);
-    overflow-x: clip;
+  .student-enrolled-programme-card:focus-visible {
+    outline:3px solid #f4b443; outline-offset:3px;
   }
-  #programViewHero, #programCourseViewHero, #courseHeroContainer,
-  #subfoldersContainer, #programCoursesGrid, #programCourseSubjectsGrid {
-    width: 100%;
-    max-width: 100%;
-    min-width: 0;
+  .student-enrolled-programme-icon {
+    display:grid; place-items:center; flex:0 0 72px;
+    color:#fff; background:rgba(5,25,58,.25); font-size:1.65rem;
   }
-  #programCoursesGrid, #programCourseSubjectsGrid {
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 205px), 1fr)) !important;
-    gap: 11px !important;
-    padding: 5px 0 18px !important;
+  .student-enrolled-programme-copy {
+    display:flex; flex:1; min-width:0; flex-direction:column;
+    justify-content:center; gap:3px; padding:10px 12px;
   }
-  #programViewPage h2, #programCourseViewPage h2 {
-    font-size: clamp(.92rem, 1.5vw, 1.08rem) !important;
-    margin: 10px 0 !important;
+  .student-enrolled-programme-eyebrow {
+    color:#b9dcff; font-size:.58rem; font-weight:850;
+    letter-spacing:.12em; text-transform:uppercase;
   }
-  #programViewPage .program-view-hero,
-  #programCourseViewPage .program-view-hero {
-    gap: 12px !important;
-    padding: clamp(10px, 1.5vw, 16px) !important;
-    border-radius: 14px !important;
+  .student-enrolled-programme-title {
+    color:#fff; font-size:clamp(.78rem,1.45vw,.98rem);
+    font-weight:850; line-height:1.3; overflow-wrap:anywhere;
   }
-  #programViewPage .pv-image,
-  #programCourseViewPage .pv-image {
-    width: clamp(76px, 12vw, 118px) !important;
-    height: clamp(76px, 12vw, 118px) !important;
-    flex: 0 0 auto;
-    border-radius: 11px !important;
+  .student-enrolled-programme-meta {
+    color:rgba(255,255,255,.82); font-size:.66rem;
+    line-height:1.35; overflow-wrap:anywhere;
   }
-  #programViewPage .pv-info h2,
-  #programCourseViewPage .pv-info h2 {
-    font-size: clamp(1rem, 2vw, 1.35rem) !important;
-    line-height: 1.25 !important;
-    margin: 0 0 5px !important;
-    overflow-wrap: anywhere;
+  .student-enrolled-programme-action {
+    display:inline-flex; align-items:center; gap:5px; width:max-content;
+    margin-top:3px; color:#fff; font-size:.64rem; font-weight:800;
   }
-  #programViewPage .pv-desc,
-  #programCourseViewPage .pv-desc,
-  #programViewPage .student-program-course-description {
-    font-size: .78rem !important;
-    line-height: 1.45 !important;
+  .student-enrolled-programme-arrow {
+    display:grid; place-items:center; flex:0 0 34px;
+    color:#d5eaff; font-size:.85rem;
   }
-  #programViewPage .course-card-wrapper,
-  #programCourseViewPage .course-card-wrapper {
-    min-width: 0;
-    border-radius: 12px !important;
+  .student-enrolled-programme-message {
+    padding:10px 12px; border:1px solid rgba(35,111,190,.22);
+    border-left:3px solid #2878c8; border-radius:10px;
+    color:var(--text,#263445); background:rgba(35,111,190,.07);
+    font-size:.72rem; line-height:1.45;
   }
-  #programViewPage .course-card-img-wrapper,
-  #programCourseViewPage .course-card-img-wrapper {
-    height: clamp(92px, 14vw, 132px) !important;
-  }
-  #programViewPage .course-card-body,
-  #programCourseViewPage .course-card-body {
-    padding: 10px !important;
-  }
-  #programViewPage .student-program-course-title,
-  #programCourseViewPage h4 {
-    font-size: .88rem !important;
-    line-height: 1.3 !important;
-    overflow-wrap: anywhere;
-  }
-  #programViewPage .student-program-course-details,
-  #programViewPage .student-program-course-access,
-  #programViewPage .student-course-price-tag {
-    font-size: .7rem !important;
-  }
-  #programCourseViewPage .course-card-body *,
-  #courseDetailPage .course-card-body * {
-    overflow-wrap: anywhere;
-  }
-  #courseDetailPage .course-hero,
-  #courseDetailPage .course-detail-hero {
-    padding: 12px !important;
-    gap: 10px !important;
-  }
-  #courseDetailPage h1, #courseDetailPage h2,
-  #courseDetailPage h3, #courseDetailPage h4 {
-    line-height: 1.25 !important;
-    overflow-wrap: anywhere;
-  }
-  #programViewPage .btn-outline, #programCourseViewPage .btn-outline,
-  #courseDetailPage .btn-outline {
-    padding: 7px 12px !important;
-    font-size: .75rem !important;
-    border-radius: 9px !important;
-  }
-  /* The public programme catalogue is not a student home destination. */
-  #allProgramsPage { display: none !important; }
-  .utom-enrolled-program-card {
-    position: relative;
-    display: flex;
-    align-items: stretch;
-    width: 100%;
-    min-height: 142px;
-    margin: 12px 0 16px;
-    padding: 0;
-    overflow: hidden;
-    border: 0;
-    border-radius: 17px;
-    color: #fff;
-    text-align: left;
-    cursor: pointer;
-    background:
-      linear-gradient(105deg, rgba(24,30,39,.96) 0%, rgba(35,43,54,.91) 58%, rgba(180,91,15,.82) 100%);
-    box-shadow: 0 7px 22px rgba(0,0,0,.14);
-    isolation: isolate;
-  }
-  .utom-enrolled-program-card::before {
-    content: "";
-    position: absolute;
-    inset: 0;
-    z-index: -1;
-    background:
-      radial-gradient(circle at 88% 12%, rgba(255,190,75,.34), transparent 33%),
-      linear-gradient(135deg, transparent 48%, rgba(255,255,255,.08));
-  }
-  .utom-enrolled-program-card .uep-art {
-    display: grid;
-    place-items: center;
-    flex: 0 0 clamp(82px, 15vw, 142px);
-    min-height: 142px;
-    color: #fff;
-    background: linear-gradient(145deg, #f5a623, #d96b13);
-    font-size: clamp(1.8rem, 4vw, 3rem);
-  }
-  .utom-enrolled-program-card .uep-copy {
-    display: flex;
-    flex: 1;
-    min-width: 0;
-    flex-direction: column;
-    justify-content: center;
-    gap: 5px;
-    padding: 13px clamp(12px, 2vw, 22px);
-  }
-  .utom-enrolled-program-card .uep-kicker {
-    color: #ffc36a;
-    font-size: .62rem;
-    font-weight: 850;
-    letter-spacing: .13em;
-    text-transform: uppercase;
-  }
-  .utom-enrolled-program-card .uep-title {
-    color: #fff;
-    font-size: clamp(.9rem, 1.7vw, 1.22rem);
-    font-weight: 850;
-    line-height: 1.3;
-    overflow-wrap: anywhere;
-  }
-  .utom-enrolled-program-card .uep-meta {
-    color: rgba(255,255,255,.78);
-    font-size: .72rem;
-    line-height: 1.4;
-    overflow-wrap: anywhere;
-  }
-  .utom-enrolled-program-card .uep-open {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    width: fit-content;
-    margin-top: 4px;
-    padding: 6px 10px;
-    border-radius: 7px;
-    color: #222;
-    background: #ffbd55;
-    font-size: .68rem;
-    font-weight: 800;
-  }
-  .utom-enrolled-program-card .uep-arrow {
-    align-self: center;
-    padding: 0 14px;
-    color: #ffc36a;
-    font-size: 1rem;
-  }
-  .utom-enrolled-program-card:focus-visible {
-    outline: 3px solid #ffb74d;
-    outline-offset: 3px;
-  }
-  .utom-enrolled-program-card.uep-unavailable {
-    cursor: default;
-    opacity: .9;
-  }
-  .utom-program-notice {
-    margin: 10px 0;
-    padding: 11px 13px;
-    border: 1px solid var(--border-color, #ddd);
-    border-radius: 10px;
-    color: var(--text, #333);
-    background: var(--card-bg, #fff);
-    font-size: .78rem;
-    line-height: 1.45;
-  }
-  .utom-program-notice strong { display:block; margin-bottom:3px; }
-  @media (max-width: 600px) {
-    .utom-enrolled-program-card { min-height: 118px; border-radius: 13px; }
-    .utom-enrolled-program-card .uep-art { min-height: 118px; flex-basis: 70px; font-size: 1.7rem; }
-    .utom-enrolled-program-card .uep-copy { padding: 10px; gap: 4px; }
-    .utom-enrolled-program-card .uep-kicker { font-size: .56rem; }
-    .utom-enrolled-program-card .uep-title { font-size: .83rem; }
-    .utom-enrolled-program-card .uep-meta { font-size: .65rem; }
-    .utom-enrolled-program-card .uep-open { font-size: .62rem; padding: 5px 8px; }
-    .utom-enrolled-program-card .uep-arrow { padding: 0 9px; }
-    #programViewPage, #programCourseViewPage, #courseDetailPage { padding: 9px !important; }
-    #programViewPage .program-view-hero { flex-wrap: wrap; }
-    #programViewPage .pv-price-badge { position: static !important; margin-left: auto; }
+  .student-enrolled-programme-message strong { display:block; margin-bottom:2px; }
+  .home-stats-row .home-stat-label { font-size:clamp(.58rem,1vw,.7rem); }
+  .home-stats-row .home-stat-value { font-size:clamp(1rem,2vw,1.35rem); }
+  @media(max-width:600px) {
+    .student-enrolled-programme-card { min-height:78px; border-radius:11px; }
+    .student-enrolled-programme-icon { flex-basis:57px; font-size:1.35rem; }
+    .student-enrolled-programme-copy { padding:8px 9px; gap:2px; }
+    .student-enrolled-programme-eyebrow { font-size:.53rem; }
+    .student-enrolled-programme-title { font-size:.75rem; }
+    .student-enrolled-programme-meta { font-size:.6rem; }
+    .student-enrolled-programme-action { font-size:.59rem; }
+    .student-enrolled-programme-arrow { flex-basis:26px; }
   }
 </style>
 
-<script id="utom-enrolled-programme-registration-binding">
+
+<style id="utom-student-learning-ui-refresh">
+/* UTOM STUDENT LEARNING UI — compact, responsive, page-based layout */
+:root {
+  --utom-ui-gap: clamp(8px, 1.15vw, 14px);
+  --utom-ui-radius: 14px;
+  --utom-ui-shadow: 0 5px 18px rgba(20, 35, 65, .075);
+}
+.app-content { scroll-behavior: smooth; }
+.page-container.full-page-container {
+  width: min(100%, 1180px);
+  margin-inline: auto;
+  padding: clamp(10px, 1.4vw, 18px) clamp(10px, 1.7vw, 22px) 28px;
+}
+.home-discovery-panel {
+  padding: clamp(13px, 2vw, 22px) !important;
+  border-radius: 18px !important;
+  margin: 8px 0 12px !important;
+  min-height: 0 !important;
+}
+.home-discovery-copy h1 { font-size: clamp(1.12rem, 2vw, 1.65rem) !important; line-height: 1.18; }
+.home-discovery-copy p { font-size: clamp(.72rem, 1vw, .86rem) !important; line-height: 1.45; }
+.home-stats-row { gap: 8px !important; margin-top: 12px !important; }
+.home-stat-card { min-width: 0 !important; padding: 8px 9px !important; border-radius: 11px !important; }
+.home-stat-value { font-size: clamp(1rem, 1.5vw, 1.25rem) !important; }
+.home-stat-label { font-size: .64rem !important; }
+.student-enrolled-programme-mount { margin: 10px 0 16px !important; }
+.student-enrolled-programme-card {
+  width: 100%; min-height: 104px; display: flex; align-items: center; gap: 12px;
+  padding: clamp(12px, 1.7vw, 19px) !important; border: 1px solid rgba(255,255,255,.22);
+  border-radius: 16px !important; text-align: left; cursor: pointer;
+  background: linear-gradient(118deg, #142d56 0%, #1d4b83 54%, #246da0 100%) !important;
+  color: #fff !important; box-shadow: 0 9px 22px rgba(19,57,103,.20) !important;
+  transition: transform .18s ease, box-shadow .18s ease;
+}
+.student-enrolled-programme-card:hover { transform: translateY(-2px); box-shadow: 0 13px 27px rgba(19,57,103,.25) !important; }
+.student-enrolled-programme-icon {
+  flex: 0 0 48px !important; width: 48px !important; height: 48px !important;
+  display: grid; place-items: center; border-radius: 13px;
+  color: #183b65 !important; background: #fff !important; font-size: 1.25rem !important;
+}
+.student-enrolled-programme-copy { min-width: 0; display: flex; flex: 1; flex-direction: column; gap: 3px; }
+.student-enrolled-programme-eyebrow { color: #c8e5ff !important; font-size: .59rem !important; letter-spacing: .11em; font-weight: 800; }
+.student-enrolled-programme-title { color: #fff !important; font-size: clamp(.88rem, 1.5vw, 1.14rem) !important; line-height: 1.25; font-weight: 850 !important; overflow-wrap: anywhere; }
+.student-enrolled-programme-meta { color: #dceeff !important; font-size: .68rem !important; }
+.student-enrolled-programme-action { color: #ffe0a3 !important; font-size: .68rem !important; font-weight: 800; margin-top: 3px; }
+.student-enrolled-programme-arrow { color: #fff !important; font-size: 1rem; }
+.student-enrolled-programme-message { border-radius: 12px; padding: 13px 15px; font-size: .76rem; line-height: 1.45; }
+.utom-feature-section { margin-top: 12px !important; }
+.utom-feature-heading h2 { font-size: clamp(.95rem, 1.4vw, 1.2rem) !important; }
+.utom-feature-heading p { font-size: .72rem !important; }
+.all-programs-page { display: none !important; }
+.all-programs-page[aria-hidden="false"] { display: none !important; }
+/* Program and course hierarchy: full-page content, never a floating dialog. */
+#programViewPage, #programCourseViewPage, #subjectTopicsPage, #topicViewPage {
+  min-height: 100%; width: 100%;
+}
+#programViewHero, #programCourseViewHero { margin: 8px 0 14px; }
+.program-view-hero {
+  display: grid !important; grid-template-columns: minmax(84px, 150px) minmax(0,1fr) !important;
+  align-items: center; gap: clamp(10px, 1.6vw, 18px) !important;
+  padding: clamp(11px, 1.6vw, 18px) !important; border-radius: 15px !important;
+  box-shadow: var(--utom-ui-shadow) !important; min-height: 0 !important;
+}
+.program-view-hero .pv-image { width: 100% !important; height: clamp(82px, 12vw, 132px) !important; object-fit: cover; border-radius: 11px !important; }
+.program-view-hero .pv-info h2 { font-size: clamp(.98rem, 1.7vw, 1.35rem) !important; line-height: 1.2; margin-bottom: 4px !important; }
+.program-view-hero .pv-desc { font-size: .72rem !important; line-height: 1.45; }
+.program-view-hero .pv-meta { display: flex; flex-wrap: wrap; gap: 6px 12px; font-size: .67rem !important; margin-top: 7px !important; }
+#programViewPage > h2, #programCourseViewPage > h2 { font-size: clamp(.9rem, 1.4vw, 1.12rem) !important; margin: 10px 0 !important; }
+.program-courses-grid, #programCourseSubjectsGrid, .program-courses-grid {
+  display: grid !important; grid-template-columns: repeat(auto-fill, minmax(min(100%, 205px), 1fr)) !important;
+  gap: var(--utom-ui-gap) !important; align-items: stretch;
+}
+.student-program-course-card, .subject-card-wrapper {
+  min-width: 0; border-radius: 13px !important; overflow: hidden;
+  box-shadow: var(--utom-ui-shadow) !important; transition: transform .16s ease, box-shadow .16s ease;
+}
+.student-program-course-card:hover, .subject-card-wrapper:hover { transform: translateY(-2px); }
+.course-card-img-wrapper { height: clamp(82px, 10vw, 118px) !important; min-height: 0 !important; }
+.course-card-body { padding: 10px 11px !important; gap: 5px !important; }
+.student-program-course-title, .course-card-body h4 { font-size: .86rem !important; line-height: 1.25 !important; }
+.student-program-course-description, .course-card-body p { font-size: .68rem !important; line-height: 1.4 !important; }
+.student-program-course-details, .course-card-meta { font-size: .65rem !important; }
+.student-course-price-tag { padding: 6px 8px !important; margin-top: 5px !important; border-radius: 8px !important; }
+.student-course-price-tag strong { font-size: .78rem !important; }
+.course-status-badge { font-size: .61rem !important; padding: 4px 8px !important; }
+.page-container button.btn-outline, .page-container button.btn-primary {
+  font-size: .73rem !important; padding: 7px 12px !important; border-radius: 9px !important;
+}
+/* Keep checkout and forms in normal page flow rather than detached floating panels. */
+.full-page-container .payment-page, .full-page-container .checkout-page,
+#paymentPage, #programPaymentPage { width: 100%; max-width: 100%; }
+@media (min-width: 900px) {
+  .app-content { padding-inline: clamp(12px, 2vw, 26px); }
+  .home-discovery-panel { display: grid; grid-template-columns: minmax(0,1fr) auto; }
+  .home-stats-row { grid-column: 1 / -1; max-width: 620px; }
+  .student-enrolled-programme-card { max-width: 920px; }
+}
+@media (max-width: 600px) {
+  .page-container.full-page-container { padding: 8px 9px 22px !important; }
+  .home-discovery-panel { padding: 12px !important; border-radius: 13px !important; }
+  .home-discovery-mark { display: none !important; }
+  .home-stats-row { grid-template-columns: repeat(3, minmax(0,1fr)) !important; }
+  .home-stat-card { padding: 7px 5px !important; }
+  .student-enrolled-programme-card { min-height: 90px; gap: 9px; padding: 10px !important; border-radius: 12px !important; }
+  .student-enrolled-programme-icon { flex-basis: 39px !important; width: 39px !important; height: 39px !important; font-size: 1rem !important; }
+  .student-enrolled-programme-title { font-size: .82rem !important; }
+  .student-enrolled-programme-meta { font-size: .61rem !important; }
+  .student-enrolled-programme-action { font-size: .61rem !important; }
+  .program-view-hero { grid-template-columns: 76px minmax(0,1fr) !important; padding: 9px !important; gap: 9px !important; }
+  .program-view-hero .pv-image { height: 76px !important; border-radius: 9px !important; }
+  .program-view-hero .pv-info h2 { font-size: .9rem !important; }
+  .program-view-hero .pv-desc { font-size: .65rem !important; }
+  .program-courses-grid, #programCourseSubjectsGrid { grid-template-columns: repeat(2, minmax(0,1fr)) !important; gap: 8px !important; }
+  .course-card-img-wrapper { height: 76px !important; }
+  .course-card-body { padding: 8px !important; }
+  .student-program-course-title, .course-card-body h4 { font-size: .76rem !important; }
+  .student-program-course-description, .course-card-body p { font-size: .62rem !important; }
+}
+@media (max-width: 360px) {
+  .program-courses-grid, #programCourseSubjectsGrid { grid-template-columns: 1fr !important; }
+  .home-stat-label { font-size: .57rem !important; }
+}
+</style>
+
+<script id="utom-registration-driven-home-logic">
 (function () {
   'use strict';
+  if (window.__utomRegistrationDrivenHomeV3) return;
+  window.__utomRegistrationDrivenHomeV3 = true;
 
-  if (window.__utomEnrolledProgrammeRegistrationBindingV2) return;
-  window.__utomEnrolledProgrammeRegistrationBindingV2 = true;
+  const $ = id => document.getElementById(id);
+  const clean = value => String(value == null ? '' : value).trim();
+  const norm = value => clean(value).toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+  const esc = value => typeof escapeHtml === 'function'
+    ? escapeHtml(clean(value))
+    : clean(value).replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
 
-  const byId = id => document.getElementById(id);
-  const text = value => String(value == null ? '' : value).trim();
-  const normal = value => text(value).toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
-  const escape = value => typeof escapeHtml === 'function'
-    ? escapeHtml(text(value))
-    : text(value).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  let setupCache = null;
+  let setupPromise = null;
+  let currentEnrolledContext = null;
+  let renderQueued = false;
 
-  let registrationSetup = null;
-  let registrationSetupPromise = null;
-  let resolvedLearner = null;
-  let refreshQueued = false;
-
-  function firstValue() {
-    for (const value of arguments) {
-      if (value !== undefined && value !== null && text(value) !== '') return value;
-    }
-    return '';
-  }
-
-  function objectName(value) {
-    if (value && typeof value === 'object') return firstValue(value.name, value.title, value.label, value.value);
-    return value || '';
-  }
-
-  function asRecords(value) {
+  function records(value) {
     if (!value || typeof value !== 'object') return [];
-    return Object.entries(value).map(([id, item]) => {
-      if (item && typeof item === 'object') return { id: firstValue(item.id, id), ...item };
-      return { id, name: item };
-    }).filter(item => item && item.id);
+    return Object.entries(value).map(([id, item]) =>
+      item && typeof item === 'object' ? { id: clean(item.id || id), ...item } : { id, name: item }
+    );
   }
 
-  async function loadRegistrationSetup() {
-    if (registrationSetup) return registrationSetup;
-    if (registrationSetupPromise) return registrationSetupPromise;
-    registrationSetupPromise = (async () => {
-      try {
-        if (typeof db === 'undefined' || typeof ref !== 'function' || typeof get !== 'function') {
-          return {};
-        }
-        const snapshot = await get(ref(db, 'system/registrationSetup'));
-        registrationSetup = snapshot.val() || {};
-      } catch (error) {
-        console.warn('[UTOM] Registration setup lookup failed:', error);
-        registrationSetup = {};
-      }
-      return registrationSetup;
-    })();
-    return registrationSetupPromise;
+  function displayName(value) {
+    if (value && typeof value === 'object') return clean(value.name || value.title || value.label || value.value);
+    return clean(value);
   }
 
-  function findRegistrationProgram(setup, collegeId, programId, programName, programCode) {
-    const colleges = setup.colleges || {};
-    const college = colleges[collegeId] || asRecords(colleges).find(c =>
-      normal(c.name || c.collegeName) === normal(firstValue(window.userData?.customFields?.collegeName, window.userData?.collegeName))
-    ) || null;
-
-    let registrationProgram = null;
-    if (college && college.programs) {
-      registrationProgram = college.programs[programId] || null;
-      if (!registrationProgram && programCode) {
-        registrationProgram = Object.values(college.programs).find(p =>
-          normal(p.code || p.programCode) === normal(programCode)
-        ) || null;
-      }
-      if (!registrationProgram && programName) {
-        registrationProgram = Object.values(college.programs).find(p =>
-          normal(p.name || p.title) === normal(programName)
-        ) || null;
-      }
-    }
-    return { college, registrationProgram };
+  async function getSetup() {
+    if (setupCache) return setupCache;
+    if (setupPromise) return setupPromise;
+    setupPromise = get(ref(db, 'system/registrationSetup'))
+      .then(snapshot => {
+        setupCache = snapshot.val() || {};
+        return setupCache;
+      })
+      .catch(error => {
+        console.warn('[UTOM] Could not read registration setup for home:', error);
+        setupCache = {};
+        return setupCache;
+      });
+    return setupPromise;
   }
 
-  function matchCatalogueProgram(profile, catalogue) {
-    const programs = Array.isArray(catalogue) ? catalogue : [];
-    if (!programs.length) return null;
+  function getStudentRecord() {
+    // `userData` is populated by the existing authenticated student profile listener.
+    return (typeof userData !== 'undefined' && userData && typeof userData === 'object')
+      ? userData : {};
+  }
 
-    const exactId = programs.find(p => String(p.id) === String(profile.programId));
+  function findCatalogueProgram(registration) {
+    const catalogue = Array.isArray(allPrograms) ? allPrograms : [];
+    if (!catalogue.length) return null;
+
+    const exactId = catalogue.find(item => clean(item.id) === clean(registration.programId));
     if (exactId) return exactId;
 
-    const code = normal(profile.programCode);
-    const name = normal(profile.programName);
-    const qualification = normal(profile.qualificationName);
-    const collegeName = normal(profile.collegeName);
-    const collegeCode = normal(profile.collegeCode);
-
-    let candidates = programs.filter(p => {
-      const pCode = normal(p.code || p.programCode || p.classCode);
-      const pName = normal(p.name || p.title || p.programName);
-      const pQualification = normal(p.qualificationName || p.qualification || p.level);
-      const pCollegeName = normal(p.collegeName || p.institutionName);
-      const pCollegeCode = normal(p.collegeCode || p.centerCode || p.tva);
-      const codeMatch = code && pCode === code;
-      const nameMatch = name && pName === name;
-      const qualificationMatch = !qualification || !pQualification || pQualification === qualification;
-      const collegeMatch = (!collegeName || !pCollegeName || pCollegeName === collegeName) &&
-                           (!collegeCode || !pCollegeCode || pCollegeCode === collegeCode);
-      return (codeMatch || nameMatch) && qualificationMatch && collegeMatch;
+    const expectedName = norm(registration.programName);
+    const expectedQualificationId = clean(registration.qualificationId);
+    let matches = catalogue.filter(item => {
+      const sameName = expectedName && norm(item.name || item.title || item.programName) === expectedName;
+      const catalogueQualificationId = clean(item.qualificationId);
+      const sameQualification = !expectedQualificationId ||
+        !catalogueQualificationId || catalogueQualificationId === expectedQualificationId;
+      return sameName && sameQualification;
     });
+    if (matches.length === 1) return matches[0];
 
-    if (candidates.length === 1) return candidates[0];
-
-    // A catalogue may not duplicate registration metadata. Only use a unique
-    // exact programme-name match, and never choose an arbitrary first result.
-    candidates = programs.filter(p => name && normal(p.name || p.title || p.programName) === name);
-    if (candidates.length === 1) return candidates[0];
+    // If programme names are duplicated, do not select an arbitrary catalogue item.
+    // Registration setup has no catalogue-program ID in this schema, so ambiguity
+    // must be surfaced rather than granting the wrong programme.
     return null;
   }
 
-  async function resolveLearnerProgramme(force) {
-    if (resolvedLearner && !force) return resolvedLearner;
-    const activeUserData = (typeof userData !== 'undefined' && userData && typeof userData === 'object') ? userData : (window.userData || {});
-    const user = activeUserData;
-    const custom = user.customFields && typeof user.customFields === 'object' ? user.customFields : {};
-    const setup = await loadRegistrationSetup();
+  async function resolveEnrolledContext() {
+    const record = getStudentRecord();
+    const custom = record.customFields && typeof record.customFields === 'object'
+      ? record.customFields : {};
+    const setup = await getSetup();
 
-    const qualificationId = text(firstValue(custom.qualificationId, user.qualificationId));
-    const collegeId = text(firstValue(custom.collegeId, user.collegeId));
-    const programId = text(firstValue(custom.programId, user.programId, user.enrolledProgramId));
-    const rawQualification = objectName(firstValue(
-      custom.qualificationName, custom.qualification, custom.qualificationTitle,
-      user.qualificationName, user.qualification, user.qualificationTitle
-    ));
-    const rawCollegeName = text(firstValue(
-      custom.collegeName, custom.college, user.collegeName, user.college,
-      user.institutionName
-    ));
-    const rawProgramName = objectName(firstValue(
-      custom.programName, custom.program, user.programName, user.enrolledProgramName,
-      typeof user.program === 'object' ? user.program : ''
-    ));
-    const rawProgramCode = text(firstValue(custom.programCode, user.programCode));
-    const found = findRegistrationProgram(setup, collegeId, programId, rawProgramName, rawProgramCode);
-    const college = found.college || {};
-    const regProgram = found.registrationProgram || {};
+    const qualificationId = clean(custom.qualificationId || record.qualificationId);
+    const collegeId = clean(custom.collegeId || record.collegeId);
+    const programId = clean(custom.programId || record.programId);
+
     const qualifications = setup.qualifications || {};
-    const qualification = qualifications[qualificationId] ||
-      asRecords(qualifications).find(q => normal(q.name || q.title) === normal(rawQualification)) || {};
-    const qualificationName = text(firstValue(
-      rawQualification, qualification.name, qualification.title,
-      regProgram.qualificationName, regProgram.level
-    ));
-    const collegeName = text(firstValue(rawCollegeName, college.name, college.collegeName, college.title));
-    const collegeCode = text(firstValue(
-      custom.collegeCode, custom.centerCode, user.collegeCode, user.centerCode,
-      college.centerCode, college.code
-    ));
-    const programName = text(firstValue(rawProgramName, regProgram.name, regProgram.title));
-    const programCode = text(firstValue(rawProgramCode, regProgram.code, regProgram.programCode));
-    const catalogueProgram = matchCatalogueProgram({
+    const colleges = setup.colleges || {};
+    const qualificationRow = qualifications[qualificationId] ||
+      records(qualifications).find(row => norm(row.name || row.title) === norm(
+        custom.qualificationName || custom.qualification || record.qualificationName || record.qualification
+      )) || {};
+
+    const collegeRow = colleges[collegeId] || {};
+    const registrationPrograms = collegeRow.programs || {};
+    const registrationProgram = registrationPrograms[programId] ||
+      records(registrationPrograms).find(row =>
+        (custom.programCode && norm(row.code || row.programCode) === norm(custom.programCode)) ||
+        (custom.programName && norm(row.name || row.title) === norm(custom.programName))
+      ) || {};
+
+    const qualificationName = clean(
+      custom.qualificationName || displayName(custom.qualification) ||
+      qualificationRow.name || qualificationRow.title || record.qualificationName
+    );
+    const collegeName = clean(
+      custom.collegeName || displayName(custom.college) ||
+      collegeRow.name || collegeRow.collegeName || collegeRow.title || record.collegeName
+    );
+    const collegeCode = clean(
+      custom.collegeCode || custom.centerCode || record.collegeCode ||
+      record.centerCode || collegeRow.centerCode || collegeRow.code
+    );
+    const programName = clean(
+      custom.programName || displayName(custom.program) ||
+      registrationProgram.name || registrationProgram.title || record.programName
+    );
+    const programCode = clean(
+      custom.programCode || registrationProgram.code ||
+      registrationProgram.programCode || record.programCode
+    );
+
+    const registration = {
       qualificationId, qualificationName, collegeId, collegeName, collegeCode,
       programId, programName, programCode
-    }, (typeof allPrograms !== 'undefined' && Array.isArray(allPrograms)) ? allPrograms : (window.allPrograms || []));
-
-    resolvedLearner = {
-      qualificationId, qualificationName, collegeId, collegeName, collegeCode,
-      programId, programName, programCode, catalogueProgram,
-      registrationProgram: regProgram
     };
-    return resolvedLearner;
+    const catalogueProgram = findCatalogueProgram(registration);
+    currentEnrolledContext = { ...registration, registrationProgram, catalogueProgram };
+    return currentEnrolledContext;
   }
 
-  function cardMarkup(profile) {
-    const hasIdentity = !!(profile.qualificationName || profile.programName || profile.collegeName);
-    const program = profile.catalogueProgram;
-    const title = [profile.qualificationName, profile.programName].filter(Boolean).join(' · ');
-    const meta = [
-      profile.collegeName,
-      profile.collegeCode ? 'College code: ' + profile.collegeCode : '',
-      profile.programCode ? 'Programme code: ' + profile.programCode : ''
+  function countProgrammeContent(program) {
+    if (!program) return { courses: 0, subjects: 0, topics: 0 };
+    const courses = (Array.isArray(allProgramCourses) ? allProgramCourses : [])
+      .filter(course => String(course.programId || '') === String(program.id));
+    const courseIds = new Set(courses.map(course => String(course.id)));
+    const subjects = (Array.isArray(allCourses) ? allCourses : [])
+      .filter(subject => courseIds.has(String(subject.courseId || '')));
+    const subjectIds = new Set(subjects.map(subject => String(subject.id)));
+    const topics = (Array.isArray(allSubfolders) ? allSubfolders : [])
+      .filter(topic => subjectIds.has(String(topic.courseId || '')));
+    return { courses: courses.length, subjects: subjects.length, topics: topics.length };
+  }
+
+  function updateStat(id, value) {
+    const element = $(id);
+    if (element) element.textContent = String(value);
+  }
+
+  function renderProgrammeCard(context) {
+    const mount = $('studentEnrolledProgrammeMount');
+    if (!mount) return;
+
+    if (!context.qualificationName && !context.programName && !context.collegeName) {
+      mount.innerHTML = `<div class="student-enrolled-programme-message"><strong>Registered programme not found</strong>Your academic registration details have not loaded. Please check your Profile or contact UTOM support.</div>`;
+      return;
+    }
+
+    const qualification = clean(context.qualificationName);
+    const programme = clean(context.programName);
+    const programmeAlreadyQualified = qualification && norm(programme).startsWith(norm(qualification));
+    const programmeTitle = qualification && programme && !programmeAlreadyQualified
+      ? `${qualification} in ${programme}` : (programme || qualification || 'Your registered programme');
+    const title = context.collegeCode
+      ? `${programmeTitle} - ${context.collegeCode}` : programmeTitle;
+    const collegeLine = [
+      context.collegeName,
+      context.programCode ? `Programme code: ${context.programCode}` : ''
     ].filter(Boolean).join('  •  ');
 
-    if (!hasIdentity) {
-      return `<div class="utom-program-notice"><strong>Your enrolled programme</strong>Your registration details are not available yet. Open Profile and check that your qualification, college and programme have been saved to your student account.</div>`;
-    }
-    if (!program) {
-      return `<div class="utom-program-notice"><strong>${escape(title || 'Your registered programme')}</strong>${escape(meta)}<br>The programme is recorded in your registration profile, but its matching learning catalogue has not been found. Please contact UTOM support so the programme can be linked. No other programmes are displayed.</div>`;
+    if (!context.catalogueProgram) {
+      mount.innerHTML = `<div class="student-enrolled-programme-message"><strong>${esc(title || 'Your registered programme')}</strong>${esc(collegeLine)}<br>The registered programme is saved, but an exact matching learning programme could not be identified in the catalogue. No other programmes will be shown.</div>`;
+      return;
     }
 
-    const paid = Number(program.price || 0) > 0;
-    const access = typeof checkProgramAccess === 'function' ? checkProgramAccess(program) : !paid;
-    const pendingMap = (typeof pendingPrograms !== 'undefined' && pendingPrograms) ? pendingPrograms : window.pendingPrograms;
-    const pending = pendingMap && pendingMap[program.id] !== undefined;
-    const accessText = !paid || access ? 'Open your programme and courses' :
-      pending ? 'Payment submitted · awaiting approval' :
-      `Paid programme · ZMW ${Number(program.price || 0).toLocaleString('en-ZM', {minimumFractionDigits:2, maximumFractionDigits:2})}`;
+    const program = context.catalogueProgram;
+    const price = Number(program.price || 0);
+    const hasAccess = typeof checkProgramAccess === 'function' ? checkProgramAccess(program) : price === 0;
+    const pending = typeof pendingPrograms !== 'undefined' && pendingPrograms &&
+      pendingPrograms[program.id] !== undefined;
+    const actionLabel = price > 0 && pending ? 'Payment pending approval' :
+      price > 0 && !hasAccess ? `Paid programme · ZMW ${price.toFixed(2)}` :
+      'Open your programme and courses';
 
-    return `<button type="button" class="utom-enrolled-program-card" id="utomEnrolledProgrammeCard"
-      aria-label="Open your enrolled programme: ${escape(title)}" data-program-id="${escape(program.id)}">
-      <span class="uep-art" aria-hidden="true"><i class="fas fa-graduation-cap"></i></span>
-      <span class="uep-copy">
-        <span class="uep-kicker">YOUR ENROLLED PROGRAMME</span>
-        <span class="uep-title">${escape(title || program.name || 'My Programme')}</span>
-        <span class="uep-meta">${escape(meta)}</span>
-        <span class="uep-open">${escape(accessText)} <i class="fas fa-arrow-right"></i></span>
+    mount.innerHTML = `<button type="button" class="student-enrolled-programme-card" id="studentEnrolledProgrammeButton" aria-label="Open registered programme ${esc(title)}">
+      <span class="student-enrolled-programme-icon" aria-hidden="true"><i class="fas fa-graduation-cap"></i></span>
+      <span class="student-enrolled-programme-copy">
+        <span class="student-enrolled-programme-eyebrow">YOUR REGISTERED PROGRAMME</span>
+        <span class="student-enrolled-programme-title">${esc(title || program.name)}</span>
+        <span class="student-enrolled-programme-meta">${esc(collegeLine)}</span>
+        <span class="student-enrolled-programme-action">${esc(actionLabel)} <i class="fas fa-arrow-right"></i></span>
       </span>
-      <span class="uep-arrow" aria-hidden="true"><i class="fas fa-chevron-right"></i></span>
+      <span class="student-enrolled-programme-arrow" aria-hidden="true"><i class="fas fa-chevron-right"></i></span>
     </button>`;
-  }
 
-  async function renderEnrolledProgrammeCard() {
-    const oldButton = byId('openAllProgramsBtn');
-    const existingMount = byId('utomEnrolledProgrammeMount');
-    if (!oldButton && !existingMount) return;
-    const profile = await resolveLearnerProgramme(false);
-    const wrapper = existingMount || document.createElement('div');
-    wrapper.id = 'utomEnrolledProgrammeMount';
-    const signature = JSON.stringify({
-      qualification: profile.qualificationName, programme: profile.programName,
-      college: profile.collegeName, collegeCode: profile.collegeCode,
-      programId: profile.catalogueProgram?.id || '', price: profile.catalogueProgram?.price
-    });
-    if (wrapper.dataset.signature !== signature) {
-      wrapper.innerHTML = cardMarkup(profile);
-      wrapper.dataset.signature = signature;
-    }
-    if (oldButton && oldButton.parentNode) {
-      oldButton.replaceWith(wrapper);
-    } else if (!wrapper.isConnected) {
-      byId('homePage')?.appendChild(wrapper);
-    }
-    const card = byId('utomEnrolledProgrammeCard');
-    if (card && !card.dataset.bound) {
-      card.dataset.bound = '1';
-      card.addEventListener('click', () => {
-        const target = profile.catalogueProgram;
-        if (!target) return;
-        if (typeof window.openProgramView === 'function') {
-          window.openProgramView(target.id);
-        } else if (typeof showPage === 'function') {
-          showPage('programView', { programId: target.id });
+    $('studentEnrolledProgrammeButton')?.addEventListener('click', () => {
+      // A paid programme opens its payment flow immediately unless already approved.
+      if (price > 0 && !hasAccess) {
+        if (pending) {
+          if (typeof showPendingPaymentModalFromProgram === 'function') {
+            showPendingPaymentModalFromProgram(program.id);
+          } else {
+            showPage('programView', { programId: program.id });
+          }
+        } else if (typeof openProgramPayment === 'function') {
+          openProgramPayment(program.id);
+        } else {
+          showPage('programView', { programId: program.id });
         }
-      });
-    }
-  }
-
-  function refreshWhenReady() {
-    if (refreshQueued) return;
-    refreshQueued = true;
-    Promise.resolve().then(async () => {
-      refreshQueued = false;
-      try {
-        await renderEnrolledProgrammeCard();
-      } catch (error) {
-        console.warn('[UTOM] Could not render enrolled programme card:', error);
-      }
-    });
-  }
-
-  // Prevent the old "browse all programmes" route from exposing the catalogue.
-  document.addEventListener('click', function (event) {
-    const trigger = event.target && event.target.closest
-      ? event.target.closest('#openAllProgramsBtn, .all-programs-cta') : null;
-    if (!trigger) return;
-    event.preventDefault();
-    event.stopPropagation();
-    event.stopImmediatePropagation();
-    refreshWhenReady();
-  }, true);
-
-  // A direct route to the catalogue is redirected to the learner's own programme.
-  document.addEventListener('click', function (event) {
-    const trigger = event.target && event.target.closest
-      ? event.target.closest('[data-page="allPrograms"], #backFromAllProgramsBtn') : null;
-    if (!trigger) return;
-    event.preventDefault();
-    event.stopPropagation();
-    event.stopImmediatePropagation();
-    resolveLearnerProgramme(false).then(profile => {
-      if (profile.catalogueProgram && typeof window.openProgramView === 'function') {
-        window.openProgramView(profile.catalogueProgram.id);
-      } else {
-        refreshWhenReady();
-        if (typeof showPage === 'function') showPage('home');
-      }
-    });
-  }, true);
-
-  // Keep profile and registration details authoritative; catalogue IDs are
-  // matched against registration IDs first, then programme code/name metadata.
-  const originalProgramRenderer = window.renderProgramViewPage;
-  if (typeof originalProgramRenderer === 'function' && !window.__utomProgramRenderGuardV2) {
-    window.renderProgramViewPage = function (programId) {
-      const profile = resolvedLearner;
-      if (profile && profile.catalogueProgram &&
-          String(profile.catalogueProgram.id) !== String(programId)) {
-        if (typeof showPage === 'function') showPage('home');
-        refreshWhenReady();
         return;
       }
-      return originalProgramRenderer.apply(this, arguments);
-    };
-    window.__utomProgramRenderGuardV2 = true;
+      showPage('programView', { programId: program.id });
+    });
   }
 
-  // Refresh on login/data/catalogue updates and when the home page becomes visible.
-  const originalHomeRenderer = window.renderStudentHome;
-  if (typeof originalHomeRenderer === 'function' && !window.__utomHomeRenderBindingV2) {
-    window.renderStudentHome = async function () {
-      const result = await originalHomeRenderer.apply(this, arguments);
-      await resolveLearnerProgramme(true);
-      await renderEnrolledProgrammeCard();
+  async function renderRegistrationHome() {
+    const context = await resolveEnrolledContext();
+    const counts = countProgrammeContent(context.catalogueProgram);
+    updateStat('homeProgramsStat', counts.courses);
+    updateStat('homeFreeStat', counts.subjects);
+    updateStat('homePaidStat', counts.topics);
+    renderProgrammeCard(context);
+
+    const greeting = $('homeGreetingTitle');
+    if (greeting) {
+      const firstName = clean(getStudentRecord().firstName);
+      greeting.textContent = firstName ? `Welcome back, ${firstName}.` : 'Learn something great today.';
+    }
+    if (typeof initUtomFeatureCarousel === 'function') initUtomFeatureCarousel();
+  }
+
+  function queueRender() {
+    if (renderQueued) return;
+    renderQueued = true;
+    Promise.resolve().then(async () => {
+      renderQueued = false;
+      if (!$('homePage')?.classList.contains('active-page')) return;
+      try { await renderRegistrationHome(); }
+      catch (error) { console.error('[UTOM] Home programme refresh failed:', error); }
+    });
+  }
+
+  // Replace the original catalogue-wide home renderer with a registration-only renderer.
+  window.renderStudentHome = renderRegistrationHome;
+  renderStudentHome = renderRegistrationHome;
+
+  // Refresh counts as each existing real-time content feed arrives.
+  const wrapLoader = (name) => {
+    const original = window[name] || null;
+    if (typeof original !== 'function' || original.__utomHomeWrapped) return;
+    const wrapped = function () {
+      const result = original.apply(this, arguments);
+      if (result && typeof result.then === 'function') {
+        return result.then(value => { queueRender(); return value; });
+      }
+      queueRender();
       return result;
     };
-    window.__utomHomeRenderBindingV2 = true;
-  }
+    wrapped.__utomHomeWrapped = true;
+    window[name] = wrapped;
+  };
+  ['loadPrograms', 'loadProgramCourses', 'loadCourses', 'loadSubfolders'].forEach(wrapLoader);
 
-  if (typeof MutationObserver === 'function' && document.body) {
-    const observer = new MutationObserver(() => {
-      if (byId('homePage')?.classList.contains('active-page') &&
-          (byId('openAllProgramsBtn') || byId('utomEnrolledProgrammeMount'))) {
-        refreshWhenReady();
-      }
-    });
-    observer.observe(document.body, { childList: true, subtree: true });
-  }
+  // Remove catalogue-wide navigation from the home CTA if an old element is restored.
+  document.addEventListener('click', event => {
+    const old = event.target?.closest?.('#openAllProgramsBtn');
+    if (!old) return;
+    event.preventDefault();
+    event.stopPropagation();
+    event.stopImmediatePropagation();
+    queueRender();
+  }, true);
 
-  document.addEventListener('DOMContentLoaded', refreshWhenReady);
-  window.addEventListener('load', refreshWhenReady);
-  setTimeout(refreshWhenReady, 700);
-  setTimeout(refreshWhenReady, 1800);
-  setTimeout(refreshWhenReady, 3500);
+  // Keep the library page out of the student home navigation.
+  const libraryPage = $('allProgramsPage');
+  if (libraryPage) libraryPage.setAttribute('aria-hidden', 'true');
 
-  // Expose a safe refresh hook for the existing profile and auth listeners.
-  window.utomRefreshEnrolledProgramme = async function () {
-    resolvedLearner = null;
-    await resolveLearnerProgramme(true);
-    await renderEnrolledProgrammeCard();
+  document.addEventListener('DOMContentLoaded', queueRender);
+  window.addEventListener('load', queueRender);
+  setTimeout(queueRender, 800);
+  setTimeout(queueRender, 1800);
+  setTimeout(queueRender, 3500);
+
+  window.utomRefreshRegistrationHome = async function () {
+    setupCache = null;
+    setupPromise = null;
+    currentEnrolledContext = null;
+    await renderRegistrationHome();
   };
 })();
 </script>
