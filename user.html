@@ -25132,290 +25132,181 @@ console.log('✅ UTOM Student — dual-source assessments & payments ready (admi
 </script>
 
 
-<script id="utom-student-final-video-quiz-and-enrolled-program-fix">
-(function () {
-  "use strict";
-  if (window.__utomStudentFinalQuizProgramFixV2) return;
-  window.__utomStudentFinalQuizProgramFixV2 = true;
-
-  const el = id => document.getElementById(id);
-  const esc = value => typeof escapeHtml === "function"
-    ? escapeHtml(String(value == null ? "" : value))
-    : String(value == null ? "" : value).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-  const arr = value => Array.isArray(value) ? value :
-    (value && typeof value === "object" ? Object.keys(value).filter(k => value[k]) : []);
-
-  // The end-of-video choice is a real in-page modal, not a notification.
-  // Rewatch starts a fresh player instance so the ended handler is re-armed.
-  function showAfterVideoChoice(title) {
-    return new Promise(resolve => {
-      el("utomAfterVideoChoice")?.remove();
-      const overlay = document.createElement("div");
-      overlay.id = "utomAfterVideoChoice";
-      overlay.setAttribute("role", "alertdialog");
-      overlay.setAttribute("aria-modal", "true");
-      overlay.style.cssText = "position:fixed;inset:0;z-index:2147483647;display:flex;align-items:center;justify-content:center;padding:18px;background:rgba(7,12,23,.82);backdrop-filter:blur(7px);";
-      const panel = document.createElement("section");
-      panel.style.cssText = "box-sizing:border-box;width:min(470px,100%);padding:27px 23px 22px;border-radius:23px;background:var(--card-bg,#fff);color:var(--text,#182033);box-shadow:0 24px 90px rgba(0,0,0,.48);text-align:center;border:1px solid rgba(212,149,42,.35)";
-      const icon = document.createElement("div"); icon.textContent = "🎓"; icon.style.cssText = "font-size:42px;margin-bottom:8px";
-      const heading = document.createElement("h2"); heading.textContent = "VIDEO COMPLETED"; heading.style.cssText = "font-size:20px;font-weight:900;margin:0 0 9px";
-      const name = document.createElement("p"); name.textContent = title || "Your video quiz"; name.style.cssText = "font-weight:900;color:#c17d12;margin:0 0 12px;overflow-wrap:anywhere";
-      const message = document.createElement("p"); message.textContent = "Have you fully understood what has been taught and are you ready to take the quiz? You can start the quiz now or rewatch the complete video.";
-      message.style.cssText = "font-size:14px;line-height:1.65;margin:0 0 20px";
-      const actions = document.createElement("div"); actions.style.cssText = "display:grid;grid-template-columns:1fr 1fr;gap:10px";
-      const rewatch = document.createElement("button"); rewatch.type = "button"; rewatch.textContent = "↻ Rewatch video";
-      rewatch.style.cssText = "padding:13px 10px;border:1px solid #d4952a;border-radius:12px;background:#fff;color:#9a620b;font-weight:900;cursor:pointer";
-      const ready = document.createElement("button"); ready.type = "button"; ready.textContent = "I'm ready — Start quiz";
-      ready.style.cssText = "padding:13px 10px;border:0;border-radius:12px;background:linear-gradient(135deg,#f2ae37,#d17b08);color:#fff;font-weight:900;cursor:pointer";
-      const finish = choice => { overlay.remove(); resolve(choice); };
-      rewatch.addEventListener("click", () => finish("rewatch"), {once:true});
-      ready.addEventListener("click", () => finish("quiz"), {once:true});
-      actions.append(rewatch, ready); panel.append(icon, heading, name, message, actions);
-      overlay.appendChild(panel); document.body.appendChild(overlay);
-      ready.focus();
-    });
+<style id="utom-final-video-program-polish">
+.video-card .video-thumb-wrapper{position:relative}
+.utom-video-quiz-q{position:absolute;right:10px;top:10px;z-index:12;width:31px;height:31px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(145deg,#ffad35,#e87508);color:#fff;border:2px solid #fff;box-shadow:0 4px 12px #0005;font-size:15px;font-weight:1000;line-height:1}
+.utom-video-quiz-q::after{content:"";position:absolute;inset:-4px;border:1px solid #f59e0b;border-radius:50%;opacity:.45}
+#utomVideoQuizDecision{position:fixed;inset:0;z-index:2147483647;display:flex;align-items:center;justify-content:center;padding:18px;background:rgba(7,12,23,.82);backdrop-filter:blur(6px)}
+#utomVideoQuizDecision .vq-panel{box-sizing:border-box;width:min(460px,100%);padding:28px 24px 22px;border-radius:24px;background:var(--card-bg,#fff);color:var(--text,#172033);border:1px solid rgba(226,150,32,.35);box-shadow:0 25px 90px #0007;text-align:center}
+#utomVideoQuizDecision .vq-icon{font-size:42px;margin-bottom:8px}
+#utomVideoQuizDecision h2{font-size:20px;margin:0 0 10px;font-weight:900}
+#utomVideoQuizDecision p{font-size:14px;line-height:1.65;margin:0 0 20px}
+#utomVideoQuizDecision button{width:100%;border:0;border-radius:13px;padding:14px 16px;font-size:14px;font-weight:900;cursor:pointer}
+#utomVideoQuizDecision .vq-ready{background:linear-gradient(135deg,#f5a623,#e87912);color:white}
+#utomVideoQuizDecision .vq-rewatch{margin-top:10px;background:transparent;border:1px solid #d9952c;color:#b66e08}
+#programViewPage .utom-my-program-tools{margin:10px 0 16px;padding:17px;border-radius:18px;background:linear-gradient(135deg,rgba(245,158,11,.12),rgba(249,115,22,.06));border:1px solid rgba(217,149,44,.25)}
+#programViewPage .utom-my-program-tools .umt-kicker{font-size:10px;font-weight:900;letter-spacing:.13em;color:#b87512}
+#programViewPage .utom-my-program-tools h3{margin:5px 0 12px;font-size:18px;font-weight:900;color:var(--text)}
+#programViewPage .utom-course-search{display:flex;gap:9px;align-items:center;background:var(--card-bg,#fff);border:1px solid rgba(148,163,184,.35);border-radius:13px;padding:4px 12px}
+#programViewPage .utom-course-search input{flex:1;min-width:0;border:0;outline:0;background:transparent;color:var(--text);padding:10px 2px;font-size:14px}
+#openAllProgramsBtn.utom-my-program-cta{border:0!important;border-radius:20px!important;padding:16px 18px!important;background:linear-gradient(120deg,#fff7e6,#fff)!important;box-shadow:0 10px 28px rgba(164,93,10,.14)!important;border:1px solid rgba(217,149,44,.28)!important;display:flex!important;align-items:center!important;gap:13px!important;text-align:left!important;width:100%!important}
+#openAllProgramsBtn.utom-my-program-cta .all-programs-cta-icon{width:48px;height:48px;flex:0 0 48px;border-radius:15px;background:linear-gradient(135deg,#f59e0b,#ea580c);color:white;display:grid;place-items:center;font-size:20px}
+#openAllProgramsBtn.utom-my-program-cta strong{display:block;color:#7c3d06;font-size:14px;line-height:1.35}
+#openAllProgramsBtn.utom-my-program-cta small{display:block;color:#9a6a35;font-size:11px;line-height:1.5;margin-top:3px}
+</style>
+<script id="utom-final-video-program-logic">
+(function(){
+'use strict';
+const $=id=>document.getElementById(id);
+const clean=v=>String(v??'').trim().toLowerCase();
+const esc=v=>typeof escapeHtml==='function'?escapeHtml(String(v??'')):String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function showDecision(title){
+ return new Promise(resolve=>{
+  $('utomVideoQuizDecision')?.remove();
+  const overlay=document.createElement('div');overlay.id='utomVideoQuizDecision';overlay.setAttribute('role','alertdialog');overlay.setAttribute('aria-modal','true');
+  const panel=document.createElement('section');panel.className='vq-panel';
+  panel.innerHTML='<div class="vq-icon">🎓</div><h2>VIDEO COMPLETED</h2><p><strong>'+esc(title||'Your video quiz')+'</strong><br><br>Have you fully understood what has been taught? You can proceed to the quiz or rewatch the video before attempting it.</p><button type="button" class="vq-ready">I AM READY — START QUIZ</button><button type="button" class="vq-rewatch">REWATCH VIDEO</button>';
+  const finish=choice=>{overlay.remove();resolve(choice)};
+  panel.querySelector('.vq-ready').onclick=()=>finish('quiz');
+  panel.querySelector('.vq-rewatch').onclick=()=>finish('rewatch');
+  overlay.addEventListener('click',e=>{if(e.target===overlay)e.preventDefault()});
+  overlay.appendChild(panel);document.body.appendChild(overlay);panel.querySelector('.vq-ready').focus();
+ });
+}
+async function findQuiz(video){
+ if(typeof window._utomFindAdminLinkedVideoQuiz==='function')return await window._utomFindAdminLinkedVideoQuiz(video);
+ if(typeof window._utomGetLinkedQuiz==='function')return await window._utomGetLinkedQuiz(video);
+ return null;
+}
+async function afterVideo(video,stop){
+ try{
+  stop?.();
+  const quiz=await findQuiz(video);
+  if(typeof _utomSaveProgress==='function')await _utomSaveProgress(video.id,{watchedPercent:100,completed:true,completedAt:Date.now()});
+  if(!quiz){if(typeof _utomRefreshLearningVideoLocks==='function')_utomRefreshLearningVideoLocks();return}
+  const choice=await showDecision(quiz.title||'Video quiz');
+  if(choice==='rewatch'){
+   if(typeof _utomSaveProgress==='function')await _utomSaveProgress(video.id,{watchedPercent:0,watchedSeconds:0,completed:false,rewatchRequestedAt:Date.now()});
+   if(typeof window.playVideoInPlayer==='function')setTimeout(()=>window.playVideoInPlayer(video),180);
+   return;
   }
+  if(typeof window._utomOpenLearningQuiz==='function')await window._utomOpenLearningQuiz(quiz,{required:true,video});
+  else if(typeof _utomOpenLearningQuiz==='function')await _utomOpenLearningQuiz(quiz,{required:true,video});
+  else if(typeof addNotification==='function')addNotification('danger','The quiz could not be opened. Please reload the portal.');
+ }catch(err){console.error('UTOM video quiz completion flow failed',err);if(typeof addNotification==='function')addNotification('danger','The video quiz could not be opened. Please try again.')}
+}
+window._utomQuizAfterVideo=afterVideo;
+try{_utomQuizAfterVideo=afterVideo}catch(_){}
 
-  // All native / YouTube / Vimeo binders call this shared function on ended.
-  // This replaces the old immediate auto-launch behavior.
-  window._utomQuizAfterVideo = async function (video, stop) {
-    if (!video) return;
-    stop && stop();
-    await _utomSaveProgress(video.id, {
-      watchedPercent: 100, completed: true, completedAt: Date.now()
-    });
-    const finder = window._utomFindAdminLinkedVideoQuiz || window._utomGetLinkedQuiz;
-    const quiz = typeof finder === "function" ? await finder(video) : null;
-    if (!quiz) {
-      if (typeof _utomIsVideoGate === "function" && _utomIsVideoGate(video)) {
-        addNotification("warning", "The required quiz is unavailable or is not assigned to your class/register. The next video remains locked.");
-      } else {
-        addNotification("success", "Video completed.");
-      }
-      window._utomRefreshLearningVideoLocks?.();
-      return;
-    }
-    const choice = await showAfterVideoChoice(quiz.title || quiz.name || "Video quiz");
-    if (choice === "rewatch") {
-      await _utomSaveProgress(video.id, {
-        watchedPercent: 0, watchedSeconds: 0, completed: false,
-        rewatchRequestedAt: Date.now()
-      });
-      // Recreate the player and its event bindings; the previous ended closure
-      // is intentionally discarded.
-      const original = window._utomOriginalPlayVideoInPlayer;
-      if (typeof original !== "function") {
-        addNotification("danger", "The video player could not be reopened. Please select the video again.");
-        return;
-      }
-      original(video);
-      const bindAgain = () => {
-        const container = el("playerEmbedContainer");
-        if (!container) return;
-        const native = container.querySelector("video");
-        if (native && typeof window._utomBindNativeVideo === "function") {
-          delete native.dataset.utomRuleBound;
-          window._utomBindNativeVideo(native, video);
-          return;
-        }
-        const frame = container.querySelector("iframe");
-        if (!frame) return;
-        const url = String(video.videoUrl || video.url || "").toLowerCase();
-        if (url.includes("youtube") && typeof window._utomBindYoutube === "function") {
-          delete frame.dataset.utomRuleBound; window._utomBindYoutube(frame, video);
-        } else if (url.includes("vimeo") && typeof window._utomBindVimeo === "function") {
-          delete frame.dataset.utomRuleBound; window._utomBindVimeo(frame, video);
-        }
-      };
-      [150,450,900,1600,2600].forEach(ms => setTimeout(bindAgain, ms));
-      return;
-    }
-    if (choice === "quiz") {
-      if (typeof window._utomOpenLearningQuiz === "function") {
-        await window._utomOpenLearningQuiz(quiz, {required:true, video});
-      } else if (typeof _utomOpenLearningQuiz === "function") {
-        await _utomOpenLearningQuiz(quiz, {required:true, video});
-      }
-    }
-  };
-  // Function declarations in the existing classic script are global bindings.
-  try { _utomQuizAfterVideo = window._utomQuizAfterVideo; } catch (_) {}
-
-  // Add the orange Q marker to the corner of every video card with an
-  // audience-matching published quiz. It is a marker only; the video remains open.
-  const style = document.createElement("style");
-  style.textContent = `
-    .utom-video-quiz-q{position:absolute;top:9px;right:9px;z-index:12;width:27px;height:27px;border-radius:50%;display:grid;place-items:center;background:#e99418;color:#fff;border:2px solid #fff;box-shadow:0 3px 10px rgba(0,0,0,.28);font-size:15px;font-weight:1000;line-height:1;pointer-events:none}
-    .video-card .video-thumb-wrapper{position:relative}
-    .utom-enrolled-program-form{margin:0 0 16px;padding:17px;border:1px solid rgba(212,149,42,.24);border-radius:18px;background:linear-gradient(135deg,rgba(255,247,229,.98),rgba(255,255,255,.98));box-shadow:0 8px 24px rgba(40,30,10,.07);color:#20242b}
-    .utom-enrolled-program-form .uepf-heading{display:flex;align-items:center;gap:9px;margin-bottom:12px;font-size:13px;font-weight:950;color:#925d0c}
-    .utom-enrolled-program-form .uepf-heading i{width:34px;height:34px;display:grid;place-items:center;border-radius:11px;background:#e99418;color:#fff}
-    .utom-enrolled-program-form .uepf-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
-    .utom-enrolled-program-form label{display:flex;flex-direction:column;gap:5px;font-size:10px;font-weight:800;color:#78664b}
-    .utom-enrolled-program-form input{width:100%;min-width:0;padding:11px 12px;border:1px solid #ead9b8;border-radius:10px;background:#fff;color:#252525;font-size:12px;font-weight:750}
-    .utom-enrolled-program-form .uepf-note{margin:11px 0 0;font-size:11px;line-height:1.5;color:#776b5a}
-    .all-programs-cta.utom-enrolled-program-cta{border:1px solid rgba(219,145,28,.35);background:linear-gradient(115deg,#fff8e9,#fff 68%);box-shadow:0 10px 26px rgba(128,83,12,.11);transition:transform .2s,box-shadow .2s}
-    .all-programs-cta.utom-enrolled-program-cta:active{transform:scale(.985)}
-    .all-programs-cta.utom-enrolled-program-cta .all-programs-cta-icon{background:linear-gradient(135deg,#f2b23d,#d47c08);color:#fff;box-shadow:0 5px 14px rgba(212,126,8,.25)}
-    @media(max-width:520px){.utom-enrolled-program-form .uepf-grid{grid-template-columns:1fr}}
-  `;
-  document.head.appendChild(style);
-
-  async function refreshQuizBadges() {
-    const cards = document.querySelectorAll(".video-card[data-id]");
-    for (const card of cards) {
-      const rows = typeof allVideos !== "undefined" && Array.isArray(allVideos) ? allVideos : (window.allVideos || []);
-      const video = rows.find(v => String(v.id) === String(card.dataset.id));
-      if (!video) continue;
-      const thumb = card.querySelector(".video-thumb-wrapper") || card;
-      let quiz = null;
-      const finder = window._utomFindAdminLinkedVideoQuiz || window._utomGetLinkedQuiz;
-      if (typeof finder === "function") {
-        try { quiz = await finder(video); } catch (error) { console.warn(error); }
-      }
-      let badge = thumb.querySelector(":scope > .utom-video-quiz-q");
-      if (quiz) {
-        if (!badge) {
-          badge = document.createElement("span");
-          badge.className = "utom-video-quiz-q";
-          badge.textContent = "Q";
-          badge.title = "This video has an attached quiz";
-          badge.setAttribute("aria-label", "Video has an attached quiz");
-          thumb.appendChild(badge);
-        }
-      } else if (badge) badge.remove();
-    }
+function videoHasQuiz(video){
+ return !!(video&&(video.learningQuizId||video.videoLearningQuizId||video.hasLearningQuiz===true||video.learningQuiz===true));
+}
+if(typeof window.buildVideoCard==='function'&&!window.__utomQBadgeCardPatch){
+ const original=window.buildVideoCard;
+ window.buildVideoCard=function(video,hasAccess){
+  let html=original.apply(this,arguments);
+  if(videoHasQuiz(video)){
+   html=html.replace(/(<div class="video-thumb-wrapper">)/,'$1<span class="utom-video-quiz-q" title="Quiz attached to this video" aria-label="Quiz attached">Q</span>');
   }
-
-  // Resolve the registered programme using the student's registration context.
-  async function getEnrolledProgram() {
-    if (typeof getStudentQualificationContext === "function") {
-      try { await getStudentQualificationContext(); } catch (_) {}
-    }
-    const context = typeof studentQualificationContextCache !== "undefined" ? (studentQualificationContextCache || {}) : (window.studentQualificationContextCache || {});
-    const data = typeof userData !== "undefined" ? (userData || {}) : (window.userData || {});
-    const custom = data.customFields || {};
-    const collegeId = custom.collegeId || data.collegeId || context.collegeId || "";
-    const programId = custom.programId || data.programId || context.programId || "";
-    let registrationProgram = null;
-    try {
-      const setup = (typeof studentRegistrationSetupCache !== "undefined" && studentRegistrationSetupCache) ||
-        ((await get(ref(db, "system/registrationSetup"))).val() || {});
-      const college = (setup.colleges || {})[collegeId];
-      registrationProgram = college?.programs?.[programId] || null;
-      if (!registrationProgram) {
-        for (const c of Object.values(setup.colleges || {})) {
-          const found = c?.programs?.[programId];
-          if (found) { registrationProgram = found; break; }
-        }
-      }
-    } catch (error) { console.warn("Could not resolve registered programme metadata", error); }
-
-    const rows = typeof allPrograms !== "undefined" && Array.isArray(allPrograms) ? allPrograms : (Array.isArray(window.allPrograms) ? window.allPrograms : []);
-    let program = rows.find(p => String(p.id) === String(programId));
-    const registeredName = String(registrationProgram?.name || registrationProgram?.title ||
-      custom.programName || data.programName || "").trim();
-    if (!program && registeredName) {
-      program = rows.find(p => String(p.name || p.title || "").trim().toLowerCase() === registeredName.toLowerCase());
-    }
-    if (!program && context.programId) program = rows.find(p => String(p.id) === String(context.programId));
-    return { program, context, registeredName };
+  return html;
+ };
+ window.__utomQBadgeCardPatch=true;
+}
+function refreshQBadges(){
+ const videos=Array.isArray(window.allVideos)?window.allVideos:[];
+ document.querySelectorAll('.video-card[data-id]').forEach(card=>{
+  const video=videos.find(v=>String(v.id)===String(card.dataset.id));
+  if(videoHasQuiz(video)){
+   const thumb=card.querySelector('.video-thumb-wrapper');
+   if(thumb&&!thumb.querySelector('.utom-video-quiz-q')){
+    const q=document.createElement('span');q.className='utom-video-quiz-q';q.title='Quiz attached to this video';q.setAttribute('aria-label','Quiz attached');q.textContent='Q';thumb.appendChild(q);
+   }
   }
+ });
+}
+if(typeof MutationObserver==='function'&&document.body){
+ const mo=new MutationObserver(()=>refreshQBadges());mo.observe(document.body,{childList:true,subtree:true});
+}
+setTimeout(refreshQBadges,500);setTimeout(refreshQBadges,1800);
 
-  function installProgramButton() {
-    const button = el("openAllProgramsBtn");
-    if (!button || button.dataset.utomEnrolledProgramBound) return;
-    button.dataset.utomEnrolledProgramBound = "1";
-    button.classList.add("utom-enrolled-program-cta");
-    const strong = button.querySelector("strong");
-    const small = button.querySelector("small");
-    const setLabel = async () => {
-      const {program, context, registeredName} = await getEnrolledProgram();
-      const qualification = context.qualificationName || (typeof userData !== "undefined" ? userData?.qualification : window.userData?.qualification) || "Your qualification";
-      const programName = program?.name || registeredName || "Your enrolled programme";
-      if (strong) strong.textContent = `${qualification} · ${programName}`;
-      if (small) small.textContent = "Click here to open your programme and view its courses";
-      const icon = button.querySelector(".all-programs-cta-icon i");
-      if (icon) icon.className = "fas fa-graduation-cap";
-    };
-    setLabel();
-    // Remove the old catalogue click listener by replacing the button node.
-    const replacement = button.cloneNode(true);
-    button.replaceWith(replacement);
-    replacement.dataset.utomEnrolledProgramBound = "1";
-    replacement.classList.add("utom-enrolled-program-cta");
-    replacement.addEventListener("click", async () => {
-      const {program} = await getEnrolledProgram();
-      if (!program) {
-        addNotification("warning", "Your enrolled programme could not be matched to a programme in UTOM. Please check your registration details or contact support.");
-        return;
-      }
-      renderProgramViewPage(program.id);
-      showPage("programView", {programId:program.id});
-      const page = el("programViewPage");
-      if (page) page.scrollTop = 0;
-    });
-    const refreshLabel = async () => {
-      const {program, context, registeredName} = await getEnrolledProgram();
-      const qualification = context.qualificationName || (typeof userData !== "undefined" ? userData?.qualification : window.userData?.qualification) || "Your qualification";
-      const name = program?.name || registeredName || "Your enrolled programme";
-      const s = replacement.querySelector("strong");
-      const sm = replacement.querySelector("small");
-      if (s) s.textContent = `${qualification} · ${name}`;
-      if (sm) sm.textContent = "Click here to open your programme and view its courses";
-    };
-    refreshLabel();
-  }
-
-  // Put a compact, read-only enrolment form above the existing programme hero.
-  // The original course cards and paid programme access checks remain authoritative.
-  const originalRenderProgramViewPage = window.renderProgramViewPage || renderProgramViewPage;
-  window.renderProgramViewPage = function (programId) {
-    originalRenderProgramViewPage(programId);
-    const program = (typeof allPrograms !== "undefined" && Array.isArray(allPrograms) ? allPrograms : (window.allPrograms || [])).find(p => String(p.id) === String(programId));
-    const hero = el("programViewHero");
-    if (!program || !hero) return;
-    el("utomEnrolledProgramForm")?.remove();
-    const context = window.studentQualificationContextCache || {};
-    const status = Number(program.price || 0) <= 0 ? "FREE PROGRAMME" :
-      (typeof checkProgramAccess === "function" && checkProgramAccess(program) ? "ENROLLED · ACCESS ACTIVE" :
-      ((typeof pendingPrograms !== "undefined" && pendingPrograms[program.id] !== undefined) ? "PAYMENT PENDING" : "PAID · LOCKED UNTIL APPROVED"));
-    const form = document.createElement("form");
-    form.id = "utomEnrolledProgramForm";
-    form.className = "utom-enrolled-program-form";
-    form.addEventListener("submit", e => e.preventDefault());
-    form.innerHTML = `
-      <div class="uepf-heading"><i class="fas fa-id-card"></i><span>YOUR ENROLMENT DETAILS</span></div>
-      <div class="uepf-grid">
-        <label>Qualification<input type="text" readonly value="${esc(context.qualificationName || (typeof userData !== "undefined" ? userData?.qualification : window.userData?.qualification) || "Not specified")}"></label>
-        <label>Enrolled programme<input type="text" readonly value="${esc(program.name || "")}"></label>
-        <label>Student name<input type="text" readonly value="${esc([(typeof userData !== "undefined" ? userData?.firstName : window.userData?.firstName),(typeof userData !== "undefined" ? userData?.lastName : window.userData?.lastName)].filter(Boolean).join(" ") || "Student")}"></label>
-        <label>Programme access<input type="text" readonly value="${esc(status)}"></label>
-      </div>
-      <p class="uepf-note">This page shows courses belonging only to this programme. Paid programme courses remain locked until the programme payment is approved.</p>`;
-    hero.parentNode.insertBefore(form, hero);
-  };
-
-  // Hook the grid observer and data updates so the Q badge appears after cards render.
-  let badgeRefreshQueued = false;
-  const queueBadges = () => {
-    if (badgeRefreshQueued) return;
-    badgeRefreshQueued = true;
-    Promise.resolve().then(refreshQuizBadges).catch(console.warn).finally(() => { badgeRefreshQueued = false; });
-  };
-  if (typeof MutationObserver === "function" && document.body) {
-    const observer = new MutationObserver(queueBadges);
-    observer.observe(document.body, {childList:true, subtree:true});
-  }
-  if (typeof onValue === "function" && typeof db !== "undefined" && typeof ref === "function") {
-    try { onValue(ref(db, "videoLearningQuizzes"), queueBadges); } catch (_) {}
-    try { onValue(ref(db, "videos"), queueBadges); } catch (_) {}
-  }
-  document.addEventListener("DOMContentLoaded", installProgramButton);
-  setTimeout(installProgramButton, 100);
-  setTimeout(installProgramButton, 900);
-  setTimeout(queueBadges, 500);
-  setTimeout(queueBadges, 1800);
+// Personal programme button: route to the programme associated with this learner.
+function learnerProgram(){
+ const data=(window.userData&&typeof window.userData==='object')?window.userData:{};
+ const programs=Array.isArray(window.allPrograms)?window.allPrograms:[];
+ const id=data.programId||data.enrolledProgramId||data.programID||data.program?.id||data.enrollment?.programId||'';
+ let chosen=id?programs.find(p=>String(p.id)===String(id)):null;
+ const names=[data.programName,data.enrolledProgramName,typeof data.program==='string'?data.program:'',data.program?.name,data.enrollment?.programName].filter(Boolean).map(clean);
+ if(!chosen&&names.length)chosen=programs.find(p=>names.includes(clean(p.name)));
+ if(!chosen){
+  const qualification=clean(data.qualificationName||data.qualification||data.qualificationType||data.programmeQualification);
+  if(qualification)chosen=programs.find(p=>clean(p.qualificationName||p.qualification||p.qualificationType)===qualification&&typeof checkProgramAccess==='function'&&checkProgramAccess(p));
+ }
+ if(!chosen&&typeof checkProgramAccess==='function'){
+  const enrolled=programs.filter(p=>checkProgramAccess(p));
+  if(enrolled.length===1)chosen=enrolled[0];
+ }
+ return chosen||null;
+}
+function learnerQualification(program){
+ const d=window.userData||{};
+ return d.qualificationName||d.qualification||d.qualificationType||d.programmeQualification||program?.qualificationName||program?.qualification||program?.qualificationType||'Your qualification';
+}
+function setupProgramButton(){
+ const button=$('openAllProgramsBtn');if(!button)return;
+ const program=learnerProgram();
+ if(program){
+  button.classList.add('utom-my-program-cta');
+  const qualification=learnerQualification(program);
+  button.innerHTML='<span class="all-programs-cta-icon"><i class="fas fa-graduation-cap"></i></span><span class="all-programs-cta-copy"><strong>'+esc(qualification)+' in '+esc(program.name)+' — Click here</strong><small>Open your enrolled programme and view its courses</small></span><span class="all-programs-cta-arrow"><i class="fas fa-arrow-right"></i></span>';
+  button.onclick=e=>{e.preventDefault();e.stopImmediatePropagation();if(typeof window.openProgramView==='function')window.openProgramView(program.id)};
+ }else{
+  button.classList.remove('utom-my-program-cta');
+ }
+}
+function setupProgramTools(programId){
+ const page=$('programViewPage'),hero=$('programViewHero'),grid=$('programCoursesGrid');
+ if(!page||!hero||!grid)return;
+ let tools=$('utomMyProgramTools');
+ if(!tools){
+  tools=document.createElement('section');tools.id='utomMyProgramTools';tools.className='utom-my-program-tools';
+  tools.innerHTML='<div class="umt-kicker">YOUR ENROLLED PROGRAMME</div><h3 id="utomMyProgramTitle">Programme courses</h3><label class="utom-course-search"><i class="fas fa-search"></i><input id="utomProgramCourseSearch" type="search" placeholder="Search courses in this programme..." autocomplete="off"></label>';
+  hero.insertAdjacentElement('afterend',tools);
+ }
+ const program=(Array.isArray(window.allPrograms)?window.allPrograms:[]).find(p=>String(p.id)===String(programId));
+ if(program)$('utomMyProgramTitle').textContent=(learnerQualification(program)||'Your qualification')+' · '+program.name;
+ const input=$('utomProgramCourseSearch');
+ if(input&&!input.dataset.bound){
+  input.dataset.bound='1';input.addEventListener('input',()=>{
+   const query=clean(input.value);
+   grid.querySelectorAll('.student-program-course-card').forEach(card=>{card.style.display=!query||clean(card.textContent).includes(query)?'':'none'});
+  });
+ }
+}
+if(typeof window.renderProgramViewPage==='function'&&!window.__utomProgramToolsPatch){
+ const originalRender=window.renderProgramViewPage;
+ window.renderProgramViewPage=function(programId){
+  const result=originalRender.apply(this,arguments);
+  setupProgramTools(programId);
+  return result;
+ };
+ window.__utomProgramToolsPatch=true;
+}
+function refreshProgramButton(){setupProgramButton()}
+document.addEventListener('click',function(event){
+ const button=event.target&&event.target.closest?event.target.closest('#openAllProgramsBtn'):null;
+ if(!button)return;
+ const program=learnerProgram();
+ if(!program)return;
+ event.preventDefault();event.stopPropagation();event.stopImmediatePropagation();
+ if(typeof window.openProgramView==='function')window.openProgramView(program.id);
+},true);
+document.addEventListener('DOMContentLoaded',refreshProgramButton);
+setTimeout(refreshProgramButton,500);setTimeout(refreshProgramButton,1600);setTimeout(refreshProgramButton,3500);
+if(typeof MutationObserver==='function'&&document.body){
+ const observer=new MutationObserver(()=>{if($('openAllProgramsBtn'))refreshProgramButton()});
+ observer.observe(document.body,{childList:true,subtree:true});
+}
+window._utomShowVideoQuizDecision=showDecision;
 })();
 </script>
 
