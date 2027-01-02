@@ -25131,5 +25131,134 @@ console.log('✅ UTOM Student — dual-source assessments & payments ready (admi
 })();
 </script>
 
+
+<style id="utom-video-quiz-q-badge-and-completion-choice">
+/* Small orange Q marker identifies a video with an attached quiz. */
+.video-card .utom-video-quiz-q-badge{
+  position:absolute!important;top:9px!important;right:9px!important;z-index:18!important;
+  display:flex!important;align-items:center!important;justify-content:center!important;
+  width:29px!important;height:29px!important;border-radius:50%!important;
+  background:#f39a18!important;border:2px solid #fff!important;color:#fff!important;
+  font-size:15px!important;font-weight:1000!important;line-height:1!important;
+  box-shadow:0 3px 10px rgba(0,0,0,.28)!important;pointer-events:none!important;
+}
+.utom-video-quiz-choice-actions{display:grid!important;grid-template-columns:1fr 1fr!important;gap:10px!important}
+.utom-video-quiz-choice-actions button{min-height:46px!important;padding:11px 12px!important;border:0!important;border-radius:12px!important;font-weight:900!important;font-size:13px!important;cursor:pointer!important;touch-action:manipulation!important}
+.utom-video-quiz-choice-actions .take-quiz{background:#d99120!important;color:#fff!important}
+.utom-video-quiz-choice-actions .rewatch-video{background:#edf0f4!important;color:#253044!important}
+@media(max-width:420px){.utom-video-quiz-choice-actions{grid-template-columns:1fr!important}}
+</style>
+<script id="utom-video-quiz-completion-choice-final">
+(function(){
+  "use strict";
+  if(window.__utomVideoQuizCompletionChoiceFinal)return;
+  window.__utomVideoQuizCompletionChoiceFinal=true;
+
+  function escapeText(value){
+    return String(value||"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+  }
+
+  function showCompletionChoice(quizTitle){
+    return new Promise(resolve=>{
+      document.getElementById("utomVideoQuizCompleteChoice")?.remove();
+      const overlay=document.createElement("div");
+      overlay.id="utomVideoQuizCompleteChoice";
+      overlay.setAttribute("role","alertdialog");
+      overlay.setAttribute("aria-modal","true");
+      overlay.style.cssText="position:fixed;inset:0;z-index:2147483647;display:flex;align-items:center;justify-content:center;padding:18px;background:rgba(7,12,23,.82);backdrop-filter:blur(6px);";
+      const panel=document.createElement("section");
+      panel.style.cssText="box-sizing:border-box;width:min(460px,100%);padding:26px 22px 22px;border:1px solid rgba(217,145,32,.35);border-radius:22px;background:#fff;color:#172033;text-align:center;box-shadow:0 25px 85px rgba(0,0,0,.45);";
+      const icon=document.createElement("div");icon.textContent="🎓";icon.style.cssText="font-size:42px;margin:0 0 8px";
+      const heading=document.createElement("h2");heading.textContent="VIDEO COMPLETED";heading.style.cssText="font-size:20px;font-weight:950;margin:0 0 10px";
+      const message=document.createElement("p");message.textContent="Are you ready to take the quiz, or would you like to rewatch the video first?";message.style.cssText="font-size:14px;line-height:1.6;margin:0 0 10px;color:#475569";
+      const name=document.createElement("p");name.textContent=quizTitle||"Attached video quiz";name.style.cssText="font-size:14px;font-weight:900;color:#c47a0b;margin:0 0 20px;overflow-wrap:anywhere";
+      const actions=document.createElement("div");actions.className="utom-video-quiz-choice-actions";
+      const take=document.createElement("button");take.type="button";take.className="take-quiz";take.textContent="I'm ready — Take quiz";
+      const rewatch=document.createElement("button");rewatch.type="button";rewatch.className="rewatch-video";rewatch.textContent="Rewatch video";
+      const finish=choice=>{overlay.remove();resolve(choice);};
+      take.addEventListener("click",()=>finish("quiz"),{once:true});
+      rewatch.addEventListener("click",()=>finish("rewatch"),{once:true});
+      actions.append(take,rewatch);panel.append(icon,heading,message,name,actions);overlay.appendChild(panel);document.body.appendChild(overlay);
+      take.focus();
+    });
+  }
+
+  // Every completion route (native, YouTube and Vimeo) calls this shared handler.
+  window._utomQuizAfterVideo=async function(video,stop){
+    if(!video)return;
+    try{
+      await window._utomSaveProgress(video.id,{watchedPercent:100,completed:true,completedAt:Date.now()});
+      const quiz=typeof window._utomFindAdminLinkedVideoQuiz==="function"
+        ? await window._utomFindAdminLinkedVideoQuiz(video)
+        : (typeof window._utomGetLinkedQuiz==="function"?await window._utomGetLinkedQuiz(video):null);
+      if(!quiz){
+        if(typeof window._utomIsVideoGate==="function"&&window._utomIsVideoGate(video)){
+          window.addNotification?.("warning","The required quiz is not available for this video. The next video remains locked.");
+        }else{
+          window.addNotification?.("success","Video completed.");
+        }
+        window._utomRefreshLearningVideoLocks?.();
+        return;
+      }
+      stop?.();
+      const choice=await showCompletionChoice(quiz.title||quiz.name||"Video quiz");
+      if(choice==="rewatch"){
+        // Re-enter through the normal guarded player route so the learner gets a fresh playback.
+        await window.playVideoInPlayer(video);
+        return;
+      }
+      if(choice==="quiz"){
+        if(typeof window._utomOpenLearningQuiz==="function"){
+          await window._utomOpenLearningQuiz(quiz,{required:true,video});
+        }else{
+          window.addNotification?.("danger","The quiz could not be opened. Please reload and try again.");
+        }
+        // Lock refresh is deliberately repeated after the quiz flow has persisted its result.
+        setTimeout(()=>window._utomRefreshLearningVideoLocks?.(),500);
+        setTimeout(()=>window._utomRefreshLearningVideoLocks?.(),1600);
+      }
+    }catch(error){
+      console.error("UTOM video quiz completion flow failed",error);
+      window.addNotification?.("danger","The video quiz could not be opened. Please try again.");
+    }
+  };
+
+  // Add/remove the Q marker without interfering with the card's click target.
+  async function refreshQBadges(){
+    const cards=[...document.querySelectorAll(".video-card[data-id]")];
+    const rows=Array.isArray(window.allVideos)?window.allVideos:[];
+    for(const card of cards){
+      const video=rows.find(v=>String(v.id)===String(card.dataset.id));
+      if(!video)continue;
+      let quiz=null;
+      try{
+        quiz=typeof window._utomFindAdminLinkedVideoQuiz==="function"
+          ? await window._utomFindAdminLinkedVideoQuiz(video)
+          : null;
+      }catch(_){}
+      const thumb=card.querySelector(".video-thumb-wrapper")||card;
+      let badge=thumb.querySelector(":scope > .utom-video-quiz-q-badge");
+      if(quiz){
+        if(!badge){badge=document.createElement("span");badge.className="utom-video-quiz-q-badge";badge.textContent="Q";badge.title="Quiz attached to this video";badge.setAttribute("aria-label","Quiz attached");thumb.appendChild(badge);}
+      }else if(badge)badge.remove();
+    }
+  }
+  let pending=false;
+  const schedule=()=>{
+    if(pending)return;pending=true;
+    Promise.resolve().then(refreshQBadges).catch(e=>console.warn("UTOM Q badge refresh:",e)).finally(()=>pending=false);
+  };
+  if(typeof MutationObserver==="function"&&document.body){
+    new MutationObserver(schedule).observe(document.body,{childList:true,subtree:true});
+  }
+  try{
+    if(typeof window.onValue==="function"&&window.db&&typeof window.ref==="function")
+      window.onValue(window.ref(window.db,"videoLearningQuizzes"),schedule);
+  }catch(_){}
+  setTimeout(schedule,300);setTimeout(schedule,1000);setTimeout(schedule,2200);
+  window._utomRefreshVideoQuizQBadges=schedule;
+})();
+</script>
+
 </body>
 </html>
