@@ -35459,3 +35459,91 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 })();
 </script>
 
+
+<style id="utom-admin-compact-inline-layout">
+/* UTOM ADMIN — compact, responsive, page-flow presentation. Data and Firebase logic remain unchanged. */
+:root{--utom-ui-font:12px;--utom-ui-gap:9px;--utom-ui-radius:11px}
+html{font-size:12px!important;-webkit-text-size-adjust:100%}
+body{font-size:12px!important;line-height:1.42!important}
+.app-root,.app-content,.main-content,.content-area,.section{min-width:0;max-width:100%;}
+.app-content,.main-content,.content-area{padding:clamp(8px,1.5vw,16px)!important}
+.section{padding:clamp(8px,1.35vw,15px)!important}
+.section h1,.section h2{font-size:clamp(17px,2vw,22px)!important;line-height:1.2!important;margin:0 0 10px!important}
+.section h3{font-size:15px!important;line-height:1.25!important;margin:0 0 8px!important}
+.section h4{font-size:13px!important;line-height:1.3!important}
+.section p,.section label,.section small,.section .description{font-size:11px!important;line-height:1.45!important}
+.header{height:52px!important;min-height:52px!important;padding:6px 12px!important;gap:8px!important}
+.header-title{font-size:15px!important}
+.left-sidebar{font-size:12px!important}
+.left-sidebar a,.left-sidebar button,.sidebar-nav a,.sidebar-nav button{padding:8px 10px!important;font-size:11px!important}
+button,.btn,.action-btn,input,select,textarea{font-size:11px!important}
+button,.btn,.action-btn{min-height:30px!important;padding:6px 10px!important;border-radius:8px!important;line-height:1.25!important}
+input,select,textarea{min-height:32px!important;padding:7px 9px!important;border-radius:7px!important;max-width:100%}
+textarea{min-height:76px!important}
+.card,.form-card,.stat-card,.course-card,.program-card,.user-card,.dashboard-card,.panel,.content-card{border-radius:var(--utom-ui-radius)!important;padding:clamp(9px,1.2vw,14px)!important;box-shadow:0 3px 12px rgba(20,35,60,.055)!important}
+.grid,.cards-grid,.stats-grid,.dashboard-grid{gap:9px!important}
+table{font-size:11px!important}
+th,td{padding:7px 8px!important}
+/* Dialog forms are converted into ordinary panels in the active page. */
+.modal-overlay{position:relative!important;inset:auto!important;z-index:2!important;width:100%!important;height:auto!important;min-height:0!important;max-height:none!important;display:none;align-items:stretch!important;justify-content:flex-start!important;padding:0!important;margin:12px 0!important;background:transparent!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;overflow:visible!important;overscroll-behavior:auto!important}
+.modal-overlay.open{display:block!important;animation:none!important}
+.modal-overlay .modal-box{position:relative!important;inset:auto!important;width:100%!important;max-width:100%!important;max-height:none!important;height:auto!important;overflow:visible!important;margin:0!important;padding:clamp(10px,1.5vw,16px)!important;border:1px solid #e3e8f0!important;border-radius:12px!important;background:#fff!important;box-shadow:0 4px 16px rgba(20,35,60,.07)!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;animation:none!important}
+.modal-overlay .close-modal{position:static!important;float:right!important;margin:0 0 8px 8px!important;width:28px!important;height:28px!important;min-height:28px!important}
+.utom-academic-modal,.utom-audience-modal,.utom-class-modal{position:relative!important;inset:auto!important;z-index:2!important;width:100%!important;height:auto!important;min-height:0!important;max-height:none!important;display:none;align-items:stretch!important;justify-content:flex-start!important;padding:0!important;margin:12px 0!important;background:transparent!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;overflow:visible!important}
+.utom-academic-modal[style*="display: flex"],.utom-academic-modal[style*="display:flex"],.utom-audience-modal:not([hidden]),.utom-class-modal:not([hidden]){display:block!important}
+.utom-academic-modal-box,.utom-audience-dialog,.utom-class-modal-card{position:relative!important;width:100%!important;max-width:100%!important;max-height:none!important;height:auto!important;overflow:visible!important;margin:0!important;border:1px solid #e3e8f0!important;border-radius:12px!important;background:#fff!important;box-shadow:0 4px 16px rgba(20,35,60,.07)!important;padding:12px!important}
+/* Preserve true utility overlays such as image previews, welcome/login screens and navigation drawer. */
+#utomPaymentProofLightbox,#utomWelcomeScreen,#leftSidebar.left-sidebar{position:fixed!important}
+@media(max-width:760px){
+ html,body{font-size:11px!important}
+ .app-content,.main-content,.content-area{padding:7px!important}
+ .section{padding:8px!important}
+ .header{height:48px!important;min-height:48px!important;padding:5px 8px!important}
+ .section h1,.section h2{font-size:17px!important}
+ .section h3{font-size:14px!important}
+ .card,.form-card,.stat-card,.course-card,.program-card,.user-card,.dashboard-card,.panel,.content-card{padding:9px!important}
+ .modal-overlay{margin:8px 0!important}
+ .modal-overlay .modal-box{padding:10px!important}
+ input,select,textarea{width:100%;min-width:0}
+ .table-responsive,table{max-width:100%;}
+}
+@media(min-width:761px){
+ .modal-overlay .modal-box{display:block}
+}
+</style>
+
+
+<script id="utom-inline-form-panels">
+(function(){
+  if(window.__utomInlineFormPanelsInstalled)return;
+  window.__utomInlineFormPanelsInstalled=true;
+  const panelSelector='.modal-overlay,.utom-academic-modal,.utom-audience-modal,.utom-class-modal';
+  function activePage(){
+    return document.querySelector('.section.active:not(#popupSection),.ca-simple-page.active,[data-ca-page-panel].active')
+      || document.querySelector('.app-content,.main-content,.content-area')
+      || document.querySelector('#homeSection')
+      || document.body;
+  }
+  function movePanel(node){
+    if(!node||!node.matches||!node.matches(panelSelector))return;
+    if(node.parentElement && node.parentElement!==document.body && node.parentElement!==document.documentElement)return;
+    const target=activePage();
+    if(target && target!==node && !node.contains(target)) target.appendChild(node);
+  }
+  const observer=new MutationObserver(records=>{
+    for(const record of records){
+      for(const node of record.addedNodes){
+        if(node.nodeType!==1)continue;
+        movePanel(node);
+        if(node.querySelectorAll)node.querySelectorAll(panelSelector).forEach(movePanel);
+      }
+    }
+  });
+  function start(){
+    observer.observe(document.body,{childList:true,subtree:true});
+    document.querySelectorAll(panelSelector).forEach(movePanel);
+  }
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start,{once:true});else start();
+})();
+</script>
+
