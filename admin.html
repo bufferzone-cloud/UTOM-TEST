@@ -18690,21 +18690,122 @@ function programQualificationName(p){
 }
 
 // Admin programs list section
+function getRegistrationProgramTargets(){
+    const targets=[];
+    const colleges=registrationSetup?.colleges||{};
+    const qualifications=registrationSetup?.qualifications||{};
+    Object.entries(colleges).forEach(([collegeId,college])=>{
+        const collegeName=college?.name||college?.collegeName||college?.title||'College';
+        Object.entries(college?.programs||{}).forEach(([registrationProgramId,program])=>{
+            if(!program || program.enabled===false) return;
+            const qualification=qualifications?.[program.qualificationId]||{};
+            targets.push({
+                collegeId, collegeName,
+                registrationProgramId,
+                name:program.name||program.title||program.programName||program.program||'',
+                code:program.code||program.programCode||'',
+                qualificationId:program.qualificationId||'',
+                qualificationName:qualification.name||qualification.title||program.level||''
+            });
+        });
+    });
+    return targets.filter(x=>x.name);
+}
+function registrationLinkLabel(p){
+    if(!p?.registrationProgramId) return 'Not linked to Registration Setup';
+    const target=getRegistrationProgramTargets().find(x=>
+        x.collegeId===p.registrationCollegeId &&
+        x.registrationProgramId===p.registrationProgramId
+    );
+    return target ? `${target.collegeName} · ${target.name}` :
+        (p.registrationProgramName||'Linked registration programme (not found)');
+}
+window.saveProgramRegistrationLink=async function(programId){
+    const select=document.getElementById(`registrationLink_${programId}`);
+    const selected=select?.value||'';
+    if(!selected) return showToast('Select a programme from Registration Setup first.','error');
+    const [collegeId,registrationProgramId]=selected.split('::');
+    const target=getRegistrationProgramTargets().find(x=>x.collegeId===collegeId&&x.registrationProgramId===registrationProgramId);
+    if(!target) return showToast('The selected registration programme could not be found. Refresh Registration Setup and try again.','error');
+    const program=programs.find(x=>x.id===programId);
+    if(!program) return showToast('Learning programme not found.','error');
+    try{
+        const patch={
+            name:target.name,
+            libraryName:program.libraryName||program.name||target.name,
+            registrationCollegeId:target.collegeId,
+            registrationCollegeName:target.collegeName,
+            registrationProgramId:target.registrationProgramId,
+            registrationProgramName:target.name,
+            registrationProgramCode:target.code||'',
+            qualificationId:target.qualificationId||program.qualificationId||'',
+            qualificationName:target.qualificationName||program.qualificationName||'',
+            registrationLinkedAt:Date.now(),
+            registrationLinked:true
+        };
+        await update(ref(db,`programs/${programId}`),patch);
+        showToast(`Linked successfully. Admin programme name is now "${target.name}".`,'success');
+    }catch(err){
+        console.error('Registration programme linking failed:',err);
+        showToast('Could not save programme link: '+(err?.message||err),'error');
+    }
+};
 function renderProgramsList() {
     const container=document.getElementById('programsListContainer'); if(!container)return;
-    if(!programs.length){container.innerHTML='<div style="text-align:center;padding:24px;color:#8b8fa3;">No programs yet. Create one above.</div>';return;}
+    const targets=getRegistrationProgramTargets();
+    if(!programs.length){
+        container.innerHTML='<div style="text-align:center;padding:24px;color:#8b8fa3;">No learning programmes yet. Create one above, then link it to Registration Setup.</div>';
+        return;
+    }
     const groups={};
     [...programs].sort((a,b)=>(programQualificationName(a)).localeCompare(programQualificationName(b))).forEach(p=>{
         const q=programQualificationName(p);
         (groups[q] ||= []).push(p);
     });
-    container.innerHTML=Object.entries(groups).map(([q,items])=>`<section class="form-card" style="margin-bottom:14px;">
+    const targetOptions=targets.map(t=>{
+        const value=`${t.collegeId}::${t.registrationProgramId}`;
+        return `<option value="${escapeHtml(value)}">${escapeHtml(t.collegeName)} — ${escapeHtml(t.name)}${t.code?' ('+escapeHtml(t.code)+')':''}</option>`;
+    }).join('');
+    container.innerHTML=`
+      <div class="form-card" style="margin-bottom:14px;border:1px solid rgba(46,204,113,.25);">
+        <h3 style="font-size:15px;font-weight:800;margin-bottom:5px;"><i class="fas fa-link" style="color:#20a464;"></i> Registration programme linking</h3>
+        <p style="font-size:12px;color:var(--text-secondary);margin-bottom:12px;">Link every learning programme below to the matching programme created in Registration Setup. When you press Done, the learning programme name is synchronised to the exact registration programme name so enrolled students can find it.</p>
+        <div style="font-size:11px;color:var(--text-secondary);">${targets.length} registration programme(s) available across ${Object.keys(registrationSetup?.colleges||{}).length} college(s).</div>
+      </div>
+      ${Object.entries(groups).map(([q,items])=>`<section class="form-card" style="margin-bottom:14px;">
         <h3 style="font-size:15px;font-weight:800;margin-bottom:10px;"><i class="fas fa-graduation-cap" style="color:var(--gold-dark);"></i> ${escapeHtml(q)} <span class="badge-count">${items.length}</span></h3>
-        ${items.map(p=>{const count=courses.filter(c=>c.programId===p.id).length;const price=(p.price||0)===0?'FREE':`ZMW ${p.price}`;return `<div class="admin-program-row">
-        ${p.imageUrl?`<img src="${p.imageUrl}" class="ap-image">`:`<div class="ap-image">${escapeHtml((p.name||'P').charAt(0).toUpperCase())}</div>`}
-        <div class="ap-info"><div class="ap-name">${escapeHtml(p.name)}</div><div class="ap-meta"><span>${count} courses</span><span>${price}</span></div></div>
-        <div class="ap-actions"><button class="btn-outline edit-program-btn" data-id="${p.id}">Edit</button><button class="btn-outline" onclick="showSection('programView',{programId:'${p.id}'})">View</button><button class="btn-danger delete-program-btn" data-id="${p.id}">Delete</button></div></div>`;}).join('')}
-        </section>`).join('');
+        ${items.map(p=>{
+            const count=courses.filter(c=>c.programId===p.id).length;
+            const price=(p.price||0)===0?'FREE':`ZMW ${p.price}`;
+            const linkedValue=p.registrationCollegeId&&p.registrationProgramId?`${p.registrationCollegeId}::${p.registrationProgramId}`:'';
+            const options=`<option value="">Choose matching Registration programme…</option>`+targetOptions;
+            const linked=!!(p.registrationProgramId&&targets.some(t=>t.collegeId===p.registrationCollegeId&&t.registrationProgramId===p.registrationProgramId));
+            return `<div class="admin-program-row" style="align-items:flex-start;flex-wrap:wrap;">
+              ${p.imageUrl?`<img src="${escapeHtml(p.imageUrl)}" class="ap-image">`:`<div class="ap-image">${escapeHtml((p.name||'P').charAt(0).toUpperCase())}</div>`}
+              <div class="ap-info" style="min-width:150px;">
+                <div class="ap-name">${escapeHtml(p.name)}</div>
+                <div class="ap-meta"><span>${count} courses</span><span>${price}</span></div>
+                <div style="font-size:10px;margin-top:5px;color:${linked?'#16834c':'#b7791f'};"><i class="fas ${linked?'fa-circle-check':'fa-triangle-exclamation'}"></i> ${linked?'Linked: ':'Not linked: '}${escapeHtml(registrationLinkLabel(p))}</div>
+              </div>
+              <div style="display:flex;gap:7px;align-items:center;flex:1 1 300px;min-width:230px;flex-wrap:wrap;">
+                <select id="registrationLink_${escapeHtml(p.id)}" style="flex:1;min-width:190px;padding:9px;border:1px solid #dce1e9;border-radius:10px;font-size:11px;background:#fff;" ${targets.length?'':'disabled'}>
+                  ${options}
+                </select>
+                <button type="button" class="btn-primary" style="padding:9px 13px;font-size:11px;" onclick="saveProgramRegistrationLink('${escapeHtml(p.id)}')" ${targets.length?'':'disabled'}><i class="fas fa-check"></i> Done</button>
+              </div>
+              <div class="ap-actions">
+                <button class="btn-outline edit-program-btn" data-id="${escapeHtml(p.id)}">Edit</button>
+                <button class="btn-outline" onclick="showSection('programView',{programId:'${escapeHtml(p.id)}'})">View</button>
+                <button class="btn-danger delete-program-btn" data-id="${escapeHtml(p.id)}">Delete</button>
+              </div>
+            </div>`;
+        }).join('')}
+      </section>`).join('')}
+      ${targets.length?'':'<div class="form-card" style="border:1px solid #f2c879;color:#805b17;font-size:12px;"><b>No Registration programmes found.</b><br>Open Registration Setup, create a college and programme under College Structure, save it, then return here and refresh Admin Studio.</div>'}`;
+    programs.forEach(p=>{
+        const el=document.getElementById(`registrationLink_${p.id}`);
+        if(el&&p.registrationCollegeId&&p.registrationProgramId) el.value=`${p.registrationCollegeId}::${p.registrationProgramId}`;
+    });
     container.querySelectorAll('.delete-program-btn').forEach(btn=>btn.addEventListener('click',async()=>{
         const ok=await showConfirmPopup({icon:'🗑️',type:'danger',title:'Delete Program?',message:'Subjects will be unassigned, not deleted.',okText:'Delete',okClass:'btn-confirm-danger'});if(!ok)return;
         const pid=btn.dataset.id,patch={};courses.filter(c=>c.programId===pid).forEach(c=>patch[`courses/${c.id}/programId`]=null);
@@ -35271,6 +35372,16 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     #leftSidebar.left-sidebar,
     #leftSidebarOverlay.left-sidebar-overlay { transition: none !important; }
   }
+
+/* Registration programme linking */
+#programsListContainer .admin-program-row{gap:12px;padding:13px;margin:9px 0;border:1px solid rgba(20,35,60,.08);border-radius:14px;background:#fff;}
+#programsListContainer select:focus{outline:2px solid rgba(32,164,100,.22);border-color:#20a464!important;}
+@media(max-width:600px){
+ #programsListContainer .admin-program-row{display:flex;flex-direction:column;align-items:stretch!important;}
+ #programsListContainer .admin-program-row .ap-image{width:54px;height:54px;}
+ #programsListContainer .admin-program-row .ap-actions{display:flex;width:100%;}
+ #programsListContainer .admin-program-row .ap-actions button{flex:1;}
+}
 </style>
 <script id="utom-sidebar-full-close-controller">
 (function () {
